@@ -10,6 +10,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: npm ci
+      - name: Formatting (npm run format fixes it)
+        run: npx prettier --check .
       - name: Build
         run: npm run build
       - name: Rules, content and balance

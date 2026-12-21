@@ -2,17 +2,48 @@
 // Usage: node tests/run.js   (after npm run build)
 const path = require('path');
 const load = () => require(path.join(__dirname, '../dist/sim.js'))();
-let fails = 0, warns = 0;
-const ok = (c, msg) => { if (!c) { fails++; console.log('  FAIL ' + msg) } };
-const warn = (c, msg) => { if (!c) { warns++; console.log('  warn ' + msg) } };
+let fails = 0,
+  warns = 0;
+const ok = (c, msg) => {
+  if (!c) {
+    fails++;
+    console.log('  FAIL ' + msg);
+  }
+};
+const warn = (c, msg) => {
+  if (!c) {
+    warns++;
+    console.log('  warn ' + msg);
+  }
+};
 
 // Seeded chooser for bots, separate from the game's own dice.
-function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+function rng(seed) {
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// The string literals in a source file, as written (quotes included).
+function stringLiterals(code) {
+  const out = [];
+  require('acorn-walk').simple(require('acorn').parse(code, { ecmaVersion: 'latest', sourceType: 'module' }), {
+    Literal(n) {
+      if (typeof n.value === 'string') out.push(n.raw);
+    }
+  });
+  return out;
+}
 
 // ---------- Content lint ----------
 function lint() {
   console.log('Content lint');
-  const M = load(), { NPCS, LOCS, RELS, FAVOURS, INTEL, LOOK, OPPS, COMMUNITIES, ACTS } = M;
+  const M = load(),
+    { NPCS, LOCS, RELS, FAVOURS, INTEL, LOOK, OPPS, COMMUNITIES, ACTS } = M;
   for (const id in NPCS) {
     const d = NPCS[id];
     ok(LOCS[d.loc], `${id}: location ${d.loc} doesn't exist`);
@@ -20,525 +51,1658 @@ function lint() {
     ok(Array.isArray(d.tr) && d.tr.length >= 2, `${id}: needs two traits`);
     ok(LOOK[id], `${id}: has no portrait`);
   }
-  for (const id in RELS) { ok(NPCS[id], `ties: ${id} doesn't exist`); RELS[id].forEach(([o]) => ok(NPCS[o], `ties: ${id} → ${o} doesn't exist`)) }
-  for (const t of [['favour', FAVOURS], ['intel', INTEL], ['portrait', LOOK]]) for (const id in t[1]) ok(NPCS[id], `${t[0]} for unknown person ${id}`);
-  OPPS.forEach(o => { ok(NPCS[o.who], `tip ${o.k}: giver ${o.who} doesn't exist`); ok(LOCS[o.loc], `tip ${o.k}: place ${o.loc} doesn't exist`) });
-  const allActs = Object.entries(ACTS).flatMap(([loc, l]) => l.map(a => [loc, a])).concat(M.HOME_ACTS.map(a => ['home', a]));
-  allActs.forEach(([loc, a]) => { ok(a.src, `${loc}: "${a.l}" is not declared as data`); if (a.src) M.lintAction(a.src).forEach(e => ok(false, `${loc}: "${a.l}": ${e}`)) });
+  for (const id in RELS) {
+    ok(NPCS[id], `ties: ${id} doesn't exist`);
+    RELS[id].forEach(([o]) => ok(NPCS[o], `ties: ${id} → ${o} doesn't exist`));
+  }
+  for (const t of [
+    ['favour', FAVOURS],
+    ['intel', INTEL],
+    ['portrait', LOOK]
+  ])
+    for (const id in t[1]) ok(NPCS[id], `${t[0]} for unknown person ${id}`);
+  OPPS.forEach(o => {
+    ok(NPCS[o.who], `tip ${o.k}: giver ${o.who} doesn't exist`);
+    ok(LOCS[o.loc], `tip ${o.k}: place ${o.loc} doesn't exist`);
+  });
+  const allActs = Object.entries(ACTS)
+    .flatMap(([loc, l]) => l.map(a => [loc, a]))
+    .concat(M.HOME_ACTS.map(a => ['home', a]));
+  allActs.forEach(([loc, a]) => {
+    ok(a.src, `${loc}: "${a.l}" is not declared as data`);
+    if (a.src) M.lintAction(a.src).forEach(e => ok(false, `${loc}: "${a.l}": ${e}`));
+  });
   M.STORIES.forEach(st => M.lintStory(st).forEach(e => ok(false, `story ${st.id}: ${e}`)));
 
-for (const [c, d] of Object.entries(M.CREWS)) {
-  ok(M.LOCS[d.base] && M.LOCS[d.outTo], `crew ${c}: unknown base or outTo`);
-  d.roster.forEach(id => { ok(M.NPCS[id], `crew ${c}: unknown member ${id}`); const o = M.NPCS[id] && M.NPCS[id].outTo; ok(!o || (M.LOCS[o] && o !== d.base), `${id}: bad outTo ${o}`) });
-}
-{ // The same tip never comes round while it's still running, or soon after.
-  const M5 = require('../dist/sim.js')(); M5.loadState({}, null, 6); const S5 = M5.S; S5.seen = Object.keys(M5.LOCS);
-  for (const id in S5.npc) S5.npc[id].met = true;
-  const offered = {};
-  for (let i = 0; i < 120; i++) {
-    (S5.tipsHeld || []).slice().forEach(h => M5.visit(M5.locOf(h.who)));
-    (S5.opps || []).forEach(o => { if (o.offered !== undefined) return; o.offered = S5.day;
-      const prev = offered[o.k]; if (prev != null) ok(S5.day - prev >= (o.open != null ? o.open : M5.T.jobs.tipOpen) + M5.T.jobs.tipGap, `tip ${o.k} offered on day ${prev} and again on day ${S5.day}`); offered[o.k] = S5.day });
-    M5.endDay(); if (S5.event) M5.chooseEvent(0);
+  for (const [c, d] of Object.entries(M.CREWS)) {
+    ok(M.LOCS[d.base] && M.LOCS[d.outTo], `crew ${c}: unknown base or outTo`);
+    d.roster.forEach(id => {
+      ok(M.NPCS[id], `crew ${c}: unknown member ${id}`);
+      const o = M.NPCS[id] && M.NPCS[id].outTo;
+      ok(!o || (M.LOCS[o] && o !== d.base), `${id}: bad outTo ${o}`);
+    });
   }
-  ok(Object.keys(offered).length > 3, 'too few tips offered to test repeats');
-}
-{ // Money you've put in: the same tip isn't offered again until it has paid out.
-  const M6 = require('../dist/sim.js')(); M6.loadState({}, null, 7); const S6 = M6.S; S6.seen = Object.keys(M6.LOCS);
-  for (const id in S6.npc) S6.npc[id].met = true;
-  S6.payouts = [{ d: S6.day + 30, back: 450, p: .8, who: 'dawn', k: 'shipment' }];
-  for (let i = 0; i < 29; i++) { ok(!(S6.opps || []).some(o => o.k === 'shipment'), 'shipment tip offered again on day ' + S6.day + ' while money is still in'); M6.endDay(); if (S6.event) M6.chooseEvent(0) }
-}
-{ // Tips come from people you know: by text if you're close and have a burner, otherwise in person. Each says where and until when.
-  const M4 = require('../dist/sim.js')(); M4.loadState({}, null, 5); const S4 = M4.S; S4.seen = Object.keys(M4.LOCS); M4.T.jobs.tipsDaily = 99; S4.day = 10;  // this test is about how tips are told, not how many
-  for (const id in S4.npc) S4.npc[id].met = true;
-  const tips = new Set(M4.OPPS.map(o => o.tip)); let texts = 0, inPerson = 0, cues = 0;
-  for (let i = 0; i < 60; i++) {
-    if (i >= 20) { S4.burner = 999; Object.keys(S4.npc).forEach(id => S4.npc[id].mem.push({ k: 'did-business-with-me', w: 6, d: S4.day, kind: 'money' })) }
-    [...new Set((S4.tipsHeld || []).map(h => M4.locOf(h.who)))].forEach(loc => { const heldWho = S4.tipsHeld.filter(h => M4.locOf(h.who) === loc).map(h => h.who), want = heldWho.length, n0 = S4.today.length; M4.visit(loc); const got = S4.today.slice(n0).filter(l => l.tip && l.part === 'heard' && heldWho.includes(l.who));  // tips from people you bump into are a separate matter
-      const said = got.filter(l => /^\w+: “/.test(l.t)); ok(said.length === want && got.length === want, 'in-person tips at ' + loc + ': one spoken line each: ' + JSON.stringify(got));
-      for (const l of said) { const words = l.t.split('“')[1].slice(0, -1); ok([...tips].some(tp => words.startsWith(tp.split('{')[0])) && !/★/.test(l.t) && !/\{/.test(l.t), 'in-person tip badly told: ' + l.t); inPerson++ } });
-    M4.endDay(); if (S4.event) M4.chooseEvent(0); const w = S4.report && S4.report.word; if (!w) continue;
-    (Array.isArray(w[0]) ? w : [w]).forEach(x => { if ([...tips].some(tp => (x[1] || '').startsWith(tp.split('{')[0]))) { texts++; ok(x[2] === 'text', 'a tip reached you other than by text or in person: ' + x[1]); ok(!x[3] && !/undefined/.test(x[1]), 'a texted tip should be one message with no separate note: ' + x[1]) }
-      if (x[2] === 'line' && /was asking after you at /.test(x[1])) cues++ });
-    const lines = (Array.isArray(w[0]) ? w : [w]).map(x => x[1]); ok(new Set(lines).size === lines.length, 'the same line twice in one night: ' + lines.join(' / ')) }
-  ok(new Set((S4.tipsHeld || []).map(h => h.who)).size === (S4.tipsHeld || []).length, 'someone is holding two tips for you');
-  ok(inPerson > 0 && texts > 0 && cues > 0, `tips: ${inPerson} in person, ${texts} by text, ${cues} cues`);
-  // Strangers never tip you.
-  const M7 = require('../dist/sim.js')(); M7.loadState({}, null, 5); M7.S.seen = Object.keys(M7.LOCS);
-  for (let i = 0; i < 30; i++) { M7.endDay(); if (M7.S.event) M7.chooseEvent(0); [...(M7.S.opps || []), ...(M7.S.tipsHeld || [])].forEach(o => ok(M7.S.npc[o.who].met, `tip from ${o.who}, who you've never met`)) }
-}
-{ // After a theft, only buyers the player can find are named.
-  const M3 = require('../dist/sim.js')(); M3.loadState({}, null, 4); const S3 = M3.S;
-  S3.seen = ['pawn']; ok(/^Bernie should pay/.test(M3.whereToSell('scrap', 60)), 'scrap, only the pawn shop found: ' + M3.whereToSell('scrap', 60));
-  S3.seen = ['pawn', 'scrap', 'tyres']; ok(/^Bernie or Sharon should pay .*\(Fergal a bit less\)/.test(M3.whereToSell('scrap', 60)), 'scrap, all found: ' + M3.whereToSell('scrap', 60));
-  S3.seen = ['pawn']; ok(/Nobody you know takes cars/.test(M3.whereToSell('car', 900)), 'car, no buyer found: ' + M3.whereToSell('car', 900));
-  for (const [k, list] of Object.entries(M3.SELL_TO)) list.forEach(([id, loc]) => ok(M3.NPCS[id] && M3.LOCS[loc], `SELL_TO ${k}: bad buyer ${id} at ${loc}`));
-}
-{ // Only your own actions have witnesses. Anything that happens overnight or in a story has none.
-  const M8 = require('../dist/sim.js')(); M8.loadState({}, null, 11); const S8 = M8.S; S8.seen = Object.keys(M8.LOCS);
-  for (const id in S8.npc) S8.npc[id].met = true;
-  ['bernie', 'ricky', 'nadia', 'sully'].forEach(id => M8.N(id).loc = 'arches');
-  const seenIds = () => Object.fromEntries(Object.entries(S8.npc).map(([id, x]) => [id, new Set(x.mem.map(m => m.id))]));
-  for (let i = 0; i < 60; i++) { S8.sel = 'arches'; const before = seenIds(); M8.endDay(); if (S8.event) M8.chooseEvent(0);
-    Object.entries(S8.npc).forEach(([id, x]) => x.mem.filter(m => !before[id].has(m.id)).forEach(m => ok(!m.wit, `${id} remembers ${m.k} from the night with witnesses ${m.wit}`))) }
-  // Shona taking over after you told her about Dex
-  const M9 = require('../dist/sim.js')(); M9.loadState({}, null, 12); const S9 = M9.S;
-  S9.npc.shona.mem.push({ id: 99, k: 'caught-dex-for-me', kind: 'favour', d: 1, w: 5, refs: [] }); S9.ar.backed = 'shona'; S9.ar.dexOut = true; S9.sel = 'arches';
-  ['bernie', 'ricky'].forEach(id => { M9.N(id).loc = 'arches'; S9.npc[id].met = true }); // people about who could have seen it
-  S9.ar.gone.push('ray'); const lines = M9.succession('Ray has gone.');
-  const m = S9.npc.shona.mem.find(m => m.k === 'helped-me-to-the-top');
-  ok(S9.ar.boss === 'shona' && m && !m.wit, 'Shona should remember being told about Dex, with no witnesses: ' + JSON.stringify(m));
-  ok(lines.some(l => /told her about Dex/.test(l)), 'succession line should say what you did: ' + lines.join(' / '));
-}
-{ // A dealer's phone: customers buy your deals every night, drift off when you're dry, and an arrest loses the phone.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 13); const S = M.S;
-  S.line = { c: 4, since: 1 }; S.supply = 10; let sold = 0;
-  for (let i = 0; i < 3; i++) { const before = S.supply; S.slot = 3; M.endDay(); S.event = null; sold += before - S.supply;
-    const w = S.report.word; ok((Array.isArray(w[0]) ? w : [w]).some(x => /dealer's phone rang\. You sold \d+ deals? for £\d+/.test(x[1])), 'no phone sales in the report') }
-  ok(sold >= 3, 'customers bought too little: ' + sold);
-  S.supply = 0; const c0 = S.line.c; S.slot = 3; M.endDay(); S.event = null; ok(!S.line || S.line.c === c0 - 1, 'a dry night should lose a customer');
-  for (let i = 0; i < 10 && S.line; i++) { S.slot = 3; M.endDay(); S.event = null } ok(!S.line, 'with nothing to sell the phone should go quiet');
-  const opp = M.OPPS.find(o => o.k === 'corner'); ok(opp && opp.line > 0, 'the dealer\'s phone tip should bring customers');
-}
-{ // The burner: a warning the night before its last day, word when it dies, and the shop hint names its real last day.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 3); const S = M.S; S.burner = S.day + 3; const last = S.burner - 1; const said = [];
-  for (let i = 0; i < 4; i++) { S.slot = 3; M.endDay(); S.event = null; const w = S.report.word; (Array.isArray(w[0]) ? w : [w]).filter(x => /burner/.test(x[1])).forEach(x => said.push([S.day - 1, x[1]])) }
-  ok(said.length === 2 && said[0][0] === last - 1 && /one more day/.test(said[0][1]) && said[1][0] === last && /died tonight/.test(said[1][1]), 'burner warnings: ' + JSON.stringify(said));
-  S.burner = S.day + 7; const a = M.actsFor('pawn').find(x => /burner/.test(x.l)); ok(a && a.hint && a.hint(S).endsWith('until ' + M.dateShort(S.day + 6)), 'burner hint: ' + (a && a.hint && a.hint(S)));
-}
-{ // A tip heard and followed up the same day is one line in the night report.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 21); const S = M.S; S.seen = Object.keys(M.LOCS); S.npc.ricky.met = true; S.day = 10;
-  S.tipsHeld = [{ k: 'locker', who: 'ricky', by: S.day + 2 }]; M.visit(M.locOf('ricky'));
-  S.sel = 'station'; const a = M.actsFor('station').find(x => x.opp); ok(a, 'the tip should be on offer at the station'); M.takeAction(a);
-  S.slot = 3; M.endDay(); S.event = null; const L = S.report.lines.map(l => l.t);
-  ok(L.filter(t => /Ricky/.test(t)).length === 1 && L.some(t => /^★ Ricky's tip, collect a bag from left luggage: /.test(t)), 'tip lines not folded: ' + L.join(' / '));
-  // a tip you heard but didn't act on is still one line
-  const M2 = require('../dist/sim.js')(); M2.loadState({}, null, 21); const S2 = M2.S; S2.seen = Object.keys(M2.LOCS); S2.npc.ricky.met = true; S2.day = 10;
-  S2.tipsHeld = [{ k: 'locker', who: 'ricky', by: S2.day + 2 }]; M2.visit(M2.locOf('ricky')); S2.slot = 3; M2.endDay(); S2.event = null;
-  ok(S2.report.lines.filter(l => /^Ricky: “/.test(l.t) && /station lockers/.test(l.t)).length === 1 && !S2.report.lines.some(l => /^★/.test(l.t)), 'an untaken tip is one spoken line holding who told you and where');
-}
-{ // A rented corner: £100 a week, collected automatically; can't pay and the Arches take it back. Corner heat goes to the corner's place.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 23); const S = M.S; S.cash = 150; S.npc.ray.met = true;
-  const msg = M.STORIES ? null : null; S.ar.corners.rec = 'you'; S.ar.rent = { k: 'rec', due: S.day + 1 };
-  S.slot = 3; M.endDay(); S.event = null; S.slot = 3; M.endDay(); S.event = null;
-  ok(S.ar.rent && S.ar.rent.due > S.day && S.ar.corners.rec === 'you', 'rent should have been paid: ' + JSON.stringify(S.ar.rent));
-  S.cash = 0; S.ar.rent.due = S.day; S.slot = 3; M.endDay(); S.event = null;
-  ok(S.ar.corners.rec === 'arches' && !S.ar.rent, 'unpaid corner should go back to the Arches');
-}
-{ // Corners can be staffed from the corner's own place. Putting someone on or taking them off each use an action.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 3); const S = M.S; S.ar.corners.rec = 'you';
-  ok(M.actsFor('rec').some(a => /Nobody on the Rec ground corner/.test(a.l)), 'with no crew the Rec should say nobody can work it');
-  ['jaz', 'sully'].forEach(id => { S.npc[id].crew = true; S.npc[id].met = true });
-  const put = M.actsFor('rec').find(a => /^Put Jaz on the Rec ground corner/.test(a.l)); ok(put, 'Put Jaz on the corner should be offered at the Rec');
-  const slot = S.slot; M.takeAction(put); ok(S.ar.work.rec === 'jaz' && S.slot === slot + 1 && M.locOf('jaz') === 'rec', 'Jaz should be on the corner, at the Rec, using one action');
-  const s2 = S.slot; M.takeAction(M.actsFor('rec').find(a => /^Take Jaz off/.test(a.l))); ok(S.slot === s2 + 1, 'taking someone off a corner uses an action'); S.slot = 0; M.takeAction(M.actsFor('rec').find(a => /^Put Jaz on/.test(a.l)));
-  ok(!M.actsFor('ferndale').some(a => /Rec ground corner/.test(a.l)), 'the Rec corner should not be offered at Ferndale');
-  S.slot = 0; M.takeAction(M.actsFor('rec').find(a => /^Take Jaz off/.test(a.l))); ok(!S.ar.work.rec, 'Jaz should be off the corner');
-}
-{ // Tips build up: none on the first day, at most one a day for a couple of days, then gradually up to the daily most.
-  const M = require('../dist/sim.js')(); const T = M.T.jobs;
-  ok(M.tipsAllowed(1) === 0 && M.tipsAllowed(2) === 1 && M.tipsAllowed(3) === 1 && M.tipsAllowed(4) === 2 && M.tipsAllowed(40) === T.tipsDaily, 'tip allowance: ' + [1, 2, 3, 4, 6, 40].map(M.tipsAllowed));
-  // play several games as a busy, well-liked player and count tips heard each day
-  for (const seed of [1, 2, 3, 4, 5]) { M.loadState({}, null, 200 + seed); const S = M.S; S.seen = Object.keys(M.LOCS); S.burner = 99;
-    Object.keys(M.NPCS).forEach(id => { S.npc[id].met = true; S.npc[id].t = 6 });
-    for (let d = 0; d < 12; d++) { const day = S.day; Object.keys(M.LOCS).forEach(l => M.visit(l));
-      const heard = (S.tipsOn || {})[day] || 0; ok(heard <= M.tipsAllowed(day), `seed ${seed}, ${M.dateShort(day)}: ${heard} tips heard, allowed ${M.tipsAllowed(day)}`);
-      S.slot = 3; M.endDay() } }
-}
-{ // The phrasebank names a weekday only through {wd}, which is always today's.
-  const s = require('fs').readFileSync(require('path').join(__dirname, '../src/content/lines.js'), 'utf8').replace(/\/\/.*$/gm, '');
-  ok(!/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/.test(s), 'a phrasebank line names a weekday directly');
-}
-{ // Phrasebank hygiene: crowd lines name nobody, nowhere and no money; no line repeats within a band, even by punctuation.
-  const M = require('../dist/sim.js')();
-  const names = Object.values(M.NPCS).flatMap(d => [d.sh, d.n.split(' ')[0], d.n.split(' ').slice(-1)[0], (d.n.match(/“([^”]+)”/) || [])[1]]).filter(w => w && w.length > 2 && /^[A-Z]/.test(w));
-  const places = Object.values(M.LOCS).flatMap(l => [l.n, l.s]).filter(Boolean).filter(p => p.split(' ').some(w => /^[A-Z]/.test(w) && !['The', 'Your', 'Old'].includes(w)));
-  const nameRe = new RegExp('\\b(' + [...new Set(names)].map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b');
-  for (const c in M.BANK) for (const b in M.BANK[c]) { const seen = new Set();
-    for (const l of M.BANK[c][b]) {
-      ok(!nameRe.test(l.replace(/\{\w+\}/g, '')), `${c}/${b} names a character: ${l}`);
-      ok(!places.some(p => l.includes(p)), `${c}/${b} names a place: ${l}`);
-      ok(!/£\d/.test(l), `${c}/${b} names an amount: ${l}`);
-      const key = l.toLowerCase().replace(/[^a-z{} ]/g, '').replace(/ +/g, ' ').trim(); ok(!seen.has(key), `${c}/${b} repeats a line: ${l}`); seen.add(key) } }
-  for (const id in M.OWN) for (const b in M.OWN[id]) if (b !== 'addr') { const seen = new Set(); for (const l of M.OWN[id][b]) { const key = l.toLowerCase().replace(/[^a-z{} ]/g, ''); ok(!seen.has(key), `${id}/${b} repeats a line: ${l}`); seen.add(key) } }
-}
-{ // The phrasebank: everyone can speak at every mood, every slot gets filled truthfully, and people vary what they say.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 71); const S = M.S; S.seen = Object.keys(M.LOCS);
-  for (const id in M.NPCS) ok(M.VOICES[id] && M.VOICES[id].speech && M.VOICES[id].never && M.VOICES[id].cares, `${id} has no voice sheet (how they talk, what they'd never say, what they care about)`);
-  for (const id in M.NPCS) ok(M.CROWDS.includes(M.NPCS[id].crowd), `${id} has no crowd on their entry (one will be guessed: ${M.inferCrowd(id)}); set it`);
-  { // a brand-new character with no crowd and no lines of their own still talks, in a guessed crowd's voice
-    M.NPCS.testy = { n: 'Testy McTest', role: 'Runs the chip van', loc: 'high', tr: ['greedy', 'talkative'], t: 0, r: 0 };
-    M.loadState(JSON.parse(JSON.stringify(M.S)), null); const x = M.N('testy'); ok(x, 'a save made before a character existed picks them up'); x.met = true; const l = M.speak('testy', 'talk');
-    ok(M.crowdOf('testy') === 'trade' && l && !/\{/.test(l), 'a new character speaks without any setup: ' + M.crowdOf('testy') + ' / ' + l); delete M.NPCS.testy }
-  for (const c in M.CROWD) for (const b of ['first', 'warm', 'neutral', 'cold', 'scared', 'thanks', 'bung', 'good', 'bad', 'heard']) ok((M.BANK[c][b] || []).length >= 2, `${c} has too few ${b} lines`);
-  const lines = [];
-  for (const id in M.NPCS) { const x = M.N(id); x.met = true;
-    for (const t of [6, 1, -6]) { x.t = t; for (let k = 0; k < 6; k++) { S.slot = k % 3; lines.push([id, M.speak(id, 'talk')]) } }
-    lines.push([id, M.speak(id, 'thanks')], [id, M.speak(id, 'bung')]);
-    const m = { id: 900, k: 'you-helped-me-out', kind: 'favour', d: S.day, w: 3, refs: [], a: { did: 'Bought me a pint and listened to my stories' }, sgn: 1 };
-    S.day += 9; lines.push([id, M.recallSaid(id, m)]); S.day -= 9 }
-  for (const [id, l] of lines) { ok(!/\{|\}|undefined|null|  /.test(l) && l.length > 1 && l.length < 220, `${id} said a broken line: ${l}`); ok(!/\b[Dd]ay \d+\b/.test(l), `${id} said a day number: ${l}`) }
-  const jaz = M.N('jaz'); jaz.t = 6; jaz.lru = []; const said = []; for (let k = 0; k < 12; k++) said.push(M.speak('jaz', 'talk'));
-  ok(new Set(said).size >= 10, 'twelve chats with Jaz should rarely repeat: ' + said.join(' | '));
-  const bill = M.N('billy'); const mm = { id: 901, k: 'you-helped-me-out', kind: 'favour', d: S.day, w: 3, refs: [], a: { did: 'Bought me a pint and listened to my stories' }, sgn: 1 }; S.day += 8;
-  ok(/you bought me a pint/i.test(M.recallSaid('billy', mm)), 'Billy recalls the pint in his own words: ' + M.recallSaid('billy', mm));
-}
-{ // A request's words match its deadline, counted from the morning you hear it: "tonight" that day, "tomorrow" the next.
-  const M = require('../dist/sim.js')();
-  for (const id in M.ASKS) for (const a of M.ASKS[id]) {
-    if (/\btonight\b/.test(a.t)) ok(a.days === 1, `${id}/${a.k} says tonight but is due ${a.days - 1} days after you hear it`);
-    if (/\btomorrow\b/.test(a.t)) ok(a.days === 2, `${id}/${a.k} says tomorrow but is due ${a.days - 1} days after you hear it`);
+  {
+    // The same tip never comes round while it's still running, or soon after.
+    const M5 = require('../dist/sim.js')();
+    M5.loadState({}, null, 6);
+    const S5 = M5.S;
+    S5.seen = Object.keys(M5.LOCS);
+    for (const id in S5.npc) S5.npc[id].met = true;
+    const offered = {};
+    for (let i = 0; i < 120; i++) {
+      (S5.tipsHeld || []).slice().forEach(h => M5.visit(M5.locOf(h.who)));
+      (S5.opps || []).forEach(o => {
+        if (o.offered !== undefined) return;
+        o.offered = S5.day;
+        const prev = offered[o.k];
+        if (prev != null)
+          ok(
+            S5.day - prev >= (o.open != null ? o.open : M5.T.jobs.tipOpen) + M5.T.jobs.tipGap,
+            `tip ${o.k} offered on day ${prev} and again on day ${S5.day}`
+          );
+        offered[o.k] = S5.day;
+      });
+      M5.endDay();
+      if (S5.event) M5.chooseEvent(0);
+    }
+    ok(Object.keys(offered).length > 3, 'too few tips offered to test repeats');
   }
-}
-{ // Days, said the way people say them: coming days by name, past ones vaguer the further back.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 65); const S = M.S; S.day = 11; // Thu 13 Mar
-  ok(M.dateShort(11) === 'Thu 13 Mar', 'today is Thu 13 Mar');
-  const said = [12, 13, 15, 20].map(d => M.dayAhead(d)), ago = [10, 8, 6, 3, -3].map(d => M.dayAgo(d)); S.day = 40; ago.push(M.dayAgo(11));
-  ok(JSON.stringify(said) === JSON.stringify(['tomorrow', 'Saturday', 'Monday', 'the 22nd']), 'coming days: ' + said);
-  ok(ago[0] === 'yesterday' && ago[1] === 'on Monday' && ago[2] === 'last Saturday' && ago[5] === 'back in March', 'past days: ' + ago);
-  S.day = 11; S.sel = 'carboot'; S.goods = [{ n: 'Drill', v: 50, k: 'goods' }];
-  const boot = M.actsFor('carboot').find(a => /car boot/.test(a.l)); ok(!boot.ok(S) && /only on Sundays. Next one Sun 16 Mar/.test(boot.hint(S)), 'car boot shut on a Thursday: ' + boot.hint(S));
-  S.day = 14; ok(M.actsFor('carboot').find(a => /car boot/.test(a.l)).ok(S), 'car boot open on Sunday');
-  const party = M.OPPS.find(o => o.k === 'party'); S.day = 11; ok(/halls (today|tomorrow|Saturday|Sunday|Monday|Tuesday|Wednesday|Thursday|Friday)\b/.test(M.tipSaid(party)) && !/\{/.test(M.tipSaid(party)), 'party tip names its real day: ' + M.tipSaid(party));
-}
-{ // Players see dates, never day numbers: day 1 is Monday 3 March, and nothing shown says "day 12".
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 63); const S = M.S;
-  ok(M.dateShort(1) === 'Mon 3 Mar' && M.dateLong(4) === 'Thursday 6 March' && M.dateShort(30) === 'Tue 1 Apr', 'calendar: ' + [M.dateShort(1), M.dateLong(4), M.dateShort(30)]);
-  for (let d = 0; d < 20; d++) { S.slot = 3; M.endDay() }
-  const shown = JSON.stringify([S.today, S.report, S.journal, Object.values(S.npc).map(x => x.said)]);
-  ok(!/\b[Dd]ay \d+\b/.test(shown), 'a day number reached the player: ' + (shown.match(/.{40}\b[Dd]ay \d+\b.{20}/) || [''])[0]);
-}
-{ // A weekday is only named where the rules back it: Ray's van (Thursdays), the car boot and the weekly envelope (Sundays), the market crush (Saturdays). Anything else says {due} or {until} and gets the real day.
-  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '../src/content'); const DAY = /\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|weekend)s?\b/;
-  for (const f of fs.readdirSync(dir).filter(f => f !== 'lines.js')) for (const s of (fs.readFileSync(path.join(dir, f), 'utf8').match(/'(?:[^'\\]|\\.)*'/g) || []))
-    { const m = s.match(DAY); if (!m || /^'\w+day'$/.test(s)) continue; /* a bare weekday is a rule's own argument (onDay, busy) */ const backed = { Thursday: /van|Kostas|Ray\\?'s (people|gear)|Webb|Connie/, Sunday: /car boot|airfield|envelope/i, Saturday: /Saturday crush/ }[m[1]];
-      ok(backed && backed.test(s), `${f} names a day the game doesn't keep: ${s.slice(0, 90)}`) }
-}
-{ // Ray's Thursday van: hearing where his gear comes from opens three uses of it, and Ray can find out about each.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 61); const S = M.S; S.seen = Object.keys(M.LOCS);
-  const van = (loc, re) => M.actsFor(loc).find(a => re.test(a.l));
-  ok(!van('olympia', /Thursday van/), 'no van actions before you know about it');
-  M.noticeLead("Ray's gear comes in on a van at the Olympia every Thursday. Kostas keeps the back door.");
-  ok(S.flags.kostasLead, 'hearing it is remembered');
-  while (M.weekday(S.day) !== 'Wednesday') S.day++;
-  ok(van('olympia', /Buy off/) && !van('olympia', /Buy off/).ok() && /comes on Thursday. Today's Wednesday/.test(van('olympia', /Buy off/).hint()), 'not Thursday: told when the van comes');
-  S.day++; S.npc.kostas.met = true; S.npc.kostas.t = 1; S.cash = 200; S.sel = 'olympia';
-  ok(!van('olympia', /Buy off/).ok() && /doesn't trust you/.test(van('olympia', /Buy off/).hint()), 'Kostas must trust you first');
-  S.npc.kostas.t = 5; const d0 = S.supply; S.slot = 0; M.takeAction(van('olympia', /Buy off/));
-  ok(S.supply === d0 + M.T.van.buyDeals && S.cash === 200 - M.T.van.buyCost, 'buy deals off the van on a Thursday');
-  S.slot = 0; M.takeAction(van('olympia', /Hit the/)); ok(S.flags.vanHit === S.day && S.area.olympia > 0, 'hitting the van happens and draws heat');
-  S.npc.connie.met = true; S.sel = 'gate'; S.slot = 0; const c0 = S.cash; M.takeAction(van('gate', /Sell Connie/));
-  ok(S.cash === c0 + M.T.van.connieCash && S.flags.vanSold === 'connie' && !van('gate', /Sell Connie/) && !van('police', /Tell Webb/), 'the lead sells once, to Connie or to Webb');
-}
-{ // The offer of Arches work says why it's coming: who put in a word for you. And it's spoken, with no separate note.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 59); const S = M.S;
-  Object.keys(M.NPCS).forEach(id => { S.npc[id].met = false }); S.npc.ray.t = 5; S.npc.shona.met = true; S.npc.shona.t = 3;
-  const news = []; M.archesWordDay(news); const n = news.find(x => /Packages to the estate/.test(x[1]));
-  ok(n && n[0] === 'Dex' && /^Shona says you're alright\./.test(n[1]) && !(n[2] || {}).note, 'Dex offers work because Shona vouched: ' + JSON.stringify(n));
-}
-{ // Anyone in the Arches crew who knows you can get you package runs, not just Dex; and the hint says who knows you.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 47); const S = M.S; S.seen = Object.keys(M.LOCS);
-  Object.keys(M.NPCS).forEach(id => { S.npc[id].met = false }); S.npc.ray.t = 5; S.sel = 'arches';
-  const pkg = () => M.actsFor('arches').find(a => a.id === 'pkg');
-  ok(/Nobody at the Arches knows you/.test(pkg().hint(S)), 'a stranger is told nobody knows them');
-  S.npc.shona.met = true; S.npc.shona.t = 2;
-  ok(pkg().ok(S), 'Shona knowing you is enough for a package run: ' + pkg().hint(S));
-  S.npc.shona.t = -3; ok(!pkg().ok(S) && /Shona knows you, but won't put you forward/.test(pkg().hint(S)), 'a hostile Shona is named in the hint: ' + pkg().hint(S));
-}
-{ // With no home: you carry only so much, the hostel is a bed for a price, Jaz's sofa runs out, rough nights cost.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 43); const S = M.S, H = M.T.homeless; S.seen = Object.keys(M.LOCS);
-  S.home = 'none'; S.goods = Array.from({ length: 6 }, (_, i) => ({ n: 'Thing ' + i, v: 10, k: 'goods' })); S.supply = 0;
-  let land = []; M.homelessNight(true, land); ok(S.goods.length <= H.carry, 'only ' + H.carry + ' things fit in your pockets: ' + S.goods.length);
-  S.cash = 50; S.sel = 'station'; S.slot = 3; const bed = M.actsFor('station').find(a => /hostel/.test(a.l));
-  ok(bed && M.takeAction(bed) && S.hostel === S.day && S.cash === 50 - H.hostel, 'a hostel bed can be booked even once your actions are spent');
-  land = []; ok(M.homelessNight(true, land) === 'hostel', 'a booked bed is where you sleep');
-  S.hostel = null; S.sofaN = 0; S.npc.jaz.t = 6; S.npc.jaz.met = true; const seen = [];
-  for (let k = 0; k < H.sofaNights + 3; k++) { land = []; seen.push(M.homelessNight(true, land)) }
-  ok(seen.slice(0, H.sofaNights + 1).every(x => x === 'sofa') && seen[H.sofaNights + 1] === 'rough' && S.sofaBan > S.day, 'Jaz has you for a few nights, then not: ' + seen);
-  ok(M.N('jaz').mem.some(m => m.k === 'outstayed-welcome'), 'Jaz remembers you outstaying your welcome');
-  S.npc.jaz.crew = true; S.npc.jaz.out = 0; S.flags.roughSaid = {};
-  const att = S.att; land = []; M.homelessNight(true, land); ok(S.att > att, 'a rough night draws attention');
-  const M2 = require('../dist/sim.js')(); M2.loadState({}, null, 44); M2.S.home = 'none';
-  const who = Object.keys(M2.NPCS).find(id => { M2.N(id).met = true; return M2.pacts(id).some(a => /to join you/.test(a.l)) });
-  ok(who, 'someone can be asked to join'); if (who) { M2.N(who).t = 9; M2.S.sel = M2.locOf(who); M2.S.slot = 0;
-    M2.takeAction(M2.pacts(who).find(a => /to join you/.test(a.l))); ok(!M2.N(who).crew, 'nobody joins a crew whose boss sleeps in stairwells') }
-}
-{ // The day doesn't end by itself while a crew member could still be sent on a job.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 45); const S = M.S;
-  S.npc.jaz.crew = true; S.npc.jaz.met = true; S.burner = S.day + 5; S.slot = 3;
-  ok(M.dayOver() && !M.dayDone(), 'with Jaz free, your spent actions do not end the day');
-  S.npc.jaz.used = S.day; ok(M.dayDone(), 'once Jaz has worked too, the day is done');
-  S.npc.jaz.used = 0; S.burner = 0; ok(M.dayDone(), 'without a burner you cannot reach crew, so the day is done');
-}
-{ // Word about your home only reaches you while it's still your home.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 41); const S = M.S;
-  S.held = [{ d: S.day, by: 'Maureen', t: "Same car's been parked across from yours two nights running.", about: null, w: 2, you: true, due: S.day + 1, home: S.home }];
-  S.home = 'none'; S.slot = 3; M.endDay(); const said = (S.report && S.report.word || []).map(w => w.t || w[1] || '').join(' ');
-  ok(!/parked across from yours/.test(said) && !S.held.some(h => /parked across/.test(h.t)), 'a warning about the flat you lost should be dropped: ' + said.slice(0, 200));
-}
-{ // Every place's map label is its own: two places never share one (homes aside, since you only see the one you live in).
-  const M = require('../dist/sim.js')(); const seen = {};
-  for (const [k, l] of Object.entries(M.LOCS)) { if (l.home) continue; const s = l.s || l.n; ok(!seen[s], `${k} and ${seen[s]} are both labelled "${s}" on the map`); seen[s] = k }
-}
-{ // Getting something and selling it the same day is one update.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 57); const S = M.S; S.seen = Object.keys(M.LOCS); S.npc.bernie.met = true; S.goods = [];
-  let tries = 0; S.sel = 'station';
-  while (!S.goods.length && tries++ < 30) { S.slot = 0; S.area.station = 0; M.takeAction(M.actsFor('station').find(a => a.id === 'snatch')) }
-  ok(S.goods.length === 1, 'got a phone');
-  S.sel = 'pawn'; S.slot = 0; M.takeAction(M.actsFor('pawn').find(a => /^Sell the phone/.test(a.l)));
-  const lines = S.today.filter(l => /phone/i.test(l.t) && !/empty-handed|nothing/i.test(l.t)).map(l => l.t);
-  ok(lines.length === 1 && /^Got a phone\./.test(lines[0]) && /Bernie took it for £\d+/.test(lines[0]), 'one update for getting and selling the phone: ' + JSON.stringify(lines));
-}
-{ // With one thing to sell, a buyer's "sell everything" reads as selling that one thing, and the result names it.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 55); const S = M.S; S.npc.bernie.met = true;
-  for (const [loc, item] of [['pawn', 'Power drill'], ['scrap', 'Power drill'], ['carboot', 'Power drill'], ['exchange', 'Power drill']]) {
-    S.goods = [{ n: item, v: 60, k: 'goods' }]; S.sel = loc; S.slot = 0; if (loc === 'carboot') while (M.weekdayOf(S.day) !== 'Sunday') S.day++;
-    const sells = M.actsFor(loc).filter(a => /^Sell/.test(a.l));
-    ok(sells.length >= 1 && sells.every(a => !/everything|one item/.test(a.l)) && sells.some(a => /the power drill/.test(a.l)), `${loc}: one item, one plain choice: ` + sells.map(a => a.l));
-    const n0 = S.today.length; M.takeAction(sells.find(a => /the power drill/.test(a.l)));
-    const said = S.today.slice(n0).map(l => l.t).join(' '); ok(/power drill/.test(said) && !/1 item/.test(said), `${loc}: the sale names what you sold: ` + said);
+  {
+    // Money you've put in: the same tip isn't offered again until it has paid out.
+    const M6 = require('../dist/sim.js')();
+    M6.loadState({}, null, 7);
+    const S6 = M6.S;
+    S6.seen = Object.keys(M6.LOCS);
+    for (const id in S6.npc) S6.npc[id].met = true;
+    S6.payouts = [{ d: S6.day + 30, back: 450, p: 0.8, who: 'dawn', k: 'shipment' }];
+    for (let i = 0; i < 29; i++) {
+      ok(
+        !(S6.opps || []).some(o => o.k === 'shipment'),
+        'shipment tip offered again on day ' + S6.day + ' while money is still in'
+      );
+      M6.endDay();
+      if (S6.event) M6.chooseEvent(0);
+    }
   }
-  S.goods = [{ n: 'Power drill', v: 60, k: 'goods' }, { n: 'Phone', v: 30, k: 'phone' }];
-  ok(M.actsFor('pawn').some(a => a.l === 'Sell everything') && M.actsFor('pawn').some(a => a.l === 'Sell one item'), 'two items: sell everything or one');
-}
-{ // A tip is said in one breath: what, where and how long, in the speaker's words. And its window matches what they say.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 53); const S = M.S;
-  for (const o of M.OPPS) {
-    const said = M.tipSaid(o), place = M.LOCS[o.loc].n.toLowerCase();
-    ok(!/★|until day/i.test(said), `${o.k}: a tip should be spoken, not a note: ${said}`);
-    if (/\b(tonight|today only|by nine)\b/i.test(o.tip)) ok(o.open === 0, `${o.k} says "tonight" or "today only" but stays open ${o.open == null ? 'the usual time' : o.open + ' days'}`);
-    else if (/\b(by tomorrow|today and tomorrow)\b/i.test(o.tip)) ok(o.open === 1, `${o.k} says "by tomorrow" but stays open ${o.open == null ? 'the usual time' : o.open + ' days'}`);
+  {
+    // Tips come from people you know: by text if you're close and have a burner, otherwise in person. Each says where and until when.
+    const M4 = require('../dist/sim.js')();
+    M4.loadState({}, null, 5);
+    const S4 = M4.S;
+    S4.seen = Object.keys(M4.LOCS);
+    M4.T.jobs.tipsDaily = 99;
+    S4.day = 10; // this test is about how tips are told, not how many
+    for (const id in S4.npc) S4.npc[id].met = true;
+    const tips = new Set(M4.OPPS.map(o => o.tip));
+    let texts = 0,
+      inPerson = 0,
+      cues = 0;
+    for (let i = 0; i < 60; i++) {
+      if (i >= 20) {
+        S4.burner = 999;
+        Object.keys(S4.npc).forEach(id =>
+          S4.npc[id].mem.push({ k: 'did-business-with-me', w: 6, d: S4.day, kind: 'money' })
+        );
+      }
+      [...new Set((S4.tipsHeld || []).map(h => M4.locOf(h.who)))].forEach(loc => {
+        const heldWho = S4.tipsHeld.filter(h => M4.locOf(h.who) === loc).map(h => h.who),
+          want = heldWho.length,
+          n0 = S4.today.length;
+        M4.visit(loc);
+        const got = S4.today.slice(n0).filter(l => l.tip && l.part === 'heard' && heldWho.includes(l.who)); // tips from people you bump into are a separate matter
+        const said = got.filter(l => /^\w+: “/.test(l.t));
+        ok(
+          said.length === want && got.length === want,
+          'in-person tips at ' + loc + ': one spoken line each: ' + JSON.stringify(got)
+        );
+        for (const l of said) {
+          const words = l.t.split('“')[1].slice(0, -1);
+          ok(
+            [...tips].some(tp => words.startsWith(tp.split('{')[0])) && !/★/.test(l.t) && !/\{/.test(l.t),
+            'in-person tip badly told: ' + l.t
+          );
+          inPerson++;
+        }
+      });
+      M4.endDay();
+      if (S4.event) M4.chooseEvent(0);
+      const w = S4.report && S4.report.word;
+      if (!w) continue;
+      (Array.isArray(w[0]) ? w : [w]).forEach(x => {
+        if ([...tips].some(tp => (x[1] || '').startsWith(tp.split('{')[0]))) {
+          texts++;
+          ok(x[2] === 'text', 'a tip reached you other than by text or in person: ' + x[1]);
+          ok(!x[3] && !/undefined/.test(x[1]), 'a texted tip should be one message with no separate note: ' + x[1]);
+        }
+        if (x[2] === 'line' && /was asking after you at /.test(x[1])) cues++;
+      });
+      const lines = (Array.isArray(w[0]) ? w : [w]).map(x => x[1]);
+      ok(new Set(lines).size === lines.length, 'the same line twice in one night: ' + lines.join(' / '));
+    }
+    ok(
+      new Set((S4.tipsHeld || []).map(h => h.who)).size === (S4.tipsHeld || []).length,
+      'someone is holding two tips for you'
+    );
+    ok(inPerson > 0 && texts > 0 && cues > 0, `tips: ${inPerson} in person, ${texts} by text, ${cues} cues`);
+    // Strangers never tip you.
+    const M7 = require('../dist/sim.js')();
+    M7.loadState({}, null, 5);
+    M7.S.seen = Object.keys(M7.LOCS);
+    for (let i = 0; i < 30; i++) {
+      M7.endDay();
+      if (M7.S.event) M7.chooseEvent(0);
+      [...(M7.S.opps || []), ...(M7.S.tipsHeld || [])].forEach(o =>
+        ok(M7.S.npc[o.who].met, `tip from ${o.who}, who you've never met`)
+      );
+    }
   }
-  const scooter = M.OPPS.find(o => o.k === 'scooter'); ok(/on the High Street/.test(M.tipSaid(scooter)) && /three days/.test(M.tipSaid(scooter)) === false, 'the scooter tip names the High Street: ' + M.tipSaid(scooter));
-}
-{ // People only take your help once they know you: dealings on a couple of different days, or a good name with them.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 51); const S = M.S; S.cash = 50;
-  const help = () => M.pacts('billy').find(a => /pint/.test(a.l));
-  S.sel = 'anchor'; S.slot = 0; M.takeAction(M.pacts('billy').find(a => /^Talk to/.test(a.l)));
-  ok(!help().ok() && /doesn't know you well enough/.test(help().h), 'just met, Billy won\'t take your help: ' + help().h);
-  S.day++; S.slot = 0; M.takeAction(M.pacts('billy').find(a => /^Talk to/.test(a.l)));
-  ok(help().ok(), 'after talking on two days, Billy lets you buy him a pint');
-  S.npc.dawn.met = true; S.npc.dawn.mem = []; S.npc.dawn.t = 3; ok(M.pacts('dawn').find(a => /Dawn/.test(a.l) && /barrel/.test(a.l)).ok(), 'someone who already thinks well of you lets you help');
-}
-{ // Bernie hands out orders only once he knows you and you've sold him a couple of things.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 49); const S = M.S; S.sel = 'pawn'; S.slot = 0;
-  const ask = () => M.actsFor('pawn').find(a => /Ask Bernie for an order/.test(a.l));
-  S.npc.bernie.met = true; S.toBernie = 0; ok(!ask().ok(S) && /Sell him a few things first/.test(ask().hint(S)), 'no orders for a stranger');
-  S.goods = [{ n: 'Shoplifted goods', v: 20, k: 'goods' }, { n: 'Shoplifted goods', v: 20, k: 'goods' }];
-  M.takeAction(M.actsFor('pawn').find(a => /^Sell (everything|the)/.test(a.l))); S.slot = 0;
-  ok(ask().ok(S), 'two things sold and Bernie will give you an order');
-}
-{ // Bernie's orders come from all over, but only places you know, and an order is stolen where it's from, nowhere else.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 33); const S = M.S;
-  for (const o of M.ORDERS) ok(M.LOCS[o.at], `order for a ${o.item} names an unknown place ${o.at}`);
-  ok(new Set(M.ORDERS.map(o => o.at)).size >= 4, 'Bernie should want things from several places');
-  S.seen = ['retail', 'pawn', 'high']; S.npc.bernie.met = true; S.toBernie = 5; const at = new Set();
-  for (let i = 0; i < 40; i++) { S.order = null; S.sel = 'pawn'; S.slot = 0; M.takeAction(M.actsFor('pawn').find(a => /Ask Bernie for an order/.test(a.l))); at.add(S.order.at) }
-  ok(at.has('high') && at.has('retail') && [...at].every(a => S.seen.includes(a)), 'orders come from known places only, and more than one: ' + [...at]);
-  S.order = { item: 'smartwatch', at: 'high', pay: 100, got: false };
-  ok(M.actsFor('high').some(a => a.id === 'order') && !M.actsFor('retail').some(a => a.id === 'order'), 'the smartwatch order is done on the High Street, not the retail park');
-  S.order = { item: 'power drill', pay: 100, got: false };  // a save from before orders had a place
-  ok(M.actsFor('retail').some(a => a.id === 'order'), 'an old order with no place is still at the retail park');
-}
-{ // Crew can steal to order; Bernie pays on delivery and they take their cut then.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 31); const S = M.S; S.seen = Object.keys(M.LOCS);
-  S.npc.jaz.crew = true; S.npc.jaz.met = true; S.order = { item: 'power drill', pay: 100, got: false }; S.sel = 'retail';
-  const a = M.actsFor('retail').find(x => x.id === 'order'); ok(a && a.def, 'steal to order should be a job crew can be sent on');
-  let tries = 0; while (!S.order.got && tries++ < 20) { S.npc.jaz.used = 0; S.npc.jaz.out = 0; S.npc.jaz.h = 0; S.area.retail = 0; M.runJob ? M.runJob(a.def, 'jaz') : null }
-  ok(S.order.got && S.order.by === 'jaz', 'Jaz should have got the order: ' + JSON.stringify(S.order));
-  const cash = S.cash; S.sel = 'pawn'; M.takeAction(M.actsFor('pawn').find(x => /Deliver the order/.test(x.l)));
-  ok(Math.round(S.cash - cash) === Math.round(100 * M.T.jobs.crewShare) && !S.order, 'Bernie should pay with Jaz taking his cut: got ' + (S.cash - cash));
-}
-{ // Walking out after a refused rise takes them off their corner too.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 41); const S = M.S; S.ar.corners.rec = 'you';
-  S.npc.ricky.crew = true; S.npc.ricky.met = true; S.ar.work.rec = 'ricky'; M.quitCrew('ricky');
-  ok(!S.ar.work.rec && M.locOf('ricky') !== 'rec', 'Ricky left your crew but is still on the corner');
-  S.npc.jaz.crew = true; S.ar.work.rec = 'jaz'; S.npc.jaz.crew = false; M.loadState(JSON.parse(JSON.stringify(S)), null); ok(!M.S.ar.work.rec, 'an old save with a non-crew corner worker should be tidied');
-}
-{ // Firms as data: every firm has the same shape; old saves move into it; heirs step up; you can install your own boss.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 51); const S = M.S;
-  ok(Object.keys(M.FIRMS).every(f => S.firms[f] && S.firms[f].boss === M.FIRMS[f].boss0), 'every firm should start with its boss');
-  ok(S.ar === S.firms.arches && !('ar' in JSON.parse(JSON.stringify(S))), 'S.ar should be the Arches firm, saved once');
-  for (const [f, d] of Object.entries(M.FIRMS)) { ok(M.NPCS[d.boss0] && d.heirs.every(h => d.roster.includes(h)), `${f}: boss or heirs not on its roster`); ok(M.LOCS[d.base], `${f}: unknown base`) }
-  const old = JSON.parse(JSON.stringify(S)); old.ar = old.firms.arches; old.ar.grip = 3; delete old.firms; M.loadState(old, null);
-  ok(M.S.ar.grip === 3 && M.S.firms.arches.grip === 3 && M.S.firms.novak.boss === 'marek', 'an old save should move into firms');
-  const line = M.firmSucceed('novak', 'Marek was arrested.'); ok(M.S.firms.novak.boss === 'ilona' && /Ilona runs the Novaks now/.test(line), 'Ilona should take over the Novaks: ' + line);
-  M.S.npc.jaz.crew = true; const l2 = M.installBoss('quinlan', 'jaz');
-  ok(M.firmIsYours('quinlan') && !M.S.npc.jaz.crew && M.locOf('jaz') === 'royaloak' && M.S.npc.jaz.mem.some(m => m.k === 'put-me-in-charge'), 'installing Jaz should make the Quinlans yours: ' + l2);
-  M.firmSucceed('quinlan', 'Jaz was lifted.'); ok(!M.firmIsYours('quinlan'), 'when your installed boss goes, the firm stops answering to you');
-}
-{ // Rung 1, the Novaks: trust, three ways in, installing your own boss, tribute, and losing it if they turn.
-  const fresh = seed => { const M = require('../dist/sim.js')(); M.loadState({}, null, seed); M.S.seen = Object.keys(M.LOCS); ['marek', 'ilona', 'vince', 'gaz'].forEach(id => M.S.npc[id].met = true); return M };
-  const can = (M, id) => M.EVENTS[id].when();
-  const choose = (M, id, label) => { const e = M.EVENTS[id]; const i = e.choices.findIndex(c => c.l.startsWith(label)); ok(i >= 0 && (!e.choices[i].ok || e.choices[i].ok()), `${id}: "${label}" not available`); M.S.event = id; return M.chooseEvent(i) };
-  const warm = (M, id, n) => { for (let i = 0; i < n; i++) M.S.npc[id].mem.push({ id: 900 + i, k: 'drives-for-the-yard', kind: 'favour', d: M.S.day, w: 2, refs: [] }); M.S.npc[id].t = 8 };
-  // trust
-  let M = fresh(61); M.S.flags.novak = 1; M.S.firms.novak.runs = 5; warm(M, 'marek', 6);
-  ok(can(M, 'novakTrust'), 'Marek should offer the Hollins drop after five runs'); choose(M, 'novakTrust', 'Take the drop');
-  ok(M.S.flags.novakIn && M.S.npc.vince.mem.some(m => m.k === 'took-my-place') && M.actsFor('haulage').some(a => a.id === 'hollinsdrop'), 'taking the drop: trust, a rival, and the bigger job');
-  // Ilona's route, installing Jaz
-  let won = 0;
-  for (let s = 70; s < 90 && !won; s++) { M = fresh(s); M.S.flags.novakIn = 1; warm(M, 'ilona', 6); M.S.npc.jaz.crew = true; M.S.npc.ricky.crew = true; M.S.npc.nadia.crew = true;
-    ok(can(M, 'ilonaMove'), 'Ilona should make her approach'); choose(M, 'ilonaMove', 'Back her'); M.S.day += 8; M.S.flags.ilonaPact = 1;
-    choose(M, 'ilonaCoup', 'Be there'); won = M.S.flags.novakTaken }
-  ok(won, 'backing Ilona should be able to take the yard');
-  ok(M.S.firms.novak.gone.includes('marek') && can(M, 'novakInstall'), 'Marek gone and the install choice offered');
-  choose(M, 'novakInstall', 'Jaz');
-  ok(M.firmIsYours('novak') && M.S.firms.novak.boss === 'jaz' && M.locOf('jaz') === 'haulage', 'Jaz runs the yard for you, from the yard');
-  ok(M.S.outOf.ilona && M.S.npc.ilona.mem.some(m => m.k === 'passed-over') && M.S.outOf.vince && M.S.flags.vinceGrudge, 'Ilona passed over and Vince gone with a grudge');
-  // tribute, weekly line
-  const c0 = M.S.cash; let lines = [];
-  for (let i = 0; i < 8; i++) { M.S.slot = 3; M.endDay(); M.S.event = null; const w = M.S.report.word; (Array.isArray(w[0]) ? w : [w]).forEach(x => lines.push(x[1])) }
-  ok(M.S.cash > c0 + 200 && lines.some(l => /^Jaz sent up £\d+ from the Novaks this week\./.test(l)), 'tribute should arrive with a weekly line: ' + lines.filter(l => /Jaz/.test(l)).join(' / '));
-  // turning: warnings first, then the firm stops answering
-  M.S.npc.jaz.t = -10; M.S.npc.jaz.mem.push({ id: 990, k: 'left-me-to-it', kind: 'talk', d: M.S.day, w: 5, refs: [] }); lines = [];
-  for (let i = 0; i < 20 && M.firmIsYours('novak'); i++) { M.S.slot = 3; M.endDay(); M.S.event = null; const w = M.S.report.word; (Array.isArray(w[0]) ? w : [w]).forEach(x => lines.push(x[1])) }
-  ok(!M.firmIsYours('novak'), 'a boss who has turned should stop answering to you');
-  const iw = lines.findIndex(l => /running the Novaks like it's his own/.test(l)), it = lines.findIndex(l => /don't answer to you now/.test(l));
-  ok(iw >= 0 && it > iw, 'warnings should come before the break: ' + lines.filter(l => /Jaz/.test(l)).join(' / '));
-  // Marek lifted
-  M = fresh(91); M.S.flags.novakIn = 1; M.S.firms.novak.case = 10; ok(can(M, 'novakFall'), 'Marek should be lifted when the case lands');
-  choose(M, 'novakFall', 'Let them sort it out'); ok(M.S.firms.novak.boss === 'ilona' && !M.present('marek'), 'Ilona takes over when Marek is lifted and you stay out');
-}
-{ // Your own firm: found it from rackets you've picked up, staff the rackets, earn nightly; the Arches react.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 71); const S = M.S; S.seen = Object.keys(M.LOCS);
-  const can = id => M.EVENTS[id].when(), choose = (id, label) => { const e = M.EVENTS[id], i = e.choices.findIndex(c => c.l.startsWith(label)); ok(i >= 0 && (!e.choices[i].ok || e.choices[i].ok()), `${id}: "${label}" not available`); S.event = id; return M.chooseEvent(i) };
-  ok(!can('ownFirm'), 'no firm without a base, crew and rackets');
-  S.lockup = S.day + 10; ['jaz', 'ricky'].forEach(id => { S.npc[id].crew = true; S.npc[id].met = true }); S.line = { c: 4, since: 1 }; S.sold = 20; S.npc.steve.met = true;
-  ok(can('ownFirm'), 'with a lock-up, two crew and two rackets you can found a firm'); choose('ownFirm', 'Set it up properly: the Wharf Road');
-  ok(M.ownsFirm() && S.own.n === 'the Wharf Road firm', 'firm founded');
-  const put = M.actsFor('ferndale').find(a => /^Put Jaz on the dealing round/.test(a.l)); ok(put, 'the dealing round is staffed from Ferndale');
-  const slot = S.slot; M.takeAction(put); ok(S.rk.round.worker === 'jaz' && S.rk.round.firm === 'own' && S.slot === slot + 1 && M.locOf('jaz') === 'ferndale', 'Jaz runs the round, from Ferndale, for one action');
-  S.slot = 0; M.takeAction(M.actsFor('lockup').find(a => /^Put Ricky on the fencing/.test(a.l)));
-  S.supply = 10; S.stash.goods = [{ n: 'Phone', k: 'phone', v: 60 }, { n: 'Box', k: 'goods', v: 50 }]; const c0 = S.cash; S.line = null;
-  S.slot = 3; M.endDay(); S.event = null;
-  ok(S.supply < 10 && S.stash.goods.length < 2 && S.cash > c0, 'the round sells deals and the fence moves stash goods overnight');
-  for (let i = 0; i < 7; i++) { S.slot = 3; M.endDay(); S.event = null } ok((S.diary || []).some(d => (Array.isArray(d.word[0]) ? d.word : [d.word]).some(w => w && /^Your rackets made you £\d+ this week\./.test(w[1]))), 'a weekly line for the rackets');
-  ok(can('ownNoticed') || S.flags.ownNoticed, 'the Arches should notice'); if (can('ownNoticed')) choose('ownNoticed', 'Refuse'); ok(S.ar.war, 'refusing the Arches means war');
-  ok(!M.actsFor('ferndale').some(a => /^Put Jaz/.test(a.l)) && M.actsFor('ferndale').some(a => /^Take Jaz off the dealing round/.test(a.l)), 'Jaz can be taken off');
-  // taking the Arches as a second firm: install someone
-  M.takeOver('coup'); ok(can('archesInstall'), 'with your own firm, taking the Arches asks who runs it');
-  const ch = M.EVENTS.archesInstall.choices, pick = ch.findIndex(c => !c.ok || c.ok()); ok(pick >= 0, 'someone should be available to run the Arches');
-  S.event = 'archesInstall'; M.chooseEvent(pick); const who = S.ar.boss; ok(M.firmIsYours('arches') && who !== 'you' && S.firms.arches.installed === who && !M.isBoss(), 'someone you chose runs the Arches for you: ' + who);
-  ok(!M.EVENTS.tax.when(), 'your own Arches never taxes you');
-  // and you can't found a second own firm
-  const M2 = require('../dist/sim.js')(); M2.loadState({}, null, 72); M2.takeOver('coup'); M2.S.lockup = M2.S.day + 9; ['jaz', 'ricky'].forEach(id => M2.S.npc[id].crew = true); M2.S.line = { c: 4 }; M2.S.sold = 20;
-  M2.S.seen = Object.keys(M2.LOCS); M2.S.npc.steve.met = true;
-  ok(M2.EVENTS.ownFirm.when(), 'you can found a firm while running the Arches (with two crew)');
-  const c2 = (id, label) => { const e = M2.EVENTS[id], i = e.choices.findIndex(c => c.l.startsWith(label)); ok(i >= 0 && (!e.choices[i].ok || e.choices[i].ok()), `${id}: "${label}" not available`); M2.S.event = id; return M2.chooseEvent(i) };
-  c2('ownFirm', 'Set it up properly: the Ferndale'); ok(M2.EVENTS.ownSplit.when(), 'founding while running the Arches asks which one gets a manager');
-  c2('ownSplit', 'Keep running the Arches'); ok(M2.EVENTS.ownInstall.when(), 'then who runs the new firm'); c2('ownInstall', 'Ricky');
-  ok(M2.isBoss() && M2.S.own.runBy === 'ricky' && !M2.S.npc.ricky.crew, 'Ricky runs the new firm; you still run the Arches');
-  ok(M2.actsFor('ferndale').some(a => /^Give the dealing round to the Ferndale lot \(Ricky\)/.test(a.l)) && M2.actsFor('ferndale').some(a => /^Put .* on the dealing round/.test(a.l)), 'at Ferndale you can staff the round for the Arches or hand it to Ricky');
-  M2.S.supply = 10; const cc = M2.S.cash; M2.S.slot = 3; M2.endDay(); M2.S.event = null; ok(M2.S.supply < 10 || M2.S.cash !== cc, 'the managed firm still works its rackets');
-  // "Not yet" leaves a button at the lock-up
-  const M3 = require('../dist/sim.js')(); M3.loadState({}, null, 73); const S3 = M3.S; S3.seen = Object.keys(M3.LOCS); S3.lockup = S3.day + 9; S3.npc.jaz.crew = true; S3.line = { c: 4 }; S3.npc.steve.met = true;
-  S3.event = 'ownFirm'; M3.chooseEvent(M3.EVENTS.ownFirm.choices.findIndex(c => c.l === 'Not yet'));
-  const btn = M3.actsFor('lockup').find(a => a.l === 'Set up your own firm'); ok(btn, 'after "Not yet" the lock-up offers to set up the firm');
-  M3.takeAction(btn); ok(S3.event === 'ownFirm', 'the button opens the founding choice');
-}
-{ // Rackets belong to firms you control: hand one to a firm someone runs for you; they can turn it down for a strong reason.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 81); const S = M.S; S.seen = Object.keys(M.LOCS);
-  S.flags.carDeal = 1; S.npc.anjali.met = true; S.npc.steve.met = true; S.line = { c: 4 };
-  S.npc.jaz.crew = true; M.installBoss('novak', 'jaz'); S.npc.jaz.t = 6;
-  const give = (loc, re) => { const a = M.actsFor(loc).find(x => re.test(x.l)); ok(a, 'no action ' + re + ' at ' + loc + ': ' + M.actsFor(loc).map(x => x.l).join(' | ')); S.slot = 0; M.takeAction(a); return S.today[S.today.length - 1].t };
-  give('superstore', /^Give the car ring to the Novaks \(Jaz\)/); ok((S.rk || {}).cars && S.rk.cars.firm === 'novak' && !S.rk.cars.worker, 'the Novaks take the car ring');
-  ok(S.npc.jaz.mem.some(m => m.k === 'trusted-me-with-a-racket'), 'Jaz remembers being trusted with it');
-  let c0 = S.cash; for (let i = 0; i < 10; i++) { S.slot = 3; M.endDay(); S.event = null } ok(S.cash > c0, 'the car ring earns through the Novaks');
-  // refusals
-  S.npc.ricky.crew = true; M.installBoss('quinlan', 'ricky'); S.npc.ricky.t = 6;
-  S.line = { c: 4 }; let said = give('ferndale', /^Give the dealing round to the Quinlans/); ok(!S.rk.round && /drugs near the family/.test(said), 'the Quinlans turn down dealing: ' + said);
-  S.npc.ricky.t = -10; S.npc.ricky.mem.push({ id: 999, k: 'took-the-racket-back', kind: 'talk', d: S.day, w: 6, refs: [] });
-  said = give('avenues', /^Give the burglary team to the Quinlans/); ok(!S.rk.burglary && /treat me like this/.test(said), 'a boss who dislikes you turns it down: ' + said);
-  S.npc.nadia.crew = true; S.firms.arches.boss = 'nadia'; S.firms.arches.installed = 'nadia'; S.npc.nadia.crew = false; S.npc.nadia.t = 6;
-  said = give('avenues', /^Give the burglary team to the Arches/); ok(!S.rk.burglary && /don't do houses/.test(said), 'the Arches turn down burglary: ' + said);
-  // taking back
-  give('superstore', /^Take the car ring back from Jaz/); ok(!S.rk.cars && S.npc.jaz.mem.some(m => m.k === 'took-the-racket-back'), 'taking it back is remembered');
-  give('superstore', /^Give the car ring to the Novaks/);
-  // a firm that turns takes its rackets
-  S.firms.novak.installed = null; M.loadState(JSON.parse(JSON.stringify(S)), null); S.slot = 3; M.endDay();
-  ok(!M.S.rk.cars, 'a firm that no longer answers to you takes its rackets');
-  // old saves
-  const M2 = require('../dist/sim.js')(); M2.loadState({}, null, 82); const old = JSON.parse(JSON.stringify(M2.S)); old.own = { n: 'x', day: 1, rackets: { round: 'jaz' }, tax: 0 }; old.npc.jaz.crew = true;
-  M2.loadState(old, null); ok(M2.S.rk.round && M2.S.rk.round.worker === 'jaz' && M2.S.rk.round.firm === 'own' && !M2.S.own.rackets, 'old own-firm rackets move across');
-}
-{ // The Arches only give work to people they know, give better work once they trust you, and say so through a person.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 91); const S = M.S; const run = id => M.actsFor('arches').find(a => a.id === id);
-  ok(run('pkg') && !run('pkg').ok(S), 'a stranger can\'t run packages for the Arches');
-  S.npc.dex.met = true; S.npc.dex.t = 3; ok(run('pkg').ok(S), 'once Dex rates you, you can');
-  const said = () => { S.slot = 3; M.endDay(); S.event = null; const w = S.report.word; return (Array.isArray(w[0]) ? w : [w]).map(x => x[1]).join(' / ') };
-  ok(/If you want work, come to the Arches/.test(said()), 'Dex tells you there\'s work');
-  ok(!run('bigpkg').ok(S), 'the longer run needs trust'); S.ar.runs = 4; S.npc.dex.t = 6;
-  ok(run('bigpkg').ok(S) && /longer one if you want it, from the Arches over to Saltwharf/.test(said()), 'after four runs, with Dex rating you, the longer run opens and you hear about it');
-}
-{ // Personal offers (Sully's flat) only once that person knows you, and they tell you first.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 93); const S = M.S; S.seen = Object.keys(M.LOCS);
-  ok(!M.actsFor('ferndale').some(a => /flat Sully knows about/.test(a.l)), 'a stranger shouldn\'t be offered Sully\'s flat');
-  S.npc.sully.met = true; S.npc.sully.t = 4; S.npc.sully.mem.push({ id: 1, k: 'dealt-with', kind: 'talk', d: S.day, w: 1, refs: [] }); S.slot = 3; M.endDay(); S.event = null; const w = S.report.word;
-  ok((Array.isArray(w[0]) ? w : [w]).some(x => /flat going in South Tower/.test(x[1])) && M.actsFor('ferndale').some(a => /flat Sully knows about/.test(a.l)), 'once you\'ve dealt with Sully and he likes you, he mentions it and the offer appears');
-}
-{ // A tip is one line wherever it's listed: heard (who told you, where, until when), or done (the tip and what came of it).
-  const M = require('../dist/sim.js')();
-  const heard = [{ t: 'Taz: “Get it off him.”', c: 'tip', tip: 'debt', part: 'heard', who: 'taz', what: "Collect Taz's debt" }, { t: "★ Collect Taz's debt at Ferndale estate. Until day 29.", c: 'tip', tip: 'debt', part: 'heard', who: 'taz', what: "Collect Taz's debt" }];
-  ok(M.foldTips(heard).length === 1, 'a tip just heard is one line');
-  const done = heard.concat([{ t: 'Jaz did the run. You get £45 after their cut.', c: 'good', tip: 'debt', part: 'done', who: 'taz', what: "Collect Taz's debt" }]);
-  const f = M.foldTips(done); ok(f.length === 1 && /Jaz did the run/.test(f[0].t) && /Taz's tip/.test(f[0].t), 'a tip heard and done the same day is one line: ' + JSON.stringify(f.map(x => x.t)));
-}
-{ // When someone reacts to what you just did, that act isn't one of their past memories, so they can't thank you twice for it.
-  const M = require('../dist/sim.js')();
-  M.loadState({}, null, 97); const S = M.S; S.seen = Object.keys(M.LOCS); S.cash = 50;
-  M.N('taz').met = true; M.N('taz').t = 4; S.sel = M.locOf('taz'); S.slot = 0;
-  M.takeAction(M.pacts('taz').find(a => /watch/i.test(a.l)));
-  const all = M.memTop('taz', 8), past = M.memTop('taz', 8, S.actN);
-  ok(all.some(m => m.k === 'you-helped-me-out') && !past.some(m => m.k === 'you-helped-me-out'), 'the watch just kept is left out of what Taz recalls while reacting to it');
-}
-{ // A memory of a kindness says what the player actually did, and bystanders are only "there" unless the audience was the point.
-  const M = require('../dist/sim.js')();
-  for (const id in M.FAVOURS) ok(typeof M.FAVOURS[id][3] === 'string', `favour for ${id} has no memory wording (what they'd say you did)`);
-  for (const id in M.ASKS) M.ASKS[id].forEach(a => ok(typeof a.mem === 'string', `ask ${id}/${a.k} has no memory wording`));
-  M.loadState({}, null, 96); const S = M.S; S.seen = Object.keys(M.LOCS); S.cash = 50;
-  M.N('billy').met = true; M.N('billy').t = 4; M.N('dawn').met = true; S.sel = 'anchor';
-  const act = M.pacts('billy').find(a => /pint/.test(a.l));
-  ok(act, 'found the pint for Billy'); if (act) { S.slot = 0; M.takeAction(act);
-    const m = M.N('billy').mem.slice(-1)[0], line = M.memLine('billy', m);
-    ok(/Bought me a pint/.test(line) && !/helped me out/i.test(line), 'Billy remembers the pint, not a vague favour: ' + line);
-    ok(!/in front of/.test(line), 'a pint is not done in front of people: ' + line) }
-}
-{ // Every job says what sort of work it is, and repeating it reads and behaves accordingly.
-  const M = require('../dist/sim.js')(); M.loadState({}, null, 95); const S = M.S; S.seen = Object.keys(M.LOCS);
-  for (const k in M.REPEATS) ok(!/\byou(r)?\b/i.test(M.REPEATS[k].say), `repeat line for ${k} speaks to you, but your crew may have done the job: ${M.REPEATS[k].say}`);
-  for (const l in M.ACTS) (M.ACTS[l] || []).forEach(a => { if (!a.def) return; const s = a.def.sort || (a.def.deal ? 'deal' : 'theft');
-    ok(M.REPEATS[s], `${a.def.id}: unknown sort of work "${s}"`); if (s === 'errand') ok(a.def.cash, `${a.def.id}: an errand should pay cash, not goods`) });
-  S.npc.dex.met = true; S.npc.dex.t = 4; S.sel = 'arches'; let last = '';
-  for (let i = 0; i < 3; i++) { S.slot = 0; S.area.arches = 0; M.takeAction(M.actsFor('arches').find(a => a.id === 'pkg')); last = S.today.map(l => l.t).join(' ') }
-  ok(!/warier/.test(last) && /noticing the routine/.test(last), 'repeat package runs talk about the routine, not a warier place: ' + last.slice(-160));
-}
-{ // Leaving a crew, however it happens, takes you away from its base.
-  const M2 = require('../dist/sim.js')(); M2.loadState({}, null, 9); const S2 = M2.S;
-  M2.takeOver('you'); M2.N('shona').crew = false;
-  ok(M2.locOf('shona') === 'bookies', 'Shona quit your crew but is at ' + M2.locOf('shona'));
-  ok(M2.locOf('lee') === 'arches', 'Lee still works for you but is at ' + M2.locOf('lee'));
-  (S2.outOf = S2.outOf || {}).vince = 1; ok(M2.locOf('vince') === 'caff', 'Vince left the Novaks but is at ' + M2.locOf('vince'));
-  S2.outOf.frank = 1; ok(M2.locOf('frank') === 'parade', 'Frank left the Quinlans but is at ' + M2.locOf('frank'));
-  ok(M2.locOf('royle') === 'royaloak', 'Sgt Royle is not in a crew and should stay at the Royal Oak');
-}
+  {
+    // After a theft, only buyers the player can find are named.
+    const M3 = require('../dist/sim.js')();
+    M3.loadState({}, null, 4);
+    const S3 = M3.S;
+    S3.seen = ['pawn'];
+    ok(
+      /^Bernie should pay/.test(M3.whereToSell('scrap', 60)),
+      'scrap, only the pawn shop found: ' + M3.whereToSell('scrap', 60)
+    );
+    S3.seen = ['pawn', 'scrap', 'tyres'];
+    ok(
+      /^Bernie or Sharon should pay .*\(Fergal a bit less\)/.test(M3.whereToSell('scrap', 60)),
+      'scrap, all found: ' + M3.whereToSell('scrap', 60)
+    );
+    S3.seen = ['pawn'];
+    ok(
+      /Nobody you know takes cars/.test(M3.whereToSell('car', 900)),
+      'car, no buyer found: ' + M3.whereToSell('car', 900)
+    );
+    for (const [k, list] of Object.entries(M3.SELL_TO))
+      list.forEach(([id, loc]) => ok(M3.NPCS[id] && M3.LOCS[loc], `SELL_TO ${k}: bad buyer ${id} at ${loc}`));
+  }
+  {
+    // Only your own actions have witnesses. Anything that happens overnight or in a story has none.
+    const M8 = require('../dist/sim.js')();
+    M8.loadState({}, null, 11);
+    const S8 = M8.S;
+    S8.seen = Object.keys(M8.LOCS);
+    for (const id in S8.npc) S8.npc[id].met = true;
+    ['bernie', 'ricky', 'nadia', 'sully'].forEach(id => (M8.N(id).loc = 'arches'));
+    const seenIds = () =>
+      Object.fromEntries(Object.entries(S8.npc).map(([id, x]) => [id, new Set(x.mem.map(m => m.id))]));
+    for (let i = 0; i < 60; i++) {
+      S8.sel = 'arches';
+      const before = seenIds();
+      M8.endDay();
+      if (S8.event) M8.chooseEvent(0);
+      Object.entries(S8.npc).forEach(([id, x]) =>
+        x.mem
+          .filter(m => !before[id].has(m.id))
+          .forEach(m => ok(!m.wit, `${id} remembers ${m.k} from the night with witnesses ${m.wit}`))
+      );
+    }
+    // Shona taking over after you told her about Dex
+    const M9 = require('../dist/sim.js')();
+    M9.loadState({}, null, 12);
+    const S9 = M9.S;
+    S9.npc.shona.mem.push({ id: 99, k: 'caught-dex-for-me', kind: 'favour', d: 1, w: 5, refs: [] });
+    S9.ar.backed = 'shona';
+    S9.ar.dexOut = true;
+    S9.sel = 'arches';
+    ['bernie', 'ricky'].forEach(id => {
+      M9.N(id).loc = 'arches';
+      S9.npc[id].met = true;
+    }); // people about who could have seen it
+    S9.ar.gone.push('ray');
+    const lines = M9.succession('Ray has gone.');
+    const m = S9.npc.shona.mem.find(m => m.k === 'helped-me-to-the-top');
+    ok(
+      S9.ar.boss === 'shona' && m && !m.wit,
+      'Shona should remember being told about Dex, with no witnesses: ' + JSON.stringify(m)
+    );
+    ok(
+      lines.some(l => /told her about Dex/.test(l)),
+      'succession line should say what you did: ' + lines.join(' / ')
+    );
+  }
+  {
+    // A dealer's phone: customers buy your deals every night, drift off when you're dry, and an arrest loses the phone.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 13);
+    const S = M.S;
+    S.line = { c: 4, since: 1 };
+    S.supply = 10;
+    let sold = 0;
+    for (let i = 0; i < 3; i++) {
+      const before = S.supply;
+      S.slot = 3;
+      M.endDay();
+      S.event = null;
+      sold += before - S.supply;
+      const w = S.report.word;
+      ok(
+        (Array.isArray(w[0]) ? w : [w]).some(x => /dealer's phone rang\. You sold \d+ deals? for £\d+/.test(x[1])),
+        'no phone sales in the report'
+      );
+    }
+    ok(sold >= 3, 'customers bought too little: ' + sold);
+    S.supply = 0;
+    const c0 = S.line.c;
+    S.slot = 3;
+    M.endDay();
+    S.event = null;
+    ok(!S.line || S.line.c === c0 - 1, 'a dry night should lose a customer');
+    for (let i = 0; i < 10 && S.line; i++) {
+      S.slot = 3;
+      M.endDay();
+      S.event = null;
+    }
+    ok(!S.line, 'with nothing to sell the phone should go quiet');
+    const opp = M.OPPS.find(o => o.k === 'corner');
+    ok(opp && opp.line > 0, "the dealer's phone tip should bring customers");
+  }
+  {
+    // The burner: a warning the night before its last day, word when it dies, and the shop hint names its real last day.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 3);
+    const S = M.S;
+    S.burner = S.day + 3;
+    const last = S.burner - 1;
+    const said = [];
+    for (let i = 0; i < 4; i++) {
+      S.slot = 3;
+      M.endDay();
+      S.event = null;
+      const w = S.report.word;
+      (Array.isArray(w[0]) ? w : [w]).filter(x => /burner/.test(x[1])).forEach(x => said.push([S.day - 1, x[1]]));
+    }
+    ok(
+      said.length === 2 &&
+        said[0][0] === last - 1 &&
+        /one more day/.test(said[0][1]) &&
+        said[1][0] === last &&
+        /died tonight/.test(said[1][1]),
+      'burner warnings: ' + JSON.stringify(said)
+    );
+    S.burner = S.day + 7;
+    const a = M.actsFor('pawn').find(x => /burner/.test(x.l));
+    ok(
+      a && a.hint && a.hint(S).endsWith('until ' + M.dateShort(S.day + 6)),
+      'burner hint: ' + (a && a.hint && a.hint(S))
+    );
+  }
+  {
+    // A tip heard and followed up the same day is one line in the night report.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 21);
+    const S = M.S;
+    S.seen = Object.keys(M.LOCS);
+    S.npc.ricky.met = true;
+    S.day = 10;
+    S.tipsHeld = [{ k: 'locker', who: 'ricky', by: S.day + 2 }];
+    M.visit(M.locOf('ricky'));
+    S.sel = 'station';
+    const a = M.actsFor('station').find(x => x.opp);
+    ok(a, 'the tip should be on offer at the station');
+    M.takeAction(a);
+    S.slot = 3;
+    M.endDay();
+    S.event = null;
+    const L = S.report.lines.map(l => l.t);
+    ok(
+      L.filter(t => /Ricky/.test(t)).length === 1 &&
+        L.some(t => /^★ Ricky's tip, collect a bag from left luggage: /.test(t)),
+      'tip lines not folded: ' + L.join(' / ')
+    );
+    // a tip you heard but didn't act on is still one line
+    const M2 = require('../dist/sim.js')();
+    M2.loadState({}, null, 21);
+    const S2 = M2.S;
+    S2.seen = Object.keys(M2.LOCS);
+    S2.npc.ricky.met = true;
+    S2.day = 10;
+    S2.tipsHeld = [{ k: 'locker', who: 'ricky', by: S2.day + 2 }];
+    M2.visit(M2.locOf('ricky'));
+    S2.slot = 3;
+    M2.endDay();
+    S2.event = null;
+    ok(
+      S2.report.lines.filter(l => /^Ricky: “/.test(l.t) && /station lockers/.test(l.t)).length === 1 &&
+        !S2.report.lines.some(l => /^★/.test(l.t)),
+      'an untaken tip is one spoken line holding who told you and where'
+    );
+  }
+  {
+    // A rented corner: £100 a week, collected automatically; can't pay and the Arches take it back. Corner heat goes to the corner's place.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 23);
+    const S = M.S;
+    S.cash = 150;
+    S.npc.ray.met = true;
+    const msg = M.STORIES ? null : null;
+    S.ar.corners.rec = 'you';
+    S.ar.rent = { k: 'rec', due: S.day + 1 };
+    S.slot = 3;
+    M.endDay();
+    S.event = null;
+    S.slot = 3;
+    M.endDay();
+    S.event = null;
+    ok(
+      S.ar.rent && S.ar.rent.due > S.day && S.ar.corners.rec === 'you',
+      'rent should have been paid: ' + JSON.stringify(S.ar.rent)
+    );
+    S.cash = 0;
+    S.ar.rent.due = S.day;
+    S.slot = 3;
+    M.endDay();
+    S.event = null;
+    ok(S.ar.corners.rec === 'arches' && !S.ar.rent, 'unpaid corner should go back to the Arches');
+  }
+  {
+    // Corners can be staffed from the corner's own place. Putting someone on or taking them off each use an action.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 3);
+    const S = M.S;
+    S.ar.corners.rec = 'you';
+    ok(
+      M.actsFor('rec').some(a => /Nobody on the Rec ground corner/.test(a.l)),
+      'with no crew the Rec should say nobody can work it'
+    );
+    ['jaz', 'sully'].forEach(id => {
+      S.npc[id].crew = true;
+      S.npc[id].met = true;
+    });
+    const put = M.actsFor('rec').find(a => /^Put Jaz on the Rec ground corner/.test(a.l));
+    ok(put, 'Put Jaz on the corner should be offered at the Rec');
+    const slot = S.slot;
+    M.takeAction(put);
+    ok(
+      S.ar.work.rec === 'jaz' && S.slot === slot + 1 && M.locOf('jaz') === 'rec',
+      'Jaz should be on the corner, at the Rec, using one action'
+    );
+    const s2 = S.slot;
+    M.takeAction(M.actsFor('rec').find(a => /^Take Jaz off/.test(a.l)));
+    ok(S.slot === s2 + 1, 'taking someone off a corner uses an action');
+    S.slot = 0;
+    M.takeAction(M.actsFor('rec').find(a => /^Put Jaz on/.test(a.l)));
+    ok(
+      !M.actsFor('ferndale').some(a => /Rec ground corner/.test(a.l)),
+      'the Rec corner should not be offered at Ferndale'
+    );
+    S.slot = 0;
+    M.takeAction(M.actsFor('rec').find(a => /^Take Jaz off/.test(a.l)));
+    ok(!S.ar.work.rec, 'Jaz should be off the corner');
+  }
+  {
+    // Tips build up: none on the first day, at most one a day for a couple of days, then gradually up to the daily most.
+    const M = require('../dist/sim.js')();
+    const T = M.T.jobs;
+    ok(
+      M.tipsAllowed(1) === 0 &&
+        M.tipsAllowed(2) === 1 &&
+        M.tipsAllowed(3) === 1 &&
+        M.tipsAllowed(4) === 2 &&
+        M.tipsAllowed(40) === T.tipsDaily,
+      'tip allowance: ' + [1, 2, 3, 4, 6, 40].map(M.tipsAllowed)
+    );
+    // play several games as a busy, well-liked player and count tips heard each day
+    for (const seed of [1, 2, 3, 4, 5]) {
+      M.loadState({}, null, 200 + seed);
+      const S = M.S;
+      S.seen = Object.keys(M.LOCS);
+      S.burner = 99;
+      Object.keys(M.NPCS).forEach(id => {
+        S.npc[id].met = true;
+        S.npc[id].t = 6;
+      });
+      for (let d = 0; d < 12; d++) {
+        const day = S.day;
+        Object.keys(M.LOCS).forEach(l => M.visit(l));
+        const heard = (S.tipsOn || {})[day] || 0;
+        ok(
+          heard <= M.tipsAllowed(day),
+          `seed ${seed}, ${M.dateShort(day)}: ${heard} tips heard, allowed ${M.tipsAllowed(day)}`
+        );
+        S.slot = 3;
+        M.endDay();
+      }
+    }
+  }
+  {
+    // The phrasebank names a weekday only through {wd}, which is always today's.
+    const s = require('fs')
+      .readFileSync(require('path').join(__dirname, '../src/content/lines.js'), 'utf8')
+      .replace(/\/\/.*$/gm, '');
+    ok(
+      !/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/.test(s),
+      'a phrasebank line names a weekday directly'
+    );
+  }
+  {
+    // Phrasebank hygiene: crowd lines name nobody, nowhere and no money; no line repeats within a band, even by punctuation.
+    const M = require('../dist/sim.js')();
+    const names = Object.values(M.NPCS)
+      .flatMap(d => [d.sh, d.n.split(' ')[0], d.n.split(' ').slice(-1)[0], (d.n.match(/“([^”]+)”/) || [])[1]])
+      .filter(w => w && w.length > 2 && /^[A-Z]/.test(w));
+    const places = Object.values(M.LOCS)
+      .flatMap(l => [l.n, l.s])
+      .filter(Boolean)
+      .filter(p => p.split(' ').some(w => /^[A-Z]/.test(w) && !['The', 'Your', 'Old'].includes(w)));
+    const nameRe = new RegExp(
+      '\\b(' + [...new Set(names)].map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b'
+    );
+    for (const c in M.BANK)
+      for (const b in M.BANK[c]) {
+        const seen = new Set();
+        for (const l of M.BANK[c][b]) {
+          ok(!nameRe.test(l.replace(/\{\w+\}/g, '')), `${c}/${b} names a character: ${l}`);
+          ok(!places.some(p => l.includes(p)), `${c}/${b} names a place: ${l}`);
+          ok(!/£\d/.test(l), `${c}/${b} names an amount: ${l}`);
+          const key = l
+            .toLowerCase()
+            .replace(/[^a-z{} ]/g, '')
+            .replace(/ +/g, ' ')
+            .trim();
+          ok(!seen.has(key), `${c}/${b} repeats a line: ${l}`);
+          seen.add(key);
+        }
+      }
+    for (const id in M.OWN)
+      for (const b in M.OWN[id])
+        if (b !== 'addr') {
+          const seen = new Set();
+          for (const l of M.OWN[id][b]) {
+            const key = l.toLowerCase().replace(/[^a-z{} ]/g, '');
+            ok(!seen.has(key), `${id}/${b} repeats a line: ${l}`);
+            seen.add(key);
+          }
+        }
+  }
+  {
+    // The phrasebank: everyone can speak at every mood, every slot gets filled truthfully, and people vary what they say.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 71);
+    const S = M.S;
+    S.seen = Object.keys(M.LOCS);
+    for (const id in M.NPCS)
+      ok(
+        M.VOICES[id] && M.VOICES[id].speech && M.VOICES[id].never && M.VOICES[id].cares,
+        `${id} has no voice sheet (how they talk, what they'd never say, what they care about)`
+      );
+    for (const id in M.NPCS)
+      ok(
+        M.CROWDS.includes(M.NPCS[id].crowd),
+        `${id} has no crowd on their entry (one will be guessed: ${M.inferCrowd(id)}); set it`
+      );
+    {
+      // a brand-new character with no crowd and no lines of their own still talks, in a guessed crowd's voice
+      M.NPCS.testy = {
+        n: 'Testy McTest',
+        role: 'Runs the chip van',
+        loc: 'high',
+        tr: ['greedy', 'talkative'],
+        t: 0,
+        r: 0
+      };
+      M.loadState(JSON.parse(JSON.stringify(M.S)), null);
+      const x = M.N('testy');
+      ok(x, 'a save made before a character existed picks them up');
+      x.met = true;
+      const l = M.speak('testy', 'talk');
+      ok(
+        M.crowdOf('testy') === 'trade' && l && !/\{/.test(l),
+        'a new character speaks without any setup: ' + M.crowdOf('testy') + ' / ' + l
+      );
+      delete M.NPCS.testy;
+    }
+    for (const c in M.CROWD)
+      for (const b of ['first', 'warm', 'neutral', 'cold', 'scared', 'thanks', 'bung', 'good', 'bad', 'heard'])
+        ok((M.BANK[c][b] || []).length >= 2, `${c} has too few ${b} lines`);
+    const lines = [];
+    for (const id in M.NPCS) {
+      const x = M.N(id);
+      x.met = true;
+      for (const t of [6, 1, -6]) {
+        x.t = t;
+        for (let k = 0; k < 6; k++) {
+          S.slot = k % 3;
+          lines.push([id, M.speak(id, 'talk')]);
+        }
+      }
+      lines.push([id, M.speak(id, 'thanks')], [id, M.speak(id, 'bung')]);
+      const m = {
+        id: 900,
+        k: 'you-helped-me-out',
+        kind: 'favour',
+        d: S.day,
+        w: 3,
+        refs: [],
+        a: { did: 'Bought me a pint and listened to my stories' },
+        sgn: 1
+      };
+      S.day += 9;
+      lines.push([id, M.recallSaid(id, m)]);
+      S.day -= 9;
+    }
+    for (const [id, l] of lines) {
+      ok(!/\{|\}|undefined|null|  /.test(l) && l.length > 1 && l.length < 220, `${id} said a broken line: ${l}`);
+      ok(!/\b[Dd]ay \d+\b/.test(l), `${id} said a day number: ${l}`);
+    }
+    const jaz = M.N('jaz');
+    jaz.t = 6;
+    jaz.lru = [];
+    const said = [];
+    for (let k = 0; k < 12; k++) said.push(M.speak('jaz', 'talk'));
+    ok(new Set(said).size >= 10, 'twelve chats with Jaz should rarely repeat: ' + said.join(' | '));
+    const bill = M.N('billy');
+    const mm = {
+      id: 901,
+      k: 'you-helped-me-out',
+      kind: 'favour',
+      d: S.day,
+      w: 3,
+      refs: [],
+      a: { did: 'Bought me a pint and listened to my stories' },
+      sgn: 1
+    };
+    S.day += 8;
+    ok(
+      /you bought me a pint/i.test(M.recallSaid('billy', mm)),
+      'Billy recalls the pint in his own words: ' + M.recallSaid('billy', mm)
+    );
+  }
+  {
+    // A request's words match its deadline, counted from the morning you hear it: "tonight" that day, "tomorrow" the next.
+    const M = require('../dist/sim.js')();
+    for (const id in M.ASKS)
+      for (const a of M.ASKS[id]) {
+        if (/\btonight\b/.test(a.t))
+          ok(a.days === 1, `${id}/${a.k} says tonight but is due ${a.days - 1} days after you hear it`);
+        if (/\btomorrow\b/.test(a.t))
+          ok(a.days === 2, `${id}/${a.k} says tomorrow but is due ${a.days - 1} days after you hear it`);
+      }
+  }
+  {
+    // Days, said the way people say them: coming days by name, past ones vaguer the further back.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 65);
+    const S = M.S;
+    S.day = 11; // Thu 13 Mar
+    ok(M.dateShort(11) === 'Thu 13 Mar', 'today is Thu 13 Mar');
+    const said = [12, 13, 15, 20].map(d => M.dayAhead(d)),
+      ago = [10, 8, 6, 3, -3].map(d => M.dayAgo(d));
+    S.day = 40;
+    ago.push(M.dayAgo(11));
+    ok(JSON.stringify(said) === JSON.stringify(['tomorrow', 'Saturday', 'Monday', 'the 22nd']), 'coming days: ' + said);
+    ok(
+      ago[0] === 'yesterday' && ago[1] === 'on Monday' && ago[2] === 'last Saturday' && ago[5] === 'back in March',
+      'past days: ' + ago
+    );
+    S.day = 11;
+    S.sel = 'carboot';
+    S.goods = [{ n: 'Drill', v: 50, k: 'goods' }];
+    const boot = M.actsFor('carboot').find(a => /car boot/.test(a.l));
+    ok(
+      !boot.ok(S) && /only on Sundays. Next one Sun 16 Mar/.test(boot.hint(S)),
+      'car boot shut on a Thursday: ' + boot.hint(S)
+    );
+    S.day = 14;
+    ok(
+      M.actsFor('carboot')
+        .find(a => /car boot/.test(a.l))
+        .ok(S),
+      'car boot open on Sunday'
+    );
+    const party = M.OPPS.find(o => o.k === 'party');
+    S.day = 11;
+    ok(
+      /halls (today|tomorrow|Saturday|Sunday|Monday|Tuesday|Wednesday|Thursday|Friday)\b/.test(M.tipSaid(party)) &&
+        !/\{/.test(M.tipSaid(party)),
+      'party tip names its real day: ' + M.tipSaid(party)
+    );
+  }
+  {
+    // Players see dates, never day numbers: day 1 is Monday 3 March, and nothing shown says "day 12".
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 63);
+    const S = M.S;
+    ok(
+      M.dateShort(1) === 'Mon 3 Mar' && M.dateLong(4) === 'Thursday 6 March' && M.dateShort(30) === 'Tue 1 Apr',
+      'calendar: ' + [M.dateShort(1), M.dateLong(4), M.dateShort(30)]
+    );
+    for (let d = 0; d < 20; d++) {
+      S.slot = 3;
+      M.endDay();
+    }
+    const shown = JSON.stringify([S.today, S.report, S.journal, Object.values(S.npc).map(x => x.said)]);
+    ok(
+      !/\b[Dd]ay \d+\b/.test(shown),
+      'a day number reached the player: ' + (shown.match(/.{40}\b[Dd]ay \d+\b.{20}/) || [''])[0]
+    );
+  }
+  {
+    // A weekday is only named where the rules back it: Ray's van (Thursdays), the car boot and the weekly envelope (Sundays), the market crush (Saturdays). Anything else says {due} or {until} and gets the real day.
+    const fs = require('fs'),
+      path = require('path'),
+      dir = path.join(__dirname, '../src/content');
+    const DAY = /\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|weekend)s?\b/;
+    for (const f of fs.readdirSync(dir).filter(f => f !== 'lines.js'))
+      // Every string literal, found by a parser: comments and either quote style can't confuse it.
+      for (const s of stringLiterals(fs.readFileSync(path.join(dir, f), 'utf8'))) {
+        const m = s.match(DAY);
+        // A bare weekday is a rule's own argument (onDay, busy).
+        if (!m || /^(['"])\w+day\1$/.test(s)) continue;
+        const backed = {
+          Thursday: /van|Kostas|Ray\\?'s (people|gear)|Webb|Connie/,
+          Sunday: /car boot|airfield|envelope/i,
+          Saturday: /Saturday crush/
+        }[m[1]];
+        ok(backed && backed.test(s), `${f} names a day the game doesn't keep: ${s.slice(0, 90)}`);
+      }
+  }
+  {
+    // Ray's Thursday van: hearing where his gear comes from opens three uses of it, and Ray can find out about each.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 61);
+    const S = M.S;
+    S.seen = Object.keys(M.LOCS);
+    const van = (loc, re) => M.actsFor(loc).find(a => re.test(a.l));
+    ok(!van('olympia', /Thursday van/), 'no van actions before you know about it');
+    M.noticeLead("Ray's gear comes in on a van at the Olympia every Thursday. Kostas keeps the back door.");
+    ok(S.flags.kostasLead, 'hearing it is remembered');
+    while (M.weekday(S.day) !== 'Wednesday') S.day++;
+    ok(
+      van('olympia', /Buy off/) &&
+        !van('olympia', /Buy off/).ok() &&
+        /comes on Thursday. Today's Wednesday/.test(van('olympia', /Buy off/).hint()),
+      'not Thursday: told when the van comes'
+    );
+    S.day++;
+    S.npc.kostas.met = true;
+    S.npc.kostas.t = 1;
+    S.cash = 200;
+    S.sel = 'olympia';
+    ok(
+      !van('olympia', /Buy off/).ok() && /doesn't trust you/.test(van('olympia', /Buy off/).hint()),
+      'Kostas must trust you first'
+    );
+    S.npc.kostas.t = 5;
+    const d0 = S.supply;
+    S.slot = 0;
+    M.takeAction(van('olympia', /Buy off/));
+    ok(S.supply === d0 + M.T.van.buyDeals && S.cash === 200 - M.T.van.buyCost, 'buy deals off the van on a Thursday');
+    S.slot = 0;
+    M.takeAction(van('olympia', /Hit the/));
+    ok(S.flags.vanHit === S.day && S.area.olympia > 0, 'hitting the van happens and draws heat');
+    S.npc.connie.met = true;
+    S.sel = 'gate';
+    S.slot = 0;
+    const c0 = S.cash;
+    M.takeAction(van('gate', /Sell Connie/));
+    ok(
+      S.cash === c0 + M.T.van.connieCash &&
+        S.flags.vanSold === 'connie' &&
+        !van('gate', /Sell Connie/) &&
+        !van('police', /Tell Webb/),
+      'the lead sells once, to Connie or to Webb'
+    );
+  }
+  {
+    // The offer of Arches work says why it's coming: who put in a word for you. And it's spoken, with no separate note.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 59);
+    const S = M.S;
+    Object.keys(M.NPCS).forEach(id => {
+      S.npc[id].met = false;
+    });
+    S.npc.ray.t = 5;
+    S.npc.shona.met = true;
+    S.npc.shona.t = 3;
+    const news = [];
+    M.archesWordDay(news);
+    const n = news.find(x => /Packages to the estate/.test(x[1]));
+    ok(
+      n && n[0] === 'Dex' && /^Shona says you're alright\./.test(n[1]) && !(n[2] || {}).note,
+      'Dex offers work because Shona vouched: ' + JSON.stringify(n)
+    );
+  }
+  {
+    // Anyone in the Arches crew who knows you can get you package runs, not just Dex; and the hint says who knows you.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 47);
+    const S = M.S;
+    S.seen = Object.keys(M.LOCS);
+    Object.keys(M.NPCS).forEach(id => {
+      S.npc[id].met = false;
+    });
+    S.npc.ray.t = 5;
+    S.sel = 'arches';
+    const pkg = () => M.actsFor('arches').find(a => a.id === 'pkg');
+    ok(/Nobody at the Arches knows you/.test(pkg().hint(S)), 'a stranger is told nobody knows them');
+    S.npc.shona.met = true;
+    S.npc.shona.t = 2;
+    ok(pkg().ok(S), 'Shona knowing you is enough for a package run: ' + pkg().hint(S));
+    S.npc.shona.t = -3;
+    ok(
+      !pkg().ok(S) && /Shona knows you, but won't put you forward/.test(pkg().hint(S)),
+      'a hostile Shona is named in the hint: ' + pkg().hint(S)
+    );
+  }
+  {
+    // With no home: you carry only so much, the hostel is a bed for a price, Jaz's sofa runs out, rough nights cost.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 43);
+    const S = M.S,
+      H = M.T.homeless;
+    S.seen = Object.keys(M.LOCS);
+    S.home = 'none';
+    S.goods = Array.from({ length: 6 }, (_, i) => ({ n: 'Thing ' + i, v: 10, k: 'goods' }));
+    S.supply = 0;
+    let land = [];
+    M.homelessNight(true, land);
+    ok(S.goods.length <= H.carry, 'only ' + H.carry + ' things fit in your pockets: ' + S.goods.length);
+    S.cash = 50;
+    S.sel = 'station';
+    S.slot = 3;
+    const bed = M.actsFor('station').find(a => /hostel/.test(a.l));
+    ok(
+      bed && M.takeAction(bed) && S.hostel === S.day && S.cash === 50 - H.hostel,
+      'a hostel bed can be booked even once your actions are spent'
+    );
+    land = [];
+    ok(M.homelessNight(true, land) === 'hostel', 'a booked bed is where you sleep');
+    S.hostel = null;
+    S.sofaN = 0;
+    S.npc.jaz.t = 6;
+    S.npc.jaz.met = true;
+    const seen = [];
+    for (let k = 0; k < H.sofaNights + 3; k++) {
+      land = [];
+      seen.push(M.homelessNight(true, land));
+    }
+    ok(
+      seen.slice(0, H.sofaNights + 1).every(x => x === 'sofa') &&
+        seen[H.sofaNights + 1] === 'rough' &&
+        S.sofaBan > S.day,
+      'Jaz has you for a few nights, then not: ' + seen
+    );
+    ok(
+      M.N('jaz').mem.some(m => m.k === 'outstayed-welcome'),
+      'Jaz remembers you outstaying your welcome'
+    );
+    S.npc.jaz.crew = true;
+    S.npc.jaz.out = 0;
+    S.flags.roughSaid = {};
+    const att = S.att;
+    land = [];
+    M.homelessNight(true, land);
+    ok(S.att > att, 'a rough night draws attention');
+    const M2 = require('../dist/sim.js')();
+    M2.loadState({}, null, 44);
+    M2.S.home = 'none';
+    const who = Object.keys(M2.NPCS).find(id => {
+      M2.N(id).met = true;
+      return M2.pacts(id).some(a => /to join you/.test(a.l));
+    });
+    ok(who, 'someone can be asked to join');
+    if (who) {
+      M2.N(who).t = 9;
+      M2.S.sel = M2.locOf(who);
+      M2.S.slot = 0;
+      M2.takeAction(M2.pacts(who).find(a => /to join you/.test(a.l)));
+      ok(!M2.N(who).crew, 'nobody joins a crew whose boss sleeps in stairwells');
+    }
+  }
+  {
+    // The day doesn't end by itself while a crew member could still be sent on a job.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 45);
+    const S = M.S;
+    S.npc.jaz.crew = true;
+    S.npc.jaz.met = true;
+    S.burner = S.day + 5;
+    S.slot = 3;
+    ok(M.dayOver() && !M.dayDone(), 'with Jaz free, your spent actions do not end the day');
+    S.npc.jaz.used = S.day;
+    ok(M.dayDone(), 'once Jaz has worked too, the day is done');
+    S.npc.jaz.used = 0;
+    S.burner = 0;
+    ok(M.dayDone(), 'without a burner you cannot reach crew, so the day is done');
+  }
+  {
+    // Word about your home only reaches you while it's still your home.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 41);
+    const S = M.S;
+    S.held = [
+      {
+        d: S.day,
+        by: 'Maureen',
+        t: "Same car's been parked across from yours two nights running.",
+        about: null,
+        w: 2,
+        you: true,
+        due: S.day + 1,
+        home: S.home
+      }
+    ];
+    S.home = 'none';
+    S.slot = 3;
+    M.endDay();
+    const said = ((S.report && S.report.word) || []).map(w => w.t || w[1] || '').join(' ');
+    ok(
+      !/parked across from yours/.test(said) && !S.held.some(h => /parked across/.test(h.t)),
+      'a warning about the flat you lost should be dropped: ' + said.slice(0, 200)
+    );
+  }
+  {
+    // Every place's map label is its own: two places never share one (homes aside, since you only see the one you live in).
+    const M = require('../dist/sim.js')();
+    const seen = {};
+    for (const [k, l] of Object.entries(M.LOCS)) {
+      if (l.home) continue;
+      const s = l.s || l.n;
+      ok(!seen[s], `${k} and ${seen[s]} are both labelled "${s}" on the map`);
+      seen[s] = k;
+    }
+  }
+  {
+    // Getting something and selling it the same day is one update.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 57);
+    const S = M.S;
+    S.seen = Object.keys(M.LOCS);
+    S.npc.bernie.met = true;
+    S.goods = [];
+    let tries = 0;
+    S.sel = 'station';
+    while (!S.goods.length && tries++ < 30) {
+      S.slot = 0;
+      S.area.station = 0;
+      M.takeAction(M.actsFor('station').find(a => a.id === 'snatch'));
+    }
+    ok(S.goods.length === 1, 'got a phone');
+    S.sel = 'pawn';
+    S.slot = 0;
+    M.takeAction(M.actsFor('pawn').find(a => /^Sell the phone/.test(a.l)));
+    const lines = S.today.filter(l => /phone/i.test(l.t) && !/empty-handed|nothing/i.test(l.t)).map(l => l.t);
+    ok(
+      lines.length === 1 && /^Got a phone\./.test(lines[0]) && /Bernie took it for £\d+/.test(lines[0]),
+      'one update for getting and selling the phone: ' + JSON.stringify(lines)
+    );
+  }
+  {
+    // With one thing to sell, a buyer's "sell everything" reads as selling that one thing, and the result names it.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 55);
+    const S = M.S;
+    S.npc.bernie.met = true;
+    for (const [loc, item] of [
+      ['pawn', 'Power drill'],
+      ['scrap', 'Power drill'],
+      ['carboot', 'Power drill'],
+      ['exchange', 'Power drill']
+    ]) {
+      S.goods = [{ n: item, v: 60, k: 'goods' }];
+      S.sel = loc;
+      S.slot = 0;
+      if (loc === 'carboot') while (M.weekdayOf(S.day) !== 'Sunday') S.day++;
+      const sells = M.actsFor(loc).filter(a => /^Sell/.test(a.l));
+      ok(
+        sells.length >= 1 &&
+          sells.every(a => !/everything|one item/.test(a.l)) &&
+          sells.some(a => /the power drill/.test(a.l)),
+        `${loc}: one item, one plain choice: ` + sells.map(a => a.l)
+      );
+      const n0 = S.today.length;
+      M.takeAction(sells.find(a => /the power drill/.test(a.l)));
+      const said = S.today
+        .slice(n0)
+        .map(l => l.t)
+        .join(' ');
+      ok(/power drill/.test(said) && !/1 item/.test(said), `${loc}: the sale names what you sold: ` + said);
+    }
+    S.goods = [
+      { n: 'Power drill', v: 60, k: 'goods' },
+      { n: 'Phone', v: 30, k: 'phone' }
+    ];
+    ok(
+      M.actsFor('pawn').some(a => a.l === 'Sell everything') && M.actsFor('pawn').some(a => a.l === 'Sell one item'),
+      'two items: sell everything or one'
+    );
+  }
+  {
+    // A tip is said in one breath: what, where and how long, in the speaker's words. And its window matches what they say.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 53);
+    const S = M.S;
+    for (const o of M.OPPS) {
+      const said = M.tipSaid(o),
+        place = M.LOCS[o.loc].n.toLowerCase();
+      ok(!/★|until day/i.test(said), `${o.k}: a tip should be spoken, not a note: ${said}`);
+      if (/\b(tonight|today only|by nine)\b/i.test(o.tip))
+        ok(
+          o.open === 0,
+          `${o.k} says "tonight" or "today only" but stays open ${o.open == null ? 'the usual time' : o.open + ' days'}`
+        );
+      else if (/\b(by tomorrow|today and tomorrow)\b/i.test(o.tip))
+        ok(
+          o.open === 1,
+          `${o.k} says "by tomorrow" but stays open ${o.open == null ? 'the usual time' : o.open + ' days'}`
+        );
+    }
+    const scooter = M.OPPS.find(o => o.k === 'scooter');
+    ok(
+      /on the High Street/.test(M.tipSaid(scooter)) && /three days/.test(M.tipSaid(scooter)) === false,
+      'the scooter tip names the High Street: ' + M.tipSaid(scooter)
+    );
+  }
+  {
+    // People only take your help once they know you: dealings on a couple of different days, or a good name with them.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 51);
+    const S = M.S;
+    S.cash = 50;
+    const help = () => M.pacts('billy').find(a => /pint/.test(a.l));
+    S.sel = 'anchor';
+    S.slot = 0;
+    M.takeAction(M.pacts('billy').find(a => /^Talk to/.test(a.l)));
+    ok(
+      !help().ok() && /doesn't know you well enough/.test(help().h),
+      "just met, Billy won't take your help: " + help().h
+    );
+    S.day++;
+    S.slot = 0;
+    M.takeAction(M.pacts('billy').find(a => /^Talk to/.test(a.l)));
+    ok(help().ok(), 'after talking on two days, Billy lets you buy him a pint');
+    S.npc.dawn.met = true;
+    S.npc.dawn.mem = [];
+    S.npc.dawn.t = 3;
+    ok(
+      M.pacts('dawn')
+        .find(a => /Dawn/.test(a.l) && /barrel/.test(a.l))
+        .ok(),
+      'someone who already thinks well of you lets you help'
+    );
+  }
+  {
+    // Bernie hands out orders only once he knows you and you've sold him a couple of things.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 49);
+    const S = M.S;
+    S.sel = 'pawn';
+    S.slot = 0;
+    const ask = () => M.actsFor('pawn').find(a => /Ask Bernie for an order/.test(a.l));
+    S.npc.bernie.met = true;
+    S.toBernie = 0;
+    ok(!ask().ok(S) && /Sell him a few things first/.test(ask().hint(S)), 'no orders for a stranger');
+    S.goods = [
+      { n: 'Shoplifted goods', v: 20, k: 'goods' },
+      { n: 'Shoplifted goods', v: 20, k: 'goods' }
+    ];
+    M.takeAction(M.actsFor('pawn').find(a => /^Sell (everything|the)/.test(a.l)));
+    S.slot = 0;
+    ok(ask().ok(S), 'two things sold and Bernie will give you an order');
+  }
+  {
+    // Bernie's orders come from all over, but only places you know, and an order is stolen where it's from, nowhere else.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 33);
+    const S = M.S;
+    for (const o of M.ORDERS) ok(M.LOCS[o.at], `order for a ${o.item} names an unknown place ${o.at}`);
+    ok(new Set(M.ORDERS.map(o => o.at)).size >= 4, 'Bernie should want things from several places');
+    S.seen = ['retail', 'pawn', 'high'];
+    S.npc.bernie.met = true;
+    S.toBernie = 5;
+    const at = new Set();
+    for (let i = 0; i < 40; i++) {
+      S.order = null;
+      S.sel = 'pawn';
+      S.slot = 0;
+      M.takeAction(M.actsFor('pawn').find(a => /Ask Bernie for an order/.test(a.l)));
+      at.add(S.order.at);
+    }
+    ok(
+      at.has('high') && at.has('retail') && [...at].every(a => S.seen.includes(a)),
+      'orders come from known places only, and more than one: ' + [...at]
+    );
+    S.order = { item: 'smartwatch', at: 'high', pay: 100, got: false };
+    ok(
+      M.actsFor('high').some(a => a.id === 'order') && !M.actsFor('retail').some(a => a.id === 'order'),
+      'the smartwatch order is done on the High Street, not the retail park'
+    );
+    S.order = { item: 'power drill', pay: 100, got: false }; // a save from before orders had a place
+    ok(
+      M.actsFor('retail').some(a => a.id === 'order'),
+      'an old order with no place is still at the retail park'
+    );
+  }
+  {
+    // Crew can steal to order; Bernie pays on delivery and they take their cut then.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 31);
+    const S = M.S;
+    S.seen = Object.keys(M.LOCS);
+    S.npc.jaz.crew = true;
+    S.npc.jaz.met = true;
+    S.order = { item: 'power drill', pay: 100, got: false };
+    S.sel = 'retail';
+    const a = M.actsFor('retail').find(x => x.id === 'order');
+    ok(a && a.def, 'steal to order should be a job crew can be sent on');
+    let tries = 0;
+    while (!S.order.got && tries++ < 20) {
+      S.npc.jaz.used = 0;
+      S.npc.jaz.out = 0;
+      S.npc.jaz.h = 0;
+      S.area.retail = 0;
+      M.runJob ? M.runJob(a.def, 'jaz') : null;
+    }
+    ok(S.order.got && S.order.by === 'jaz', 'Jaz should have got the order: ' + JSON.stringify(S.order));
+    const cash = S.cash;
+    S.sel = 'pawn';
+    M.takeAction(M.actsFor('pawn').find(x => /Deliver the order/.test(x.l)));
+    ok(
+      Math.round(S.cash - cash) === Math.round(100 * M.T.jobs.crewShare) && !S.order,
+      'Bernie should pay with Jaz taking his cut: got ' + (S.cash - cash)
+    );
+  }
+  {
+    // Walking out after a refused rise takes them off their corner too.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 41);
+    const S = M.S;
+    S.ar.corners.rec = 'you';
+    S.npc.ricky.crew = true;
+    S.npc.ricky.met = true;
+    S.ar.work.rec = 'ricky';
+    M.quitCrew('ricky');
+    ok(!S.ar.work.rec && M.locOf('ricky') !== 'rec', 'Ricky left your crew but is still on the corner');
+    S.npc.jaz.crew = true;
+    S.ar.work.rec = 'jaz';
+    S.npc.jaz.crew = false;
+    M.loadState(JSON.parse(JSON.stringify(S)), null);
+    ok(!M.S.ar.work.rec, 'an old save with a non-crew corner worker should be tidied');
+  }
+  {
+    // Firms as data: every firm has the same shape; old saves move into it; heirs step up; you can install your own boss.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 51);
+    const S = M.S;
+    ok(
+      Object.keys(M.FIRMS).every(f => S.firms[f] && S.firms[f].boss === M.FIRMS[f].boss0),
+      'every firm should start with its boss'
+    );
+    ok(
+      S.ar === S.firms.arches && !('ar' in JSON.parse(JSON.stringify(S))),
+      'S.ar should be the Arches firm, saved once'
+    );
+    for (const [f, d] of Object.entries(M.FIRMS)) {
+      ok(M.NPCS[d.boss0] && d.heirs.every(h => d.roster.includes(h)), `${f}: boss or heirs not on its roster`);
+      ok(M.LOCS[d.base], `${f}: unknown base`);
+    }
+    const old = JSON.parse(JSON.stringify(S));
+    old.ar = old.firms.arches;
+    old.ar.grip = 3;
+    delete old.firms;
+    M.loadState(old, null);
+    ok(
+      M.S.ar.grip === 3 && M.S.firms.arches.grip === 3 && M.S.firms.novak.boss === 'marek',
+      'an old save should move into firms'
+    );
+    const line = M.firmSucceed('novak', 'Marek was arrested.');
+    ok(
+      M.S.firms.novak.boss === 'ilona' && /Ilona runs the Novaks now/.test(line),
+      'Ilona should take over the Novaks: ' + line
+    );
+    M.S.npc.jaz.crew = true;
+    const l2 = M.installBoss('quinlan', 'jaz');
+    ok(
+      M.firmIsYours('quinlan') &&
+        !M.S.npc.jaz.crew &&
+        M.locOf('jaz') === 'royaloak' &&
+        M.S.npc.jaz.mem.some(m => m.k === 'put-me-in-charge'),
+      'installing Jaz should make the Quinlans yours: ' + l2
+    );
+    M.firmSucceed('quinlan', 'Jaz was lifted.');
+    ok(!M.firmIsYours('quinlan'), 'when your installed boss goes, the firm stops answering to you');
+  }
+  {
+    // Rung 1, the Novaks: trust, three ways in, installing your own boss, tribute, and losing it if they turn.
+    const fresh = seed => {
+      const M = require('../dist/sim.js')();
+      M.loadState({}, null, seed);
+      M.S.seen = Object.keys(M.LOCS);
+      ['marek', 'ilona', 'vince', 'gaz'].forEach(id => (M.S.npc[id].met = true));
+      return M;
+    };
+    const can = (M, id) => M.EVENTS[id].when();
+    const choose = (M, id, label) => {
+      const e = M.EVENTS[id];
+      const i = e.choices.findIndex(c => c.l.startsWith(label));
+      ok(i >= 0 && (!e.choices[i].ok || e.choices[i].ok()), `${id}: "${label}" not available`);
+      M.S.event = id;
+      return M.chooseEvent(i);
+    };
+    const warm = (M, id, n) => {
+      for (let i = 0; i < n; i++)
+        M.S.npc[id].mem.push({ id: 900 + i, k: 'drives-for-the-yard', kind: 'favour', d: M.S.day, w: 2, refs: [] });
+      M.S.npc[id].t = 8;
+    };
+    // trust
+    let M = fresh(61);
+    M.S.flags.novak = 1;
+    M.S.firms.novak.runs = 5;
+    warm(M, 'marek', 6);
+    ok(can(M, 'novakTrust'), 'Marek should offer the Hollins drop after five runs');
+    choose(M, 'novakTrust', 'Take the drop');
+    ok(
+      M.S.flags.novakIn &&
+        M.S.npc.vince.mem.some(m => m.k === 'took-my-place') &&
+        M.actsFor('haulage').some(a => a.id === 'hollinsdrop'),
+      'taking the drop: trust, a rival, and the bigger job'
+    );
+    // Ilona's route, installing Jaz
+    let won = 0;
+    for (let s = 70; s < 90 && !won; s++) {
+      M = fresh(s);
+      M.S.flags.novakIn = 1;
+      warm(M, 'ilona', 6);
+      M.S.npc.jaz.crew = true;
+      M.S.npc.ricky.crew = true;
+      M.S.npc.nadia.crew = true;
+      ok(can(M, 'ilonaMove'), 'Ilona should make her approach');
+      choose(M, 'ilonaMove', 'Back her');
+      M.S.day += 8;
+      M.S.flags.ilonaPact = 1;
+      choose(M, 'ilonaCoup', 'Be there');
+      won = M.S.flags.novakTaken;
+    }
+    ok(won, 'backing Ilona should be able to take the yard');
+    ok(M.S.firms.novak.gone.includes('marek') && can(M, 'novakInstall'), 'Marek gone and the install choice offered');
+    choose(M, 'novakInstall', 'Jaz');
+    ok(
+      M.firmIsYours('novak') && M.S.firms.novak.boss === 'jaz' && M.locOf('jaz') === 'haulage',
+      'Jaz runs the yard for you, from the yard'
+    );
+    ok(
+      M.S.outOf.ilona && M.S.npc.ilona.mem.some(m => m.k === 'passed-over') && M.S.outOf.vince && M.S.flags.vinceGrudge,
+      'Ilona passed over and Vince gone with a grudge'
+    );
+    // tribute, weekly line
+    const c0 = M.S.cash;
+    let lines = [];
+    for (let i = 0; i < 8; i++) {
+      M.S.slot = 3;
+      M.endDay();
+      M.S.event = null;
+      const w = M.S.report.word;
+      (Array.isArray(w[0]) ? w : [w]).forEach(x => lines.push(x[1]));
+    }
+    ok(
+      M.S.cash > c0 + 200 && lines.some(l => /^Jaz sent up £\d+ from the Novaks this week\./.test(l)),
+      'tribute should arrive with a weekly line: ' + lines.filter(l => /Jaz/.test(l)).join(' / ')
+    );
+    // turning: warnings first, then the firm stops answering
+    M.S.npc.jaz.t = -10;
+    M.S.npc.jaz.mem.push({ id: 990, k: 'left-me-to-it', kind: 'talk', d: M.S.day, w: 5, refs: [] });
+    lines = [];
+    for (let i = 0; i < 20 && M.firmIsYours('novak'); i++) {
+      M.S.slot = 3;
+      M.endDay();
+      M.S.event = null;
+      const w = M.S.report.word;
+      (Array.isArray(w[0]) ? w : [w]).forEach(x => lines.push(x[1]));
+    }
+    ok(!M.firmIsYours('novak'), 'a boss who has turned should stop answering to you');
+    const iw = lines.findIndex(l => /running the Novaks like it's his own/.test(l)),
+      it = lines.findIndex(l => /don't answer to you now/.test(l));
+    ok(iw >= 0 && it > iw, 'warnings should come before the break: ' + lines.filter(l => /Jaz/.test(l)).join(' / '));
+    // Marek lifted
+    M = fresh(91);
+    M.S.flags.novakIn = 1;
+    M.S.firms.novak.case = 10;
+    ok(can(M, 'novakFall'), 'Marek should be lifted when the case lands');
+    choose(M, 'novakFall', 'Let them sort it out');
+    ok(
+      M.S.firms.novak.boss === 'ilona' && !M.present('marek'),
+      'Ilona takes over when Marek is lifted and you stay out'
+    );
+  }
+  {
+    // Your own firm: found it from rackets you've picked up, staff the rackets, earn nightly; the Arches react.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 71);
+    const S = M.S;
+    S.seen = Object.keys(M.LOCS);
+    const can = id => M.EVENTS[id].when(),
+      choose = (id, label) => {
+        const e = M.EVENTS[id],
+          i = e.choices.findIndex(c => c.l.startsWith(label));
+        ok(i >= 0 && (!e.choices[i].ok || e.choices[i].ok()), `${id}: "${label}" not available`);
+        S.event = id;
+        return M.chooseEvent(i);
+      };
+    ok(!can('ownFirm'), 'no firm without a base, crew and rackets');
+    S.lockup = S.day + 10;
+    ['jaz', 'ricky'].forEach(id => {
+      S.npc[id].crew = true;
+      S.npc[id].met = true;
+    });
+    S.line = { c: 4, since: 1 };
+    S.sold = 20;
+    S.npc.steve.met = true;
+    ok(can('ownFirm'), 'with a lock-up, two crew and two rackets you can found a firm');
+    choose('ownFirm', 'Set it up properly: the Wharf Road');
+    ok(M.ownsFirm() && S.own.n === 'the Wharf Road firm', 'firm founded');
+    const put = M.actsFor('ferndale').find(a => /^Put Jaz on the dealing round/.test(a.l));
+    ok(put, 'the dealing round is staffed from Ferndale');
+    const slot = S.slot;
+    M.takeAction(put);
+    ok(
+      S.rk.round.worker === 'jaz' && S.rk.round.firm === 'own' && S.slot === slot + 1 && M.locOf('jaz') === 'ferndale',
+      'Jaz runs the round, from Ferndale, for one action'
+    );
+    S.slot = 0;
+    M.takeAction(M.actsFor('lockup').find(a => /^Put Ricky on the fencing/.test(a.l)));
+    S.supply = 10;
+    S.stash.goods = [
+      { n: 'Phone', k: 'phone', v: 60 },
+      { n: 'Box', k: 'goods', v: 50 }
+    ];
+    const c0 = S.cash;
+    S.line = null;
+    S.slot = 3;
+    M.endDay();
+    S.event = null;
+    ok(
+      S.supply < 10 && S.stash.goods.length < 2 && S.cash > c0,
+      'the round sells deals and the fence moves stash goods overnight'
+    );
+    for (let i = 0; i < 7; i++) {
+      S.slot = 3;
+      M.endDay();
+      S.event = null;
+    }
+    ok(
+      (S.diary || []).some(d =>
+        (Array.isArray(d.word[0]) ? d.word : [d.word]).some(
+          w => w && /^Your rackets made you £\d+ this week\./.test(w[1])
+        )
+      ),
+      'a weekly line for the rackets'
+    );
+    ok(can('ownNoticed') || S.flags.ownNoticed, 'the Arches should notice');
+    if (can('ownNoticed')) choose('ownNoticed', 'Refuse');
+    ok(S.ar.war, 'refusing the Arches means war');
+    ok(
+      !M.actsFor('ferndale').some(a => /^Put Jaz/.test(a.l)) &&
+        M.actsFor('ferndale').some(a => /^Take Jaz off the dealing round/.test(a.l)),
+      'Jaz can be taken off'
+    );
+    // taking the Arches as a second firm: install someone
+    M.takeOver('coup');
+    ok(can('archesInstall'), 'with your own firm, taking the Arches asks who runs it');
+    const ch = M.EVENTS.archesInstall.choices,
+      pick = ch.findIndex(c => !c.ok || c.ok());
+    ok(pick >= 0, 'someone should be available to run the Arches');
+    S.event = 'archesInstall';
+    M.chooseEvent(pick);
+    const who = S.ar.boss;
+    ok(
+      M.firmIsYours('arches') && who !== 'you' && S.firms.arches.installed === who && !M.isBoss(),
+      'someone you chose runs the Arches for you: ' + who
+    );
+    ok(!M.EVENTS.tax.when(), 'your own Arches never taxes you');
+    // and you can't found a second own firm
+    const M2 = require('../dist/sim.js')();
+    M2.loadState({}, null, 72);
+    M2.takeOver('coup');
+    M2.S.lockup = M2.S.day + 9;
+    ['jaz', 'ricky'].forEach(id => (M2.S.npc[id].crew = true));
+    M2.S.line = { c: 4 };
+    M2.S.sold = 20;
+    M2.S.seen = Object.keys(M2.LOCS);
+    M2.S.npc.steve.met = true;
+    ok(M2.EVENTS.ownFirm.when(), 'you can found a firm while running the Arches (with two crew)');
+    const c2 = (id, label) => {
+      const e = M2.EVENTS[id],
+        i = e.choices.findIndex(c => c.l.startsWith(label));
+      ok(i >= 0 && (!e.choices[i].ok || e.choices[i].ok()), `${id}: "${label}" not available`);
+      M2.S.event = id;
+      return M2.chooseEvent(i);
+    };
+    c2('ownFirm', 'Set it up properly: the Ferndale');
+    ok(M2.EVENTS.ownSplit.when(), 'founding while running the Arches asks which one gets a manager');
+    c2('ownSplit', 'Keep running the Arches');
+    ok(M2.EVENTS.ownInstall.when(), 'then who runs the new firm');
+    c2('ownInstall', 'Ricky');
+    ok(
+      M2.isBoss() && M2.S.own.runBy === 'ricky' && !M2.S.npc.ricky.crew,
+      'Ricky runs the new firm; you still run the Arches'
+    );
+    ok(
+      M2.actsFor('ferndale').some(a => /^Give the dealing round to the Ferndale lot \(Ricky\)/.test(a.l)) &&
+        M2.actsFor('ferndale').some(a => /^Put .* on the dealing round/.test(a.l)),
+      'at Ferndale you can staff the round for the Arches or hand it to Ricky'
+    );
+    M2.S.supply = 10;
+    const cc = M2.S.cash;
+    M2.S.slot = 3;
+    M2.endDay();
+    M2.S.event = null;
+    ok(M2.S.supply < 10 || M2.S.cash !== cc, 'the managed firm still works its rackets');
+    // "Not yet" leaves a button at the lock-up
+    const M3 = require('../dist/sim.js')();
+    M3.loadState({}, null, 73);
+    const S3 = M3.S;
+    S3.seen = Object.keys(M3.LOCS);
+    S3.lockup = S3.day + 9;
+    S3.npc.jaz.crew = true;
+    S3.line = { c: 4 };
+    S3.npc.steve.met = true;
+    S3.event = 'ownFirm';
+    M3.chooseEvent(M3.EVENTS.ownFirm.choices.findIndex(c => c.l === 'Not yet'));
+    const btn = M3.actsFor('lockup').find(a => a.l === 'Set up your own firm');
+    ok(btn, 'after "Not yet" the lock-up offers to set up the firm');
+    M3.takeAction(btn);
+    ok(S3.event === 'ownFirm', 'the button opens the founding choice');
+  }
+  {
+    // Rackets belong to firms you control: hand one to a firm someone runs for you; they can turn it down for a strong reason.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 81);
+    const S = M.S;
+    S.seen = Object.keys(M.LOCS);
+    S.flags.carDeal = 1;
+    S.npc.anjali.met = true;
+    S.npc.steve.met = true;
+    S.line = { c: 4 };
+    S.npc.jaz.crew = true;
+    M.installBoss('novak', 'jaz');
+    S.npc.jaz.t = 6;
+    const give = (loc, re) => {
+      const a = M.actsFor(loc).find(x => re.test(x.l));
+      ok(
+        a,
+        'no action ' +
+          re +
+          ' at ' +
+          loc +
+          ': ' +
+          M.actsFor(loc)
+            .map(x => x.l)
+            .join(' | ')
+      );
+      S.slot = 0;
+      M.takeAction(a);
+      return S.today[S.today.length - 1].t;
+    };
+    give('superstore', /^Give the car ring to the Novaks \(Jaz\)/);
+    ok((S.rk || {}).cars && S.rk.cars.firm === 'novak' && !S.rk.cars.worker, 'the Novaks take the car ring');
+    ok(
+      S.npc.jaz.mem.some(m => m.k === 'trusted-me-with-a-racket'),
+      'Jaz remembers being trusted with it'
+    );
+    let c0 = S.cash;
+    for (let i = 0; i < 10; i++) {
+      S.slot = 3;
+      M.endDay();
+      S.event = null;
+    }
+    ok(S.cash > c0, 'the car ring earns through the Novaks');
+    // refusals
+    S.npc.ricky.crew = true;
+    M.installBoss('quinlan', 'ricky');
+    S.npc.ricky.t = 6;
+    S.line = { c: 4 };
+    let said = give('ferndale', /^Give the dealing round to the Quinlans/);
+    ok(!S.rk.round && /drugs near the family/.test(said), 'the Quinlans turn down dealing: ' + said);
+    S.npc.ricky.t = -10;
+    S.npc.ricky.mem.push({ id: 999, k: 'took-the-racket-back', kind: 'talk', d: S.day, w: 6, refs: [] });
+    said = give('avenues', /^Give the burglary team to the Quinlans/);
+    ok(!S.rk.burglary && /treat me like this/.test(said), 'a boss who dislikes you turns it down: ' + said);
+    S.npc.nadia.crew = true;
+    S.firms.arches.boss = 'nadia';
+    S.firms.arches.installed = 'nadia';
+    S.npc.nadia.crew = false;
+    S.npc.nadia.t = 6;
+    said = give('avenues', /^Give the burglary team to the Arches/);
+    ok(!S.rk.burglary && /don't do houses/.test(said), 'the Arches turn down burglary: ' + said);
+    // taking back
+    give('superstore', /^Take the car ring back from Jaz/);
+    ok(!S.rk.cars && S.npc.jaz.mem.some(m => m.k === 'took-the-racket-back'), 'taking it back is remembered');
+    give('superstore', /^Give the car ring to the Novaks/);
+    // a firm that turns takes its rackets
+    S.firms.novak.installed = null;
+    M.loadState(JSON.parse(JSON.stringify(S)), null);
+    S.slot = 3;
+    M.endDay();
+    ok(!M.S.rk.cars, 'a firm that no longer answers to you takes its rackets');
+    // old saves
+    const M2 = require('../dist/sim.js')();
+    M2.loadState({}, null, 82);
+    const old = JSON.parse(JSON.stringify(M2.S));
+    old.own = { n: 'x', day: 1, rackets: { round: 'jaz' }, tax: 0 };
+    old.npc.jaz.crew = true;
+    M2.loadState(old, null);
+    ok(
+      M2.S.rk.round && M2.S.rk.round.worker === 'jaz' && M2.S.rk.round.firm === 'own' && !M2.S.own.rackets,
+      'old own-firm rackets move across'
+    );
+  }
+  {
+    // The Arches only give work to people they know, give better work once they trust you, and say so through a person.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 91);
+    const S = M.S;
+    const run = id => M.actsFor('arches').find(a => a.id === id);
+    ok(run('pkg') && !run('pkg').ok(S), "a stranger can't run packages for the Arches");
+    S.npc.dex.met = true;
+    S.npc.dex.t = 3;
+    ok(run('pkg').ok(S), 'once Dex rates you, you can');
+    const said = () => {
+      S.slot = 3;
+      M.endDay();
+      S.event = null;
+      const w = S.report.word;
+      return (Array.isArray(w[0]) ? w : [w]).map(x => x[1]).join(' / ');
+    };
+    ok(/If you want work, come to the Arches/.test(said()), "Dex tells you there's work");
+    ok(!run('bigpkg').ok(S), 'the longer run needs trust');
+    S.ar.runs = 4;
+    S.npc.dex.t = 6;
+    ok(
+      run('bigpkg').ok(S) && /longer one if you want it, from the Arches over to Saltwharf/.test(said()),
+      'after four runs, with Dex rating you, the longer run opens and you hear about it'
+    );
+  }
+  {
+    // Personal offers (Sully's flat) only once that person knows you, and they tell you first.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 93);
+    const S = M.S;
+    S.seen = Object.keys(M.LOCS);
+    ok(
+      !M.actsFor('ferndale').some(a => /flat Sully knows about/.test(a.l)),
+      "a stranger shouldn't be offered Sully's flat"
+    );
+    S.npc.sully.met = true;
+    S.npc.sully.t = 4;
+    S.npc.sully.mem.push({ id: 1, k: 'dealt-with', kind: 'talk', d: S.day, w: 1, refs: [] });
+    S.slot = 3;
+    M.endDay();
+    S.event = null;
+    const w = S.report.word;
+    ok(
+      (Array.isArray(w[0]) ? w : [w]).some(x => /flat going in South Tower/.test(x[1])) &&
+        M.actsFor('ferndale').some(a => /flat Sully knows about/.test(a.l)),
+      "once you've dealt with Sully and he likes you, he mentions it and the offer appears"
+    );
+  }
+  {
+    // A tip is one line wherever it's listed: heard (who told you, where, until when), or done (the tip and what came of it).
+    const M = require('../dist/sim.js')();
+    const heard = [
+      { t: 'Taz: “Get it off him.”', c: 'tip', tip: 'debt', part: 'heard', who: 'taz', what: "Collect Taz's debt" },
+      {
+        t: "★ Collect Taz's debt at Ferndale estate. Until day 29.",
+        c: 'tip',
+        tip: 'debt',
+        part: 'heard',
+        who: 'taz',
+        what: "Collect Taz's debt"
+      }
+    ];
+    ok(M.foldTips(heard).length === 1, 'a tip just heard is one line');
+    const done = heard.concat([
+      {
+        t: 'Jaz did the run. You get £45 after their cut.',
+        c: 'good',
+        tip: 'debt',
+        part: 'done',
+        who: 'taz',
+        what: "Collect Taz's debt"
+      }
+    ]);
+    const f = M.foldTips(done);
+    ok(
+      f.length === 1 && /Jaz did the run/.test(f[0].t) && /Taz's tip/.test(f[0].t),
+      'a tip heard and done the same day is one line: ' + JSON.stringify(f.map(x => x.t))
+    );
+  }
+  {
+    // When someone reacts to what you just did, that act isn't one of their past memories, so they can't thank you twice for it.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 97);
+    const S = M.S;
+    S.seen = Object.keys(M.LOCS);
+    S.cash = 50;
+    M.N('taz').met = true;
+    M.N('taz').t = 4;
+    S.sel = M.locOf('taz');
+    S.slot = 0;
+    M.takeAction(M.pacts('taz').find(a => /watch/i.test(a.l)));
+    const all = M.memTop('taz', 8),
+      past = M.memTop('taz', 8, S.actN);
+    ok(
+      all.some(m => m.k === 'you-helped-me-out') && !past.some(m => m.k === 'you-helped-me-out'),
+      'the watch just kept is left out of what Taz recalls while reacting to it'
+    );
+  }
+  {
+    // A memory of a kindness says what the player actually did, and bystanders are only "there" unless the audience was the point.
+    const M = require('../dist/sim.js')();
+    for (const id in M.FAVOURS)
+      ok(typeof M.FAVOURS[id][3] === 'string', `favour for ${id} has no memory wording (what they'd say you did)`);
+    for (const id in M.ASKS)
+      M.ASKS[id].forEach(a => ok(typeof a.mem === 'string', `ask ${id}/${a.k} has no memory wording`));
+    M.loadState({}, null, 96);
+    const S = M.S;
+    S.seen = Object.keys(M.LOCS);
+    S.cash = 50;
+    M.N('billy').met = true;
+    M.N('billy').t = 4;
+    M.N('dawn').met = true;
+    S.sel = 'anchor';
+    const act = M.pacts('billy').find(a => /pint/.test(a.l));
+    ok(act, 'found the pint for Billy');
+    if (act) {
+      S.slot = 0;
+      M.takeAction(act);
+      const m = M.N('billy').mem.slice(-1)[0],
+        line = M.memLine('billy', m);
+      ok(
+        /Bought me a pint/.test(line) && !/helped me out/i.test(line),
+        'Billy remembers the pint, not a vague favour: ' + line
+      );
+      ok(!/in front of/.test(line), 'a pint is not done in front of people: ' + line);
+    }
+  }
+  {
+    // Every job says what sort of work it is, and repeating it reads and behaves accordingly.
+    const M = require('../dist/sim.js')();
+    M.loadState({}, null, 95);
+    const S = M.S;
+    S.seen = Object.keys(M.LOCS);
+    for (const k in M.REPEATS)
+      ok(
+        !/\byou(r)?\b/i.test(M.REPEATS[k].say),
+        `repeat line for ${k} speaks to you, but your crew may have done the job: ${M.REPEATS[k].say}`
+      );
+    for (const l in M.ACTS)
+      (M.ACTS[l] || []).forEach(a => {
+        if (!a.def) return;
+        const s = a.def.sort || (a.def.deal ? 'deal' : 'theft');
+        ok(M.REPEATS[s], `${a.def.id}: unknown sort of work "${s}"`);
+        if (s === 'errand') ok(a.def.cash, `${a.def.id}: an errand should pay cash, not goods`);
+      });
+    S.npc.dex.met = true;
+    S.npc.dex.t = 4;
+    S.sel = 'arches';
+    let last = '';
+    for (let i = 0; i < 3; i++) {
+      S.slot = 0;
+      S.area.arches = 0;
+      M.takeAction(M.actsFor('arches').find(a => a.id === 'pkg'));
+      last = S.today.map(l => l.t).join(' ');
+    }
+    ok(
+      !/warier/.test(last) && /noticing the routine/.test(last),
+      'repeat package runs talk about the routine, not a warier place: ' + last.slice(-160)
+    );
+  }
+  {
+    // Leaving a crew, however it happens, takes you away from its base.
+    const M2 = require('../dist/sim.js')();
+    M2.loadState({}, null, 9);
+    const S2 = M2.S;
+    M2.takeOver('you');
+    M2.N('shona').crew = false;
+    ok(M2.locOf('shona') === 'bookies', 'Shona quit your crew but is at ' + M2.locOf('shona'));
+    ok(M2.locOf('lee') === 'arches', 'Lee still works for you but is at ' + M2.locOf('lee'));
+    (S2.outOf = S2.outOf || {}).vince = 1;
+    ok(M2.locOf('vince') === 'caff', 'Vince left the Novaks but is at ' + M2.locOf('vince'));
+    S2.outOf.frank = 1;
+    ok(M2.locOf('frank') === 'parade', 'Frank left the Quinlans but is at ' + M2.locOf('frank'));
+    ok(M2.locOf('royle') === 'royaloak', 'Sgt Royle is not in a crew and should stay at the Royal Oak');
+  }
   COMMUNITIES.forEach(([n, ids]) => ids.forEach(id => ok(NPCS[id], `community ${n}: ${id} doesn't exist`)));
   // Part 3 checklist (warnings: design guidance, not hard rules)
   const first = {};
-  for (const id in NPCS) { const f = NPCS[id].n.replace(/^(PC|PCSO|DS|DI|Sgt) /, '').split(' ')[0]; warn(!first[f], `${id}: first name ${f} also used by ${first[f]}`); first[f] = id }
-  const tied = id => Object.keys(RELS).some(a => a === id && RELS[a].length) || Object.values(RELS).some(l => l.some(([o]) => o === id));
+  for (const id in NPCS) {
+    const f = NPCS[id].n.replace(/^(PC|PCSO|DS|DI|Sgt) /, '').split(' ')[0];
+    warn(!first[f], `${id}: first name ${f} also used by ${first[f]}`);
+    first[f] = id;
+  }
+  const tied = id =>
+    Object.keys(RELS).some(a => a === id && RELS[a].length) || Object.values(RELS).some(l => l.some(([o]) => o === id));
   for (const id in NPCS) if (!NPCS[id].police) warn(tied(id), `${id}: has no ties`);
-  for (const loc in LOCS) { const people = Object.keys(NPCS).filter(id => NPCS[id].loc === loc); warn(people.length || (ACTS[loc] || []).length || loc === 'lockup' || LOCS[loc].home, `${loc}: no people and nothing to do`) }
+  for (const loc in LOCS) {
+    const people = Object.keys(NPCS).filter(id => NPCS[id].loc === loc);
+    warn(
+      people.length || (ACTS[loc] || []).length || loc === 'lockup' || LOCS[loc].home,
+      `${loc}: no people and nothing to do`
+    );
+  }
 }
 
 // ---------- Invariants ----------
 function invariants(M, where) {
-  Object.entries(M.S.ar.work || {}).forEach(([k, w]) => ok(M.S.npc[w].crew && M.present(w), `${where}: ${w} works the ${k} corner but isn't on your crew`));
-  if (M.isBoss()) Object.entries(M.S.ar.roles || {}).forEach(([r, w]) => ok(M.S.npc[w].crew && M.present(w), `${where}: ${w} is your ${r} but isn't on your crew`));
+  Object.entries(M.S.ar.work || {}).forEach(([k, w]) =>
+    ok(M.S.npc[w].crew && M.present(w), `${where}: ${w} works the ${k} corner but isn't on your crew`)
+  );
+  if (M.isBoss())
+    Object.entries(M.S.ar.roles || {}).forEach(([r, w]) =>
+      ok(M.S.npc[w].crew && M.present(w), `${where}: ${w} is your ${r} but isn't on your crew`)
+    );
 
-  const S = M.S, bad = [];
-  (function walk(v, p) { if (typeof v === 'number' && !isFinite(v)) bad.push(p); else if (v && typeof v === 'object') for (const k in v) walk(v[k], p + '.' + k) })(S, 'S');
+  const S = M.S,
+    bad = [];
+  (function walk(v, p) {
+    if (typeof v === 'number' && !isFinite(v)) bad.push(p);
+    else if (v && typeof v === 'object') for (const k in v) walk(v[k], p + '.' + k);
+  })(S, 'S');
   ok(!bad.length, `${where}: non-numbers in state at ${bad.slice(0, 3).join(', ')}`);
   ok(S.slot >= 0 && S.slot <= 3, `${where}: slot ${S.slot}`);
   for (const id in S.npc) {
@@ -549,131 +1713,366 @@ function invariants(M, where) {
     ok(M.LOCS[M.locOf(id)], `${where}: ${id} is at unknown place ${M.locOf(id)}`);
     const c = M.crewOf(id);
     const k = M.S.ar && M.S.ar.work && Object.keys(M.S.ar.work).find(k => M.S.ar.work[k] === id);
-    if (k && M.present(id) && !(M.S.npc[id].out > M.S.day)) ok(M.locOf(id) === M.CORNER_LOC[k], `${where}: ${id} works the ${k} corner but is at ${M.locOf(id)}`);
-    if (c && M.present(id) && !M.belongs(id)) ok(M.locOf(id) !== M.CREWS[c].base, `${where}: ${id} is out of ${c} but still at its base`);
+    if (k && M.present(id) && !(M.S.npc[id].out > M.S.day))
+      ok(M.locOf(id) === M.CORNER_LOC[k], `${where}: ${id} works the ${k} corner but is at ${M.locOf(id)}`);
+    if (c && M.present(id) && !M.belongs(id))
+      ok(M.locOf(id) !== M.CREWS[c].base, `${where}: ${id} is out of ${c} but still at its base`);
     ok(x.mem.length <= 30, `${where}: ${id} has ${x.mem.length} memories`);
-    x.mem.forEach(m => { ok(M.MEMS[m.k] && m.k !== 'said', `${where}: ${id} memory of unknown type ${String(m.k).slice(0, 40)}`); const l = M.memLine(id, m); ok(!/undefined|NaN|\[object/.test(l), `${where}: bad memory words: ${l}`) });
+    x.mem.forEach(m => {
+      ok(M.MEMS[m.k] && m.k !== 'said', `${where}: ${id} memory of unknown type ${String(m.k).slice(0, 40)}`);
+      const l = M.memLine(id, m);
+      ok(!/undefined|NaN|\[object/.test(l), `${where}: bad memory words: ${l}`);
+    });
   }
-  ok(S.seen.every(l => M.LOCS[l]), `${where}: unknown place revealed`);
-  ok((S.held || []).length <= 200 && (S.held || []).every(n => typeof n.due === 'number' && n.t), `${where}: news queue is malformed`);
-  if (S.report && S.report.word) ok(S.report.word.filter(w => !/^(Your landlord|The letting agent|Kostas)$/.test(w[0])).length <= 12, `${where}: too much news in one night`);
+  ok(
+    S.seen.every(l => M.LOCS[l]),
+    `${where}: unknown place revealed`
+  );
+  ok(
+    (S.held || []).length <= 200 && (S.held || []).every(n => typeof n.due === 'number' && n.t),
+    `${where}: news queue is malformed`
+  );
+  if (S.report && S.report.word)
+    ok(
+      S.report.word.filter(w => !/^(Your landlord|The letting agent|Kostas)$/.test(w[0])).length <= 12,
+      `${where}: too much news in one night`
+    );
 }
 
 // ---------- Bots ----------
 // strategy(M, r) → {loc, pick(options)}; options are [{a, person}]
 // game: play this copy of the rules instead of a fresh one (tests/modules.mjs passes the native modules).
 function play(strategy, seed, days, check, opts, game) {
-  const M = game || load(); M.loadState({}, null, seed);
-  if (opts && opts.revealAll) { M.S.seen = Object.keys(M.LOCS).filter(l => !M.LOCS[l].hidden); M.S.cash = 300 }
-  const r = rng(seed * 7 + 1); let steps = 0, arrests = 0, guard = 0;
+  const M = game || load();
+  M.loadState({}, null, seed);
+  if (opts && opts.revealAll) {
+    M.S.seen = Object.keys(M.LOCS).filter(l => !M.LOCS[l].hidden);
+    M.S.cash = 300;
+  }
+  const r = rng(seed * 7 + 1);
+  let steps = 0,
+    arrests = 0,
+    guard = 0;
   while (M.S.day <= days && guard++ < days * 20) {
-    if (M.S.event) { const cs = M.EVENTS[M.S.event].choices.map((c, i) => i).filter(i => !M.EVENTS[M.S.event].choices[i].ok || M.EVENTS[M.S.event].choices[i].ok()); const pref = strategy.events && strategy.events[M.S.event]; M.chooseEvent(pref != null && cs.includes(pref) ? pref : cs[Math.floor(r() * cs.length)]); continue }
-    const plan = strategy(M, r); M.S.sel = plan.loc; M.S.person = null; M.visit(plan.loc);
+    if (M.S.event) {
+      const cs = M.EVENTS[M.S.event].choices
+        .map((c, i) => i)
+        .filter(i => !M.EVENTS[M.S.event].choices[i].ok || M.EVENTS[M.S.event].choices[i].ok());
+      const pref = strategy.events && strategy.events[M.S.event];
+      M.chooseEvent(pref != null && cs.includes(pref) ? pref : cs[Math.floor(r() * cs.length)]);
+      continue;
+    }
+    const plan = strategy(M, r);
+    M.S.sel = plan.loc;
+    M.S.person = null;
+    M.visit(plan.loc);
     const opts = M.actsFor(plan.loc).map(a => ({ a }));
-    Object.keys(M.NPCS).filter(id => M.present(id) && M.locOf(id) === plan.loc).forEach(id => { M.S.person = id; M.pacts(id).forEach(a => opts.push({ a, person: id })) });
+    Object.keys(M.NPCS)
+      .filter(id => M.present(id) && M.locOf(id) === plan.loc)
+      .forEach(id => {
+        M.S.person = id;
+        M.pacts(id).forEach(a => opts.push({ a, person: id }));
+      });
     let usable = opts.filter(o => !o.a.ok || o.a.ok(M.S));
     // A careful player heeds "you've done this here twice this week" and the warning that comes with it.
-    if (strategy.careful) { const fresh = usable.filter(o => !(o.a.id && M.reps(o.a.id, plan.loc) >= 2)); if (fresh.length) usable = fresh }
+    if (strategy.careful) {
+      const fresh = usable.filter(o => !(o.a.id && M.reps(o.a.id, plan.loc) >= 2));
+      if (fresh.length) usable = fresh;
+    }
     const choice = usable.length ? plan.pick(usable, r) : null;
     const before = M.S.day;
-    if (choice) { M.S.person = choice.person || null; M.takeAction(choice.a) } else M.S.slot = 3;
-    if (M.dayOver()) { M.endDay(); if (M.S.report && M.S.report.arrest) arrests++; M.S.report = null }
-    steps++; if (check) check(M, `seed ${seed} day ${M.S.day}`);
+    if (choice) {
+      M.S.person = choice.person || null;
+      M.takeAction(choice.a);
+    } else M.S.slot = 3;
+    if (M.dayOver()) {
+      M.endDay();
+      if (M.S.report && M.S.report.arrest) arrests++;
+      M.S.report = null;
+    }
+    steps++;
+    if (check) check(M, `seed ${seed} day ${M.S.day}`);
   }
   return { M, steps, arrests };
 }
-const anyPlace = (M, r) => ({ loc: M.S.seen[Math.floor(r() * M.S.seen.length)], pick: (o, r) => o[Math.floor(r() * o.length)] });
+const anyPlace = (M, r) => ({
+  loc: M.S.seen[Math.floor(r() * M.S.seen.length)],
+  pick: (o, r) => o[Math.floor(r() * o.length)]
+});
 const grinder = (M, r) => ({ loc: 'high', pick: o => o.find(x => x.a.id === 'lift') || o[0] });
-const tipper = (M, r) => { [...new Set((M.S.tipsHeld || []).filter(h => M.present(h.who)).map(h => M.locOf(h.who)))].forEach(l => M.visit(l));
+const tipper = (M, r) => {
+  [...new Set((M.S.tipsHeld || []).filter(h => M.present(h.who)).map(h => M.locOf(h.who)))].forEach(l => M.visit(l));
   if (M.S.slot === 0) M.S.seen.forEach(l => M.visit(l)); // a look round the map each morning costs no time
   // A real player doesn't sleep on the street with the rent money in their pocket: locked out and able to pay, they pay.
-  if (M.S.locked && M.S.cash >= M.S.debt && M.homeLoc()) return { loc: M.homeLoc(), pick: o => o.find(x => /Pay the landlord/.test(x.a.l)) || o[0] };
+  if (M.S.locked && M.S.cash >= M.S.debt && M.homeLoc())
+    return { loc: M.homeLoc(), pick: o => o.find(x => /Pay the landlord/.test(x.a.l)) || o[0] };
   const t = (M.S.opps || []).find(o => o.exp >= M.S.day && M.S.seen.includes(o.loc));
-  if (t && r() < .8) return { loc: t.loc, pick: o => o.find(x => x.a.opp || /★/.test(x.a.l)) || o[0] };
+  if (t && r() < 0.8) return { loc: t.loc, pick: o => o.find(x => x.a.opp || /★/.test(x.a.l)) || o[0] };
   // A real player gets to know people; tips only come from people who know you.
-  const strangers = Object.keys(M.NPCS).filter(id => !M.NPCS[id].police && M.present(id) && !M.S.npc[id].met && M.S.seen.includes(M.locOf(id)) && !M.LOCS[M.locOf(id)].home), stranger = strangers[Math.floor(r() * strangers.length)];
-  if (stranger && r() < .2) return { loc: M.locOf(stranger), pick: o => o.find(x => x.person === stranger && /^Talk to/.test(x.a.l)) || o[0] };
+  const strangers = Object.keys(M.NPCS).filter(
+      id =>
+        !M.NPCS[id].police &&
+        M.present(id) &&
+        !M.S.npc[id].met &&
+        M.S.seen.includes(M.locOf(id)) &&
+        !M.LOCS[M.locOf(id)].home
+    ),
+    stranger = strangers[Math.floor(r() * strangers.length)];
+  if (stranger && r() < 0.2)
+    return { loc: M.locOf(stranger), pick: o => o.find(x => x.person === stranger && /^Talk to/.test(x.a.l)) || o[0] };
   const loc = ['high', 'station', 'retail', 'pawn', 'arches', 'laundrette', 'ferndale'][Math.floor(r() * 7)];
-  return { loc, pick: (o, r) => (loc === 'pawn' ? o.find(x => /^Sell (everything|the)/.test(x.a.l)) : null) || o.filter(x => !x.person)[Math.floor(r() * o.filter(x => !x.person).length)] || o[0] } };
-
+  return {
+    loc,
+    pick: (o, r) =>
+      (loc === 'pawn' ? o.find(x => /^Sell (everything|the)/.test(x.a.l)) : null) ||
+      o.filter(x => !x.person)[Math.floor(r() * o.filter(x => !x.person).length)] ||
+      o[0]
+  };
+};
 
 // A bot that uses the wider systems: crew, tips with money up front, home storage, moving when warned.
 tipper.careful = true;
-const planner = (M, r) => { const S = M.S, f = re => o => o.find(x => re.test(x.a.l));
-  if (S.addr >= 4 && S.cash > 500 && !S.debt) { const k = Object.keys(M.HOMES).find(k => k !== S.home && M.HOMES[k].offer && S.seen.includes(M.HOMES[k].offer.at)); if (k) return { loc: M.HOMES[k].offer.at, pick: o => o.find(x => x.a.l === M.HOMES[k].offer.l) || o[0] } }
+const planner = (M, r) => {
+  const S = M.S,
+    f = re => o => o.find(x => re.test(x.a.l));
+  if (S.addr >= 4 && S.cash > 500 && !S.debt) {
+    const k = Object.keys(M.HOMES).find(k => k !== S.home && M.HOMES[k].offer && S.seen.includes(M.HOMES[k].offer.at));
+    if (k) return { loc: M.HOMES[k].offer.at, pick: o => o.find(x => x.a.l === M.HOMES[k].offer.l) || o[0] };
+  }
   [...new Set((S.tipsHeld || []).filter(h => M.present(h.who)).map(h => M.locOf(h.who)))].forEach(l => M.visit(l)); // dropping by costs no time
   const t = (S.opps || []).find(o => o.exp >= S.day && S.seen.includes(o.loc) && (!o.stake || S.cash > o.stake + 150));
   if (t) return { loc: t.loc, pick: o => o.find(x => /★/.test(x.a.l)) || o[0] };
-  if (S.goods.length >= 3) return { loc: S.seen.includes('exchange') && r() < .4 ? 'exchange' : 'pawn', pick: o => f(/^Sell (everything|the)/)(o) || o[0] };
-  if (S.supply > 4 && M.homeLoc() && r() < .5) return { loc: M.homeLoc(), pick: o => f(/Leave what/)(o) || o[0] };
-  const crew = Object.keys(M.NPCS).filter(id => S.npc[id].crew).length, rec = ['jaz', 'ricky', 'nadia', 'sully'].find(id => S.npc[id].met && !S.npc[id].crew && M.present(id));
-  if (crew < 2 && rec && r() < .3) return { loc: M.locOf(rec), pick: o => o.find(x => x.person === rec && /join/.test(x.a.l)) || o[0] };
-  if (S.cash > 200 && r() < .1) return { loc: 'arches', pick: o => o.find(x => /Run a package/.test(x.a.l)) || o[0] };
-  const loc = S.seen.filter(l => !M.LOCS[l].home)[Math.floor(r() * S.seen.length) % S.seen.filter(l => !M.LOCS[l].home).length];
-  return { loc, pick: (o, r) => { const jobs = o.filter(x => !x.person && !/Threaten|Smash/.test(x.a.l)); return (jobs.length ? jobs : o)[Math.floor(r() * (jobs.length || o.length))] } } };
-
+  if (S.goods.length >= 3)
+    return {
+      loc: S.seen.includes('exchange') && r() < 0.4 ? 'exchange' : 'pawn',
+      pick: o => f(/^Sell (everything|the)/)(o) || o[0]
+    };
+  if (S.supply > 4 && M.homeLoc() && r() < 0.5) return { loc: M.homeLoc(), pick: o => f(/Leave what/)(o) || o[0] };
+  const crew = Object.keys(M.NPCS).filter(id => S.npc[id].crew).length,
+    rec = ['jaz', 'ricky', 'nadia', 'sully'].find(id => S.npc[id].met && !S.npc[id].crew && M.present(id));
+  if (crew < 2 && rec && r() < 0.3)
+    return { loc: M.locOf(rec), pick: o => o.find(x => x.person === rec && /join/.test(x.a.l)) || o[0] };
+  if (S.cash > 200 && r() < 0.1) return { loc: 'arches', pick: o => o.find(x => /Run a package/.test(x.a.l)) || o[0] };
+  const loc = S.seen.filter(l => !M.LOCS[l].home)[
+    Math.floor(r() * S.seen.length) % S.seen.filter(l => !M.LOCS[l].home).length
+  ];
+  return {
+    loc,
+    pick: (o, r) => {
+      const jobs = o.filter(x => !x.person && !/Threaten|Smash/.test(x.a.l));
+      return (jobs.length ? jobs : o)[Math.floor(r() * (jobs.length || o.length))];
+    }
+  };
+};
 
 // A bot that climbs: runs packages, courts Ray, then runs the Arches (roles, corners, visits).
-const climber = (M, r) => { const S = M.S, f = re => o => o.find(x => re.test(x.a.l));
-  if (M.isBoss()) { const idle = M.members().find(id => S.npc[id].crew && !Object.values(S.ar.work).includes(id));
-    if (idle && r() < .5) return { loc: M.locOf(idle), pick: o => o.find(x => x.person === idle && /Put .* on the/.test(x.a.l)) || o.find(x => x.person === idle && /your (lieutenant|money|muscle)/.test(x.a.l)) || o[0] };
-    return { loc: r() < .5 ? 'arches' : 'ferndale', pick: (o, r) => o.filter(x => !/Threaten/.test(x.a.l))[Math.floor(r() * o.filter(x => !/Threaten/.test(x.a.l)).length)] || o[0] } }
-  if (r() < .5) return { loc: 'arches', pick: o => f(/Make your move/)(o) && r() < .1 ? f(/Make your move/)(o) : f(/Run a package/)(o) || o.find(x => x.person === 'ray' && /Talk|Bung/.test(x.a.l)) || o[0] };
-  return tipper(M, r) };
+const climber = (M, r) => {
+  const S = M.S,
+    f = re => o => o.find(x => re.test(x.a.l));
+  if (M.isBoss()) {
+    const idle = M.members().find(id => S.npc[id].crew && !Object.values(S.ar.work).includes(id));
+    if (idle && r() < 0.5)
+      return {
+        loc: M.locOf(idle),
+        pick: o =>
+          o.find(x => x.person === idle && /Put .* on the/.test(x.a.l)) ||
+          o.find(x => x.person === idle && /your (lieutenant|money|muscle)/.test(x.a.l)) ||
+          o[0]
+      };
+    return {
+      loc: r() < 0.5 ? 'arches' : 'ferndale',
+      pick: (o, r) =>
+        o.filter(x => !/Threaten/.test(x.a.l))[Math.floor(r() * o.filter(x => !/Threaten/.test(x.a.l)).length)] || o[0]
+    };
+  }
+  if (r() < 0.5)
+    return {
+      loc: 'arches',
+      pick: o =>
+        f(/Make your move/)(o) && r() < 0.1
+          ? f(/Make your move/)(o)
+          : f(/Run a package/)(o) || o.find(x => x.person === 'ray' && /Talk|Bung/.test(x.a.l)) || o[0]
+    };
+  return tipper(M, r);
+};
 climber.events = { ltOffer: 0, webbDeal: 1, rayRetire: 0, dexOffer: 1, plotWarn: 0 };
 
 function main() {
   lint();
   console.log('Invariants (random play, 6 seeds × 40 days)');
-  for (let s = 1; s <= 6; s++) { play(anyPlace, s, 40, invariants); play(planner, s, 60, invariants); play(climber, s, 80, invariants); play(anyPlace, s, 40, invariants, { revealAll: true }) }
+  for (let s = 1; s <= 6; s++) {
+    play(anyPlace, s, 40, invariants);
+    play(planner, s, 60, invariants);
+    play(climber, s, 80, invariants);
+    play(anyPlace, s, 40, invariants, { revealAll: true });
+  }
   console.log('Old saves: memory sentences become types');
-  { const g = play(planner, 2, 30).M, S = g.S, before = {};
-    Object.entries(S.npc).forEach(([id, x]) => { before[id] = x.mem.map(m => g.memLine(id, m)); x.mem.forEach(m => { const t = g.memText(m); delete m.a; m.k = t; delete m.rep; delete m.after }); const gi = {}; Object.entries(x.gist || {}).forEach(([s, n]) => { const k = s.split('{')[0]; gi[typeof g.MEMS[k].t === 'string' ? g.MEMS[k].t : k] = n }); x.gist = gi });
-    delete S.memv; const old = JSON.parse(JSON.stringify(S)), M2 = load(); M2.loadState(old, null);
-    Object.entries(M2.S.npc).forEach(([id, x]) => x.mem.forEach((m, i) => { ok(M2.MEMS[m.k], `migration: ${id} memory type ${m.k} unknown`); ok(M2.memText(m) === g.memText(Object.assign({}, g.S.npc[id].mem[i], { k: g.S.npc[id].mem[i].k })), `migration: ${id} memory ${i} words changed`) }));
-    ok(M2.S.memv === 2, 'migration: memory version not set') }
+  {
+    const g = play(planner, 2, 30).M,
+      S = g.S,
+      before = {};
+    Object.entries(S.npc).forEach(([id, x]) => {
+      before[id] = x.mem.map(m => g.memLine(id, m));
+      x.mem.forEach(m => {
+        const t = g.memText(m);
+        delete m.a;
+        m.k = t;
+        delete m.rep;
+        delete m.after;
+      });
+      const gi = {};
+      Object.entries(x.gist || {}).forEach(([s, n]) => {
+        const k = s.split('{')[0];
+        gi[typeof g.MEMS[k].t === 'string' ? g.MEMS[k].t : k] = n;
+      });
+      x.gist = gi;
+    });
+    delete S.memv;
+    const old = JSON.parse(JSON.stringify(S)),
+      M2 = load();
+    M2.loadState(old, null);
+    Object.entries(M2.S.npc).forEach(([id, x]) =>
+      x.mem.forEach((m, i) => {
+        ok(M2.MEMS[m.k], `migration: ${id} memory type ${m.k} unknown`);
+        ok(
+          M2.memText(m) === g.memText(Object.assign({}, g.S.npc[id].mem[i], { k: g.S.npc[id].mem[i].k })),
+          `migration: ${id} memory ${i} words changed`
+        );
+      })
+    );
+    ok(M2.S.memv === 2, 'migration: memory version not set');
+  }
   console.log('The world runs the same whatever reaches you');
-  { const world = per => { const M = load(); M.T.news.perNight = per; M.loadState({}, null, 9); const S = M.S;
-      for (let i = 0; i < 50; i++) { S.slot = 3; M.endDay(); S.report = null; if (S.event) M.chooseEvent(M.EVENTS[S.event].choices.findIndex(c => !c.ok || c.ok())) }
-      const npc = {}; Object.entries(S.npc).forEach(([id, x]) => npc[id] = [x.t, x.fe, x.r, x.aw, x.fam, x.mem.length]);
-      return JSON.stringify({ npc, ar: S.ar, cash: S.cash, day: S.day, seed: S.seed }) };
-    ok(world(0) === world(3) && world(3) === world(20), 'what the player hears changed what happened in the world') }
+  {
+    const world = per => {
+      const M = load();
+      M.T.news.perNight = per;
+      M.loadState({}, null, 9);
+      const S = M.S;
+      for (let i = 0; i < 50; i++) {
+        S.slot = 3;
+        M.endDay();
+        S.report = null;
+        if (S.event) M.chooseEvent(M.EVENTS[S.event].choices.findIndex(c => !c.ok || c.ok()));
+      }
+      const npc = {};
+      Object.entries(S.npc).forEach(([id, x]) => (npc[id] = [x.t, x.fe, x.r, x.aw, x.fam, x.mem.length]));
+      return JSON.stringify({ npc, ar: S.ar, cash: S.cash, day: S.day, seed: S.seed });
+    };
+    ok(world(0) === world(3) && world(3) === world(20), 'what the player hears changed what happened in the world');
+  }
   console.log('Replay determinism');
-  for (let s = 1; s <= 3; s++) { const a = JSON.stringify(play(anyPlace, s, 25).M.S), b = JSON.stringify(play(anyPlace, s, 25).M.S); ok(a === b, `seed ${s}: two runs differ`) }
+  for (let s = 1; s <= 3; s++) {
+    const a = JSON.stringify(play(anyPlace, s, 25).M.S),
+      b = JSON.stringify(play(anyPlace, s, 25).M.S);
+    ok(a === b, `seed ${s}: two runs differ`);
+  }
   console.log('Balance bots (40 days, 32 seeds: fewer and one small rule change can swing the result either way)');
-  const avg = (st) => { let c = 0, ar = 0; for (let s = 1; s <= 32; s++) { const g = play(st, s, 40); c += g.M.S.cash - g.M.S.debt; ar += g.arrests } return [c / 32, ar / 32] };
-  const [gc, ga] = avg(grinder), [tc, ta] = avg(tipper);
-  console.log(`  grinder: £${gc.toFixed(0)} net, ${ga.toFixed(1)} arrests   varied+tips: £${tc.toFixed(0)} net, ${ta.toFixed(1)} arrests`);
+  const avg = st => {
+    let c = 0,
+      ar = 0;
+    for (let s = 1; s <= 32; s++) {
+      const g = play(st, s, 40);
+      c += g.M.S.cash - g.M.S.debt;
+      ar += g.arrests;
+    }
+    return [c / 32, ar / 32];
+  };
+  const [gc, ga] = avg(grinder),
+    [tc, ta] = avg(tipper);
+  console.log(
+    `  grinder: £${gc.toFixed(0)} net, ${ga.toFixed(1)} arrests   varied+tips: £${tc.toFixed(0)} net, ${ta.toFixed(1)} arrests`
+  );
   ok(tc > gc, 'varied play should end better off than grinding');
   ok(tc > 0, 'varied play should stay solvent');
   console.log('Baseline for the foundations port (tests/baseline.js)');
-  { const [f, w] = require('./baseline.js').check(module.exports); w.forEach(m => warn(false, m)); f.forEach(m => ok(false, m)) }
+  {
+    const [f, w] = require('./baseline.js').check(module.exports);
+    w.forEach(m => warn(false, m));
+    f.forEach(m => ok(false, m));
+  }
   console.log(fails ? `\n${fails} failure(s), ${warns} warning(s)` : `\nAll passed, ${warns} warning(s)`);
   process.exit(fails ? 1 : 0);
 }
 // A player who goes after the Novaks once the yard is on the map: gets to know Marek and Ilona, drives for the yard,
 // recruits a crew to install, and says yes to every step up. Otherwise plays like the varied player.
-const novakBot = Object.assign((M, r) => {
-  const S = M.S, at = 'haulage';
-  if (!S.seen.includes(at) || r() < .35) return tipper(M, r);
-  const free = ['jaz', 'ricky', 'nadia', 'sully'].find(id => !S.npc[id].crew && M.present(id) && S.seen.includes(M.locOf(id)));
-  if (free && Object.keys(M.NPCS).filter(id => S.npc[id].crew).length < 2 && r() < .45) return { loc: M.locOf(free), pick: o => (M.regard(free) >= 3 && o.find(x => x.person === free && /join you/.test(x.a.l))) || o.find(x => x.person === free && /^Help|^Talk to|^Bung/.test(x.a.l)) || o[0] };
-  return { loc: at, pick: o => o.find(x => x.a.id === 'hollinsdrop') || o.find(x => x.a.id === 'vandrive') ||
-    o.find(x => x.person === 'marek' && /paperwork|^Talk to/.test(x.a.l) && r() < .6) || o.find(x => x.person === 'ilona' && /audit|^Talk to/.test(x.a.l)) || o[0] } },
-  { events: { novakJob: 0, novakTrust: 0, ilonaMove: 0, ilonaCoup: 0, novakFall: 0, marekRetires: 0, vinceCorner: 1, carWarn: 0 } });
+const novakBot = Object.assign(
+  (M, r) => {
+    const S = M.S,
+      at = 'haulage';
+    if (!S.seen.includes(at) || r() < 0.35) return tipper(M, r);
+    const free = ['jaz', 'ricky', 'nadia', 'sully'].find(
+      id => !S.npc[id].crew && M.present(id) && S.seen.includes(M.locOf(id))
+    );
+    if (free && Object.keys(M.NPCS).filter(id => S.npc[id].crew).length < 2 && r() < 0.45)
+      return {
+        loc: M.locOf(free),
+        pick: o =>
+          (M.regard(free) >= 3 && o.find(x => x.person === free && /join you/.test(x.a.l))) ||
+          o.find(x => x.person === free && /^Help|^Talk to|^Bung/.test(x.a.l)) ||
+          o[0]
+      };
+    return {
+      loc: at,
+      pick: o =>
+        o.find(x => x.a.id === 'hollinsdrop') ||
+        o.find(x => x.a.id === 'vandrive') ||
+        o.find(x => x.person === 'marek' && /paperwork|^Talk to/.test(x.a.l) && r() < 0.6) ||
+        o.find(x => x.person === 'ilona' && /audit|^Talk to/.test(x.a.l)) ||
+        o[0]
+    };
+  },
+  {
+    events: {
+      novakJob: 0,
+      novakTrust: 0,
+      ilonaMove: 0,
+      ilonaCoup: 0,
+      novakFall: 0,
+      marekRetires: 0,
+      vinceCorner: 1,
+      carWarn: 0
+    }
+  }
+);
 // A player who builds their own firm: rents a lock-up, recruits two, makes the contacts rackets grow from,
 // founds the firm, then keeps every racket staffed. Otherwise plays like the varied player.
-const ownBot = Object.assign((M, r) => {
-  const S = M.S, crew = Object.keys(M.NPCS).filter(id => S.npc[id].crew && M.present(id));
-  if (S.own) { const idle = M.RACKETS && Object.keys(M.RACKETS).find(k => !(S.rk || {})[k] && M.actsFor(M.RACKETS[k].where).some(a => /^Put /.test(a.l) && (!a.ok || a.ok(S))));
-    if (idle && r() < .6) return { loc: M.RACKETS[idle].where, pick: o => o.find(x => /^Put /.test(x.a.l)) || o[0] } }
-  if (!(S.lockup > S.day) && S.seen.includes('agents') && S.cash > 150 && r() < .5) return { loc: 'agents', pick: o => o.find(x => /lock-up/.test(x.a.l)) || o[0] };
-  const cands = ['jaz', 'ricky', 'nadia', 'sully'].filter(id => !S.npc[id].crew && M.present(id) && S.seen.includes(M.locOf(id))), free = cands[Math.floor(r() * cands.length)];
-  if (free && crew.length < 3 && r() < .6) return { loc: M.locOf(free), pick: o => (M.regard(free) >= 3 && o.find(x => x.person === free && /join you/.test(x.a.l))) || o.find(x => x.person === free && /^Help|^Talk to|^Bung/.test(x.a.l)) || o[0] };
-  if (!S.npc.steve.met && S.seen.includes('wholesale') && r() < .2) return { loc: 'wholesale', pick: o => o.find(x => x.person === 'steve' && /^Talk to/.test(x.a.l)) || o[0] };
-  if (S.supply < 3 && (S.rk || {}).round && S.cash > 150 && r() < .5) return { loc: 'ferndale', pick: o => o.find(x => /Buy a bag/.test(x.a.l)) || o[0] };
-  if (S.goods.length >= 3 && (S.rk || {}).fence && S.lockup > S.day) return { loc: 'lockup', pick: o => o.find(x => /Stash everything/.test(x.a.l)) || o[0] };
-  return tipper(M, r) }, { events: { ownFirm: 0, ownNoticed: 0 } });
+const ownBot = Object.assign(
+  (M, r) => {
+    const S = M.S,
+      crew = Object.keys(M.NPCS).filter(id => S.npc[id].crew && M.present(id));
+    if (S.own) {
+      const idle =
+        M.RACKETS &&
+        Object.keys(M.RACKETS).find(
+          k => !(S.rk || {})[k] && M.actsFor(M.RACKETS[k].where).some(a => /^Put /.test(a.l) && (!a.ok || a.ok(S)))
+        );
+      if (idle && r() < 0.6) return { loc: M.RACKETS[idle].where, pick: o => o.find(x => /^Put /.test(x.a.l)) || o[0] };
+    }
+    if (!(S.lockup > S.day) && S.seen.includes('agents') && S.cash > 150 && r() < 0.5)
+      return { loc: 'agents', pick: o => o.find(x => /lock-up/.test(x.a.l)) || o[0] };
+    const cands = ['jaz', 'ricky', 'nadia', 'sully'].filter(
+        id => !S.npc[id].crew && M.present(id) && S.seen.includes(M.locOf(id))
+      ),
+      free = cands[Math.floor(r() * cands.length)];
+    if (free && crew.length < 3 && r() < 0.6)
+      return {
+        loc: M.locOf(free),
+        pick: o =>
+          (M.regard(free) >= 3 && o.find(x => x.person === free && /join you/.test(x.a.l))) ||
+          o.find(x => x.person === free && /^Help|^Talk to|^Bung/.test(x.a.l)) ||
+          o[0]
+      };
+    if (!S.npc.steve.met && S.seen.includes('wholesale') && r() < 0.2)
+      return { loc: 'wholesale', pick: o => o.find(x => x.person === 'steve' && /^Talk to/.test(x.a.l)) || o[0] };
+    if (S.supply < 3 && (S.rk || {}).round && S.cash > 150 && r() < 0.5)
+      return { loc: 'ferndale', pick: o => o.find(x => /Buy a bag/.test(x.a.l)) || o[0] };
+    if (S.goods.length >= 3 && (S.rk || {}).fence && S.lockup > S.day)
+      return { loc: 'lockup', pick: o => o.find(x => /Stash everything/.test(x.a.l)) || o[0] };
+    return tipper(M, r);
+  },
+  { events: { ownFirm: 0, ownNoticed: 0 } }
+);
 module.exports = { novakBot, ownBot, load, play, anyPlace, grinder, tipper, planner, climber, rng };
 // Run last, once every bot above is defined and exported.
 if (require.main === module) main();

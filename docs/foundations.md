@@ -92,7 +92,11 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
 - **Type check:** `npm run types` runs over the JS and reports 61 errors, mostly `window.claude`, DOM event
   targets and content tables of mixed shape. It reports only; step 2 makes it pass and then required. It found the
   `crew` bug (backlog).
-- **Not done here:** the Prettier pass. It reflows every line, so it gets its own commit straight after this step.
+- **Formatting:** Prettier (120 columns, single quotes) reformatted all source and tests in its own commit: about
+  5,000 lines became about 16,000; only long text strings are still over 200 characters. The weekday content lint
+  read source text with a regex for single-quoted strings, which broke once Prettier chose double quotes; it now
+  finds string literals with a parser (acorn). `npm run check` and CI fail on unformatted code; `npm run format`
+  fixes it. Same proof as above: baseline, audit and page comparison all identical.
 
 ### 2. Types for state and content
 - Convert to TypeScript, starting from the bottom layer: tuning, content, core, then the rules, then the UI.

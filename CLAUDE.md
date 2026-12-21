@@ -13,7 +13,7 @@ design is in `docs/design.md`; open work is in `docs/backlog.md`.
     node tests/audit.js 40 4 --strict    # do people's words and memories match what happened?
     python3 tests/ui.py                  # phone-size smoke test (needs Playwright + Chrome or Chromium)
 
-All five must pass before a change is done (`npm run check` runs them). `tests/run.js` includes the replay baseline (`tests/baseline.js`): if a
+All five must pass before a change is done (`npm run check` runs them, plus a formatting check: `npm run format` fixes it). `tests/run.js` includes the replay baseline (`tests/baseline.js`): if a
 change is meant to alter the game, rerecord it with `node tests/baseline.js --record` and say why in the commit. CI runs them on every push.
 
 ## How we work

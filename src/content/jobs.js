@@ -5,134 +5,755 @@
 //   say   the line added to the result    odds/pay  whether repeats lower the odds and the takings (attention always rises)
 // What Bernie asks for, and where it's to be had. An order is stolen at the place it names, never anywhere else,
 // and Bernie only asks for things from places you know.
-const ORDERS=[
- {item:'games console',at:'retail'},{item:'power drill',at:'retail'},{item:'pair of trainers',at:'retail'},{item:'coffee machine',at:'retail'},
- {item:'pair of designer sunglasses',at:'high'},{item:'smartwatch',at:'high'},
- {item:'big telly',at:'superstore'},{item:'case of champagne',at:'superstore'},
- {item:'box of perfume',at:'wholesale'},{item:'leather jacket',at:'market'},
- {item:'set of golf clubs',at:'golf'}
+const ORDERS = [
+  { item: 'games console', at: 'retail' },
+  { item: 'power drill', at: 'retail' },
+  { item: 'pair of trainers', at: 'retail' },
+  { item: 'coffee machine', at: 'retail' },
+  { item: 'pair of designer sunglasses', at: 'high' },
+  { item: 'smartwatch', at: 'high' },
+  { item: 'big telly', at: 'superstore' },
+  { item: 'case of champagne', at: 'superstore' },
+  { item: 'box of perfume', at: 'wholesale' },
+  { item: 'leather jacket', at: 'market' },
+  { item: 'set of golf clubs', at: 'golf' }
 ];
 // Stealing to order: shown only at the place the current order names. Its police facts are that place's own.
-const ORDER_JOB={id:'order',l:'Steal to order',h:'Bernie wants a {order}. Pays {orderPay}',needs:[['orderToSteal']],
-   hint:[[['orderReady'],'You\'ve already got the {order}. Take it to Bernie'],[null,'Bernie wants a {order}. Pays {orderPay}']],
-   p:.7,att:2,ev:.15,noun:'orders',onWin:[['gotOrder']],
-   gotIt:{you:'Got the {order} Bernie asked for. Take it to him.',crew:'{who} got the {order} Bernie asked for. Take it to him; {who} takes a cut when he pays.'},
-   fail:'Couldn\'t get near the stockroom today.'};
-const REPEATS={
- theft:{say:'The place is warier since last time.',odds:1,pay:1},                  // a shop, a person, a car park: the victim learns
- errand:{say:'Same run as last time. Someone could start noticing the routine.',odds:0,pay:0},   // work for a firm: no victim, just a pattern
- deal:{say:'These customers have been sold to a lot this week.',odds:1,pay:1},   // customers thin out and haggle
- squeeze:{say:'The shopkeepers resent the visits more each time.',odds:0,pay:0}       // collecting from people who can't refuse
+const ORDER_JOB = {
+  id: 'order',
+  l: 'Steal to order',
+  h: 'Bernie wants a {order}. Pays {orderPay}',
+  needs: [['orderToSteal']],
+  hint: [
+    [['orderReady'], "You've already got the {order}. Take it to Bernie"],
+    [null, 'Bernie wants a {order}. Pays {orderPay}']
+  ],
+  p: 0.7,
+  att: 2,
+  ev: 0.15,
+  noun: 'orders',
+  onWin: [['gotOrder']],
+  gotIt: {
+    you: 'Got the {order} Bernie asked for. Take it to him.',
+    crew: '{who} got the {order} Bernie asked for. Take it to him; {who} takes a cut when he pays.'
+  },
+  fail: "Couldn't get near the stockroom today."
 };
-const ACTS={
- high:[
-  {job:{id:'lift',l:'Shoplift',h:'Bernie pays £15–35',k:'goods',item:'Shoplifted goods',lo:15,hi:35,p:.75,att:1,ev:.1,facts:['hoodie','highst'],noun:'shoplifting jobs',fail:'A security guard clocked you. You walked out with nothing.'}},
-  {job:{id:'snatch',l:'Snatch a phone',h:'£25–55 via Bernie. Riskier',k:'phone',item:'Phone',lo:25,hi:55,p:.65,att:2,ev:.2,facts:['hoodie','snatch'],noun:'phone snatches',fail:'The owner held on and shouted. You legged it empty-handed.'}}],
- station:[
-  {l:'Book a hostel bed for tonight',h:'£15. A bunk and a roof. Better than a stairwell',needs:[['homeless'],['hostelFree'],['hostelCash']],hint:[[['!hostelFree'],'You\'ve got a bunk for tonight'],[['!hostelCash'],'£15 a night. You haven\'t got it'],[null,'£15. A bunk and a roof. Better than a stairwell']],free:1,do:[['hostel']]},
-  {job:{id:'snatch',l:'Snatch a phone',h:'£25–55 via Bernie. Rush-hour crowds',k:'phone',item:'Phone',lo:25,hi:55,p:.7,att:2,ev:.2,facts:['hoodie','station','snatch'],noun:'phone snatches',fail:'Pike was hanging about by the barriers. You thought better of it.'}}],
- retail:[
-  {job:{id:'lift',l:'Shoplift',h:'Bernie pays £15–40',k:'goods',item:'Shoplifted goods',lo:15,hi:40,p:.7,att:1,ev:.15,facts:['retailcctv','hoodie'],noun:'shoplifting jobs',fail:'The guard followed you round the store. Nothing doing.'}}],
- pawn:[
-  {l:'Sell everything',needs:[['goods']],hint:[[null,'{bernieRates}']],do:[['sellAllBernie'],['fact','bernie',.08]]},
-  {l:'Sell one item',hideUnless:[['goods',2]],needs:[['goods',2]],hint:'Your most valuable item at the full going rate. Uses an action',do:[['sellOneBernie'],['fact','bernie',.04]]},
-  {l:'Buy a burner phone',needs:[['cash',30],['expired','burner']],hint:[[['running','burner'],'Yours is good until {burnerUntil}'],[null,'£30. You need one to run a crew. Lasts a week before it\'s too risky']],
-   do:[['spend',30],['until','burner',7],['say','Bernie sold you a burner from under the counter. Good for a week.']]},
-  {l:'Ask Bernie for an order',h:'A specific job that pays more',needs:[['noOrder'],['bernieOrders']],hint:[[['!bernieOrders'],'Bernie only gives orders to people he\'s done business with. Sell him a few things first'],[['!noOrder'],'You\'ve already got an order from Bernie'],[null,'A specific job that pays more']],do:[['newOrder']]},
-  {l:'Deliver the order',h:'Hand over what Bernie asked for',needs:[['orderReady']],
-   hint:[[['noOrder'],'Ask Bernie for an order first'],[['orderReady'],'Hand over the {order} for {orderPay}'],[null,'You need to steal the {order} at {orderAt} first']],
-   do:[['deliverOrder'],['fact','bernie',.08]]}],
- arches:[
-  {job:{id:'pkg',sort:'errand',l:'Run a package',h:'£50 a run for the Arches crew',needs:[['notWar'],['notBoss'],['rayTrusts'],['archesKnows']],
-   hint:[[['boss'],'You run the Arches. Other people run your packages'],[['war'],'Not while you\'re at war with the Arches'],[['!archesKnows'],'{archesNoVouch}'],[null,'£50 a run for the Arches crew']],
-   cash:50,p:.85,att:1,ev:.1,facts:['arches'],noun:'package runs',rep:.7,
-   onWin:[['ifSelf',[['countRun']]],['meet','dex'],['remember','dex','ran-packages-for-me',1,'favour',{t:.2,r:.4}]],
-   win:'Ran a package from the Arches to the estate. {archesPayer} paid {cash} without looking at you.',fail:'The drop-off never showed. {archesPayer} was not impressed.'}},
-  // Once they trust you: the longer run, across the river.
-  {job:{id:'bigpkg',sort:'errand',l:'Take a parcel to Saltwharf',h:'',needs:[['notWar'],['notBoss'],['rayTrusts'],['archesTrusts']],
-   hint:[[['boss'],'You run the Arches. Other people run your parcels'],[['war'],'Not while you\'re at war with the Arches'],[['!archesTrusts'],'The longer runs go to people the Arches trust'],[null,'£90. Across the river to the Wharf, and back clean']],
-   cash:90,p:.8,att:1.5,ev:.15,facts:['arches'],noun:'Saltwharf runs',rep:1,
-   onWin:[['ifSelf',[['countRun']]],['remember','dex','ran-packages-for-me',1,'favour',{t:.3,r:.4}]],
-   win:'A parcel to a flat over the Anchor and an envelope back. {archesPayer} paid {cash} and nodded this time.',fail:'Port police were on the bridge. You turned round with the parcel.'}}],
- ferndale:[
-  {l:'Buy a bag from Taz',h:'£100 for five deals. He likes a regular customer',needs:[['cash',100]],
-   do:[['spend',100],['supply',5],['meet','taz'],['remember','taz','buys-from-me',1,'money',{t:.5}],['say','Taz sorted you five deals for £100. “Sell them on the estate. Not near my lads.”']]},
-  {job:{id:'deal',l:'Deal on the estate',k:'deal',deal:1,p:.8,att:2,ev:.15,facts:['dealing','hoodie'],noun:'deals',needs:[['supply']],
-   hint:[[['supply'],'You have {deals}. Sells 1–2 at £30–40 each'],[null,'You need something to sell. Taz has bags']],
-   onWin:[['meet','dex'],['remember','dex','dealing-on-our-estate',1,'talk',{t:-.3,r:.3}]],
-   fail:'A lad from the Arches crew moved you on before you sold anything. You dropped a deal running.'}},
-  {l:'Take a corner by force',needs:[['notBoss'],['bossKnowsYou','cornerByForce'],['archesCorner']],
-   hint:[[['!bossKnowsYou','cornerByForce'],'Nobody would take you seriously yet'],[null,'Push the Arches off a corner. That means war']],do:[['takeCorner']]},
-  {l:'Hang about',h:'Catch up on what\'s been going on round here',do:[['catchUp','Sully','kf']]}],
- laundrette:[
-  {job:{id:'laundrette',l:'Rob the laundrette',h:'Easy money, but not much. Maureen knows everyone on the estate',cash:25,p:.9,att:1,ev:.15,facts:['laundrette','hoodie'],noun:'laundrette robberies',
-   win:'Emptied the change machine and the till while Maureen was out the back. {cash} in coins and fivers.',fail:'Maureen came back in before you got the till open. You walked out like you\'d come for a service wash.',
-   onWin:[['ifSelf',[['seenBy','maureen',.7,.4,[['meet','maureen'],['remember','maureen','robbed-my-laundrette',4,'talk',{t:-4}],['spread','maureen',false,'robbed-laundrette'],
-     ['say','Maureen saw your face on the way out. By tonight half the estate will know.','bad']]]]]]}}],
- olympia:[{l:'Eat at the Olympia',h:'£8. Kostas notices his regulars',needs:[['cash',8]],
-   do:[['spend',8],['remember','kostas','regular-customer',1,'money',{t:.4}],['sayOne',['Chips and a can. Kostas nodded at you this time.','A kebab at the counter. Kostas asked how you take your chilli sauce.','You ate by the window and watched the Thursday van pull in.']]]}],
- carwash:[{l:'Hire Nadia to drive today',h:'£50. Jobs go smoother, and no stop-and-search for the rest of today',needs:[['cash',50],['driverFree']],
-   do:[['spend',50],['until','driver',0],['meet','nadia'],['remember','nadia','paid-me-to-drive',1,'money',{t:.5}],['say','Nadia\'s on the clock. “Where to?”','good']]}],
- police:[{l:'Retain a solicitor',h:'£150 for two weeks. If you\'re arrested, you\'re out fast and lose less',needs:[['cash',150],['expired','solicitor']],
-   hint:[[['running','solicitor'],'You have a solicitor until {solicitorUntil}'],[null,'£150 for two weeks. If you\'re arrested, you\'re out fast and lose less']],
-   do:[['spend',150],['until','solicitor',14],['heat','police',.5],['say','A solicitor on Kiln Road took £150 and gave you a card. “Say nothing. Call me.”']]}],
- crown:[
-  {l:'Have a pint',h:'£5. Catch up on what\'s been going on',needs:[['cash',5]],do:[['spend',5],['catchUp','Ricky','kf']]},
-  {l:'Ask around about the police',h:'£15 in drinks. Find out what they know about you',needs:[['cash',15]],
-   do:[['spend',15],['askAround','Ricky, after a few pints: “Word is the Old Bill know this: ','Nobody\'s heard the police asking about you. Yet.']]}],
- bookies:[{l:'Have a flutter',h:'£10 stake. Long odds',needs:[['cash',10]],
-   do:[['add','cash',-10],['chance',.35,[['add','cash',25],['add','earned',15],['say','A horse called Fat Chance came in. Up £15.','good']],[['add','spent',10],['say','Lost a tenner.','bad']]]]}]
+const REPEATS = {
+  theft: { say: 'The place is warier since last time.', odds: 1, pay: 1 }, // a shop, a person, a car park: the victim learns
+  errand: { say: 'Same run as last time. Someone could start noticing the routine.', odds: 0, pay: 0 }, // work for a firm: no victim, just a pattern
+  deal: { say: 'These customers have been sold to a lot this week.', odds: 1, pay: 1 }, // customers thin out and haggle
+  squeeze: { say: 'The shopkeepers resent the visits more each time.', odds: 0, pay: 0 } // collecting from people who can't refuse
 };
-const SALT_ACTS={
- pier:[{job:{id:'ferry',sort:'errand',l:'Run a parcel across the river',h:'£60 a trip for Yusuf. The river police patrol at night',cash:60,p:.85,att:1,ev:.12,facts:['river'],noun:'river runs',
-   win:'Sat in the back of Yusuf\'s boat with a sports bag on your knees. He paid {cash} at the far side.',fail:'A river police launch came round the bend. Yusuf turned back without a word.',
-   onWin:[['meet','yusuf'],['remember','yusuf','does-river-runs-for-me',1,'favour',{t:.3,r:.3}]]}}],
- anchor:[
-  {l:'Have a pint',h:'£5. Old dockers talk. Catch up on Saltwharf',needs:[['cash',5]],do:[['spend',5],['catchUp','Billy','salt']]},
-  {l:'Ask around about the police',h:'£15 in drinks',needs:[['cash',15]],do:[['spend',15],['askAround','Billy, three pints in: “Heard the police know this: ','Nobody at the Anchor has heard your name. Yet.']]}],
- market:[
-  {job:{id:'pickpocket',busy:'Saturday',l:'Pickpocket the market crowd',h:'£35-ish in cash. Crowds hide you, and see you',cash:35,p:.7,att:1.5,ev:.15,facts:['market','hoodie'],noun:'pickpocketings',
-   win:'Lifted a couple of wallets in {crowd}. {cash} in cash, cards dumped in a bin.',fail:'A stallholder shouted “Thief!” and pointed. You were three streets away before you breathed.'}},
-  {job:{id:'knockoff',sort:'errand',l:'Sell knock-offs for Aisha',h:'£30. Low risk, low money',cash:30,p:.95,att:.5,ev:.05,facts:['market'],noun:'days on Aisha\'s stall',
-   win:'Shifted fake perfume all afternoon. Aisha counted out {cash}.',fail:'Trading standards walked the market. Aisha shut the stall.',
-   onWin:[['meet','aisha'],['remember','aisha','works-my-stall',1,'favour',{t:.4}]]}}],
- scrap:[{l:'Sell everything to Fergal',h:'He pays 80% of what Bernie would, but never drops his price',needs:[['goods']],do:[['sellAllFergal']]}],
- warehouse:[{job:{id:'copper',l:'Steal copper cable from the warehouse',h:'Cable worth £40–80. Sell it at the scrapyard or to Bernie. Hard, noisy work',k:'scrap',item:'Copper cable',lo:40,hi:80,p:.7,att:2,ev:.2,facts:['copper'],noun:'copper thefts',fail:'Security dogs. You went over the fence faster than you came in.'}}],
- boats:[{l:'Buy a fake ID from Lena',needs:[['cash',200],['expired','fakeId']],
-   hint:[[['running','fakeId'],'Your fake ID is good until {fakeIdUntil}'],[null,'£200. For two weeks, a stop-and-search can\'t put your real name on file']],
-   do:[['spend',200],['until','fakeId',14],['meet','lena'],['remember','lena','paid-full-price',1,'money',{t:.5}],['say','Lena photographed you against a white sheet. Two hours later you were someone else.','good']]}],
- gate:[],
- yard:[
-  {job:{id:'container',l:'Lift from a container',h:'',needs:[['yardAccess']],hint:[[['yardAccess'],'Goods worth £60–140. Big money, big heat'],[null,'You can\'t get past the gate. Sgt Barlow, or Connie, could change that']],
-   k:'cargo',item:'Container goods',lo:60,hi:140,p:.65,att:2.5,ev:.25,facts:['docks'],noun:'container thefts',fail:'A forklift\'s lights swung your way. You left with nothing.'}},
-  {job:{id:'conniejob',l:'Do a job for Connie',h:'',needs:[['flag','connie']],hint:[[['flag','connie'],'£150. Tuan points out the box, you move it'],[null,'Connie hasn\'t offered you work']],
-   cash:150,p:.85,att:2,ev:.15,facts:['docks'],noun:'dock jobs',rep:1,
-   win:'Tuan flashed his lights at a blue container. You moved what was inside to a van. Connie paid {cash}.',fail:'The van never turned up. Connie wasn\'t pleased.',
-   onWin:[['remember','connie','reliable-on-the-yard',1,'favour',{t:.4,r:.4}],['remember','tuan','works-the-yard-with-me',1,'favour',{t:.3}]]}}]
+const ACTS = {
+  high: [
+    {
+      job: {
+        id: 'lift',
+        l: 'Shoplift',
+        h: 'Bernie pays £15–35',
+        k: 'goods',
+        item: 'Shoplifted goods',
+        lo: 15,
+        hi: 35,
+        p: 0.75,
+        att: 1,
+        ev: 0.1,
+        facts: ['hoodie', 'highst'],
+        noun: 'shoplifting jobs',
+        fail: 'A security guard clocked you. You walked out with nothing.'
+      }
+    },
+    {
+      job: {
+        id: 'snatch',
+        l: 'Snatch a phone',
+        h: '£25–55 via Bernie. Riskier',
+        k: 'phone',
+        item: 'Phone',
+        lo: 25,
+        hi: 55,
+        p: 0.65,
+        att: 2,
+        ev: 0.2,
+        facts: ['hoodie', 'snatch'],
+        noun: 'phone snatches',
+        fail: 'The owner held on and shouted. You legged it empty-handed.'
+      }
+    }
+  ],
+  station: [
+    {
+      l: 'Book a hostel bed for tonight',
+      h: '£15. A bunk and a roof. Better than a stairwell',
+      needs: [['homeless'], ['hostelFree'], ['hostelCash']],
+      hint: [
+        [['!hostelFree'], "You've got a bunk for tonight"],
+        [['!hostelCash'], "£15 a night. You haven't got it"],
+        [null, '£15. A bunk and a roof. Better than a stairwell']
+      ],
+      free: 1,
+      do: [['hostel']]
+    },
+    {
+      job: {
+        id: 'snatch',
+        l: 'Snatch a phone',
+        h: '£25–55 via Bernie. Rush-hour crowds',
+        k: 'phone',
+        item: 'Phone',
+        lo: 25,
+        hi: 55,
+        p: 0.7,
+        att: 2,
+        ev: 0.2,
+        facts: ['hoodie', 'station', 'snatch'],
+        noun: 'phone snatches',
+        fail: 'Pike was hanging about by the barriers. You thought better of it.'
+      }
+    }
+  ],
+  retail: [
+    {
+      job: {
+        id: 'lift',
+        l: 'Shoplift',
+        h: 'Bernie pays £15–40',
+        k: 'goods',
+        item: 'Shoplifted goods',
+        lo: 15,
+        hi: 40,
+        p: 0.7,
+        att: 1,
+        ev: 0.15,
+        facts: ['retailcctv', 'hoodie'],
+        noun: 'shoplifting jobs',
+        fail: 'The guard followed you round the store. Nothing doing.'
+      }
+    }
+  ],
+  pawn: [
+    {
+      l: 'Sell everything',
+      needs: [['goods']],
+      hint: [[null, '{bernieRates}']],
+      do: [['sellAllBernie'], ['fact', 'bernie', 0.08]]
+    },
+    {
+      l: 'Sell one item',
+      hideUnless: [['goods', 2]],
+      needs: [['goods', 2]],
+      hint: 'Your most valuable item at the full going rate. Uses an action',
+      do: [['sellOneBernie'], ['fact', 'bernie', 0.04]]
+    },
+    {
+      l: 'Buy a burner phone',
+      needs: [
+        ['cash', 30],
+        ['expired', 'burner']
+      ],
+      hint: [
+        [['running', 'burner'], 'Yours is good until {burnerUntil}'],
+        [null, "£30. You need one to run a crew. Lasts a week before it's too risky"]
+      ],
+      do: [
+        ['spend', 30],
+        ['until', 'burner', 7],
+        ['say', 'Bernie sold you a burner from under the counter. Good for a week.']
+      ]
+    },
+    {
+      l: 'Ask Bernie for an order',
+      h: 'A specific job that pays more',
+      needs: [['noOrder'], ['bernieOrders']],
+      hint: [
+        [['!bernieOrders'], "Bernie only gives orders to people he's done business with. Sell him a few things first"],
+        [['!noOrder'], "You've already got an order from Bernie"],
+        [null, 'A specific job that pays more']
+      ],
+      do: [['newOrder']]
+    },
+    {
+      l: 'Deliver the order',
+      h: 'Hand over what Bernie asked for',
+      needs: [['orderReady']],
+      hint: [
+        [['noOrder'], 'Ask Bernie for an order first'],
+        [['orderReady'], 'Hand over the {order} for {orderPay}'],
+        [null, 'You need to steal the {order} at {orderAt} first']
+      ],
+      do: [['deliverOrder'], ['fact', 'bernie', 0.08]]
+    }
+  ],
+  arches: [
+    {
+      job: {
+        id: 'pkg',
+        sort: 'errand',
+        l: 'Run a package',
+        h: '£50 a run for the Arches crew',
+        needs: [['notWar'], ['notBoss'], ['rayTrusts'], ['archesKnows']],
+        hint: [
+          [['boss'], 'You run the Arches. Other people run your packages'],
+          [['war'], "Not while you're at war with the Arches"],
+          [['!archesKnows'], '{archesNoVouch}'],
+          [null, '£50 a run for the Arches crew']
+        ],
+        cash: 50,
+        p: 0.85,
+        att: 1,
+        ev: 0.1,
+        facts: ['arches'],
+        noun: 'package runs',
+        rep: 0.7,
+        onWin: [
+          ['ifSelf', [['countRun']]],
+          ['meet', 'dex'],
+          ['remember', 'dex', 'ran-packages-for-me', 1, 'favour', { t: 0.2, r: 0.4 }]
+        ],
+        win: 'Ran a package from the Arches to the estate. {archesPayer} paid {cash} without looking at you.',
+        fail: 'The drop-off never showed. {archesPayer} was not impressed.'
+      }
+    },
+    // Once they trust you: the longer run, across the river.
+    {
+      job: {
+        id: 'bigpkg',
+        sort: 'errand',
+        l: 'Take a parcel to Saltwharf',
+        h: '',
+        needs: [['notWar'], ['notBoss'], ['rayTrusts'], ['archesTrusts']],
+        hint: [
+          [['boss'], 'You run the Arches. Other people run your parcels'],
+          [['war'], "Not while you're at war with the Arches"],
+          [['!archesTrusts'], 'The longer runs go to people the Arches trust'],
+          [null, '£90. Across the river to the Wharf, and back clean']
+        ],
+        cash: 90,
+        p: 0.8,
+        att: 1.5,
+        ev: 0.15,
+        facts: ['arches'],
+        noun: 'Saltwharf runs',
+        rep: 1,
+        onWin: [
+          ['ifSelf', [['countRun']]],
+          ['remember', 'dex', 'ran-packages-for-me', 1, 'favour', { t: 0.3, r: 0.4 }]
+        ],
+        win: 'A parcel to a flat over the Anchor and an envelope back. {archesPayer} paid {cash} and nodded this time.',
+        fail: 'Port police were on the bridge. You turned round with the parcel.'
+      }
+    }
+  ],
+  ferndale: [
+    {
+      l: 'Buy a bag from Taz',
+      h: '£100 for five deals. He likes a regular customer',
+      needs: [['cash', 100]],
+      do: [
+        ['spend', 100],
+        ['supply', 5],
+        ['meet', 'taz'],
+        ['remember', 'taz', 'buys-from-me', 1, 'money', { t: 0.5 }],
+        ['say', 'Taz sorted you five deals for £100. “Sell them on the estate. Not near my lads.”']
+      ]
+    },
+    {
+      job: {
+        id: 'deal',
+        l: 'Deal on the estate',
+        k: 'deal',
+        deal: 1,
+        p: 0.8,
+        att: 2,
+        ev: 0.15,
+        facts: ['dealing', 'hoodie'],
+        noun: 'deals',
+        needs: [['supply']],
+        hint: [
+          [['supply'], 'You have {deals}. Sells 1–2 at £30–40 each'],
+          [null, 'You need something to sell. Taz has bags']
+        ],
+        onWin: [
+          ['meet', 'dex'],
+          ['remember', 'dex', 'dealing-on-our-estate', 1, 'talk', { t: -0.3, r: 0.3 }]
+        ],
+        fail: 'A lad from the Arches crew moved you on before you sold anything. You dropped a deal running.'
+      }
+    },
+    {
+      l: 'Take a corner by force',
+      needs: [['notBoss'], ['bossKnowsYou', 'cornerByForce'], ['archesCorner']],
+      hint: [
+        [['!bossKnowsYou', 'cornerByForce'], 'Nobody would take you seriously yet'],
+        [null, 'Push the Arches off a corner. That means war']
+      ],
+      do: [['takeCorner']]
+    },
+    { l: 'Hang about', h: "Catch up on what's been going on round here", do: [['catchUp', 'Sully', 'kf']] }
+  ],
+  laundrette: [
+    {
+      job: {
+        id: 'laundrette',
+        l: 'Rob the laundrette',
+        h: 'Easy money, but not much. Maureen knows everyone on the estate',
+        cash: 25,
+        p: 0.9,
+        att: 1,
+        ev: 0.15,
+        facts: ['laundrette', 'hoodie'],
+        noun: 'laundrette robberies',
+        win: 'Emptied the change machine and the till while Maureen was out the back. {cash} in coins and fivers.',
+        fail: "Maureen came back in before you got the till open. You walked out like you'd come for a service wash.",
+        onWin: [
+          [
+            'ifSelf',
+            [
+              [
+                'seenBy',
+                'maureen',
+                0.7,
+                0.4,
+                [
+                  ['meet', 'maureen'],
+                  ['remember', 'maureen', 'robbed-my-laundrette', 4, 'talk', { t: -4 }],
+                  ['spread', 'maureen', false, 'robbed-laundrette'],
+                  ['say', 'Maureen saw your face on the way out. By tonight half the estate will know.', 'bad']
+                ]
+              ]
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  olympia: [
+    {
+      l: 'Eat at the Olympia',
+      h: '£8. Kostas notices his regulars',
+      needs: [['cash', 8]],
+      do: [
+        ['spend', 8],
+        ['remember', 'kostas', 'regular-customer', 1, 'money', { t: 0.4 }],
+        [
+          'sayOne',
+          [
+            'Chips and a can. Kostas nodded at you this time.',
+            'A kebab at the counter. Kostas asked how you take your chilli sauce.',
+            'You ate by the window and watched the Thursday van pull in.'
+          ]
+        ]
+      ]
+    }
+  ],
+  carwash: [
+    {
+      l: 'Hire Nadia to drive today',
+      h: '£50. Jobs go smoother, and no stop-and-search for the rest of today',
+      needs: [['cash', 50], ['driverFree']],
+      do: [
+        ['spend', 50],
+        ['until', 'driver', 0],
+        ['meet', 'nadia'],
+        ['remember', 'nadia', 'paid-me-to-drive', 1, 'money', { t: 0.5 }],
+        ['say', "Nadia's on the clock. “Where to?”", 'good']
+      ]
+    }
+  ],
+  police: [
+    {
+      l: 'Retain a solicitor',
+      h: "£150 for two weeks. If you're arrested, you're out fast and lose less",
+      needs: [
+        ['cash', 150],
+        ['expired', 'solicitor']
+      ],
+      hint: [
+        [['running', 'solicitor'], 'You have a solicitor until {solicitorUntil}'],
+        [null, "£150 for two weeks. If you're arrested, you're out fast and lose less"]
+      ],
+      do: [
+        ['spend', 150],
+        ['until', 'solicitor', 14],
+        ['heat', 'police', 0.5],
+        ['say', 'A solicitor on Kiln Road took £150 and gave you a card. “Say nothing. Call me.”']
+      ]
+    }
+  ],
+  crown: [
+    {
+      l: 'Have a pint',
+      h: "£5. Catch up on what's been going on",
+      needs: [['cash', 5]],
+      do: [
+        ['spend', 5],
+        ['catchUp', 'Ricky', 'kf']
+      ]
+    },
+    {
+      l: 'Ask around about the police',
+      h: '£15 in drinks. Find out what they know about you',
+      needs: [['cash', 15]],
+      do: [
+        ['spend', 15],
+        [
+          'askAround',
+          'Ricky, after a few pints: “Word is the Old Bill know this: ',
+          "Nobody's heard the police asking about you. Yet."
+        ]
+      ]
+    }
+  ],
+  bookies: [
+    {
+      l: 'Have a flutter',
+      h: '£10 stake. Long odds',
+      needs: [['cash', 10]],
+      do: [
+        ['add', 'cash', -10],
+        [
+          'chance',
+          0.35,
+          [
+            ['add', 'cash', 25],
+            ['add', 'earned', 15],
+            ['say', 'A horse called Fat Chance came in. Up £15.', 'good']
+          ],
+          [
+            ['add', 'spent', 10],
+            ['say', 'Lost a tenner.', 'bad']
+          ]
+        ]
+      ]
+    }
+  ]
 };
-const ASH_ACTS={
- cafe:[{l:'Read the Thamesford Gazette',h:'Free. The crime pages are usually right',do:[['gazette']]}],
- barber:[{l:'Get a fresh cut',needs:[['cash',15]],hint:[[['hoodieKnown'],'£15. Shakes off the description the police have'],[null,'£15. Kwame talks while he cuts']],
-   do:[['spend',15],['meet','kwame'],['remember','kwame','regular-in-the-chair',1,'money',{t:.4}],
-     ['ifHoodieKnown',[['shakeDescription'],['say','New cut, new look. The description the police have doesn\'t fit any more.','good']],[['gossip','ash']]]]}],
- gym:[{l:'Train at Shah Fitness',needs:[['cash',10]],hint:'£10. Fitter people get hit back less. Fitness {fit}/5',
-   do:[['spend',10],['train'],['meet','mira'],['remember','mira','trains-hard',1,'favour',{r:.4}],['say','An hour of Mira shouting at you. You can feel it already.']]}],
- agents:[{l:'Rent a lock-up from Ollie',needs:[['cash',80],['expired','lockup']],
-   hint:[[['running','lockup'],'Your lock-up is paid until {lockupUntil}'],[null,'£80 a week. A safe place for goods and deals, off your person']],
-   do:[['spend',80],['until','lockup',7],['reveal','lockup'],['meet','ollie'],['remember','ollie','pays-cash',1,'money',{t:.4}],['say','Ollie slid a key across the desk. “Wharf Road arches, number six. No viewings, no paperwork.”','good']]}],
- wine:[{job:{id:'vine',l:'Lift phones from the after-work crowd',h:'£35–70 via Bernie. Lots of CCTV',k:'phone',item:'Phone',lo:35,hi:70,p:.6,att:2.5,ev:.25,facts:['ashbycctv','hoodie'],noun:'phone thefts',fail:'A bloke in a gilet grabbed your wrist. You twisted free and ran.'}}],
- halls:[{job:{id:'deal',l:'Sell to students',k:'deal',deal:1,price:[35,45],p:.8,att:1.5,ev:.15,facts:['ashdeal'],noun:'deals',needs:[['supply']],
-   hint:[[['supply'],'You have {deals}. Sells 1–2 at £35–45'],[null,'You need something to sell']],
-   onWin:[['remember','julian','selling-in-ashby',1,'talk',{t:-.3}]]}}],
- velvet:[{job:{id:'deal',l:'Sell in the Velvet queue',k:'deal',deal:1,price:[50,70],p:.65,att:2.5,ev:.2,facts:['ashdeal'],noun:'deals',needs:[['supply']],
-   hint:[[['supply'],'You have {supply}. Sells 1–2 at £50–70. This is Julian\'s queue'],[null,'You need something to sell']],
-   onWin:[['remember','julian','sold-in-my-queue',2,'threat',{t:-1}],['remember','rocco','sold-in-our-queue',2,'threat',{t:-1}]],
-   fail:'Rocco spotted you working the queue and walked you round the corner. You dropped a deal.'}}],
- nick:[]
+const SALT_ACTS = {
+  pier: [
+    {
+      job: {
+        id: 'ferry',
+        sort: 'errand',
+        l: 'Run a parcel across the river',
+        h: '£60 a trip for Yusuf. The river police patrol at night',
+        cash: 60,
+        p: 0.85,
+        att: 1,
+        ev: 0.12,
+        facts: ['river'],
+        noun: 'river runs',
+        win: "Sat in the back of Yusuf's boat with a sports bag on your knees. He paid {cash} at the far side.",
+        fail: 'A river police launch came round the bend. Yusuf turned back without a word.',
+        onWin: [
+          ['meet', 'yusuf'],
+          ['remember', 'yusuf', 'does-river-runs-for-me', 1, 'favour', { t: 0.3, r: 0.3 }]
+        ]
+      }
+    }
+  ],
+  anchor: [
+    {
+      l: 'Have a pint',
+      h: '£5. Old dockers talk. Catch up on Saltwharf',
+      needs: [['cash', 5]],
+      do: [
+        ['spend', 5],
+        ['catchUp', 'Billy', 'salt']
+      ]
+    },
+    {
+      l: 'Ask around about the police',
+      h: '£15 in drinks',
+      needs: [['cash', 15]],
+      do: [
+        ['spend', 15],
+        [
+          'askAround',
+          'Billy, three pints in: “Heard the police know this: ',
+          'Nobody at the Anchor has heard your name. Yet.'
+        ]
+      ]
+    }
+  ],
+  market: [
+    {
+      job: {
+        id: 'pickpocket',
+        busy: 'Saturday',
+        l: 'Pickpocket the market crowd',
+        h: '£35-ish in cash. Crowds hide you, and see you',
+        cash: 35,
+        p: 0.7,
+        att: 1.5,
+        ev: 0.15,
+        facts: ['market', 'hoodie'],
+        noun: 'pickpocketings',
+        win: 'Lifted a couple of wallets in {crowd}. {cash} in cash, cards dumped in a bin.',
+        fail: 'A stallholder shouted “Thief!” and pointed. You were three streets away before you breathed.'
+      }
+    },
+    {
+      job: {
+        id: 'knockoff',
+        sort: 'errand',
+        l: 'Sell knock-offs for Aisha',
+        h: '£30. Low risk, low money',
+        cash: 30,
+        p: 0.95,
+        att: 0.5,
+        ev: 0.05,
+        facts: ['market'],
+        noun: "days on Aisha's stall",
+        win: 'Shifted fake perfume all afternoon. Aisha counted out {cash}.',
+        fail: 'Trading standards walked the market. Aisha shut the stall.',
+        onWin: [
+          ['meet', 'aisha'],
+          ['remember', 'aisha', 'works-my-stall', 1, 'favour', { t: 0.4 }]
+        ]
+      }
+    }
+  ],
+  scrap: [
+    {
+      l: 'Sell everything to Fergal',
+      h: 'He pays 80% of what Bernie would, but never drops his price',
+      needs: [['goods']],
+      do: [['sellAllFergal']]
+    }
+  ],
+  warehouse: [
+    {
+      job: {
+        id: 'copper',
+        l: 'Steal copper cable from the warehouse',
+        h: 'Cable worth £40–80. Sell it at the scrapyard or to Bernie. Hard, noisy work',
+        k: 'scrap',
+        item: 'Copper cable',
+        lo: 40,
+        hi: 80,
+        p: 0.7,
+        att: 2,
+        ev: 0.2,
+        facts: ['copper'],
+        noun: 'copper thefts',
+        fail: 'Security dogs. You went over the fence faster than you came in.'
+      }
+    }
+  ],
+  boats: [
+    {
+      l: 'Buy a fake ID from Lena',
+      needs: [
+        ['cash', 200],
+        ['expired', 'fakeId']
+      ],
+      hint: [
+        [['running', 'fakeId'], 'Your fake ID is good until {fakeIdUntil}'],
+        [null, "£200. For two weeks, a stop-and-search can't put your real name on file"]
+      ],
+      do: [
+        ['spend', 200],
+        ['until', 'fakeId', 14],
+        ['meet', 'lena'],
+        ['remember', 'lena', 'paid-full-price', 1, 'money', { t: 0.5 }],
+        ['say', 'Lena photographed you against a white sheet. Two hours later you were someone else.', 'good']
+      ]
+    }
+  ],
+  gate: [],
+  yard: [
+    {
+      job: {
+        id: 'container',
+        l: 'Lift from a container',
+        h: '',
+        needs: [['yardAccess']],
+        hint: [
+          [['yardAccess'], 'Goods worth £60–140. Big money, big heat'],
+          [null, "You can't get past the gate. Sgt Barlow, or Connie, could change that"]
+        ],
+        k: 'cargo',
+        item: 'Container goods',
+        lo: 60,
+        hi: 140,
+        p: 0.65,
+        att: 2.5,
+        ev: 0.25,
+        facts: ['docks'],
+        noun: 'container thefts',
+        fail: "A forklift's lights swung your way. You left with nothing."
+      }
+    },
+    {
+      job: {
+        id: 'conniejob',
+        l: 'Do a job for Connie',
+        h: '',
+        needs: [['flag', 'connie']],
+        hint: [
+          [['flag', 'connie'], '£150. Tuan points out the box, you move it'],
+          [null, "Connie hasn't offered you work"]
+        ],
+        cash: 150,
+        p: 0.85,
+        att: 2,
+        ev: 0.15,
+        facts: ['docks'],
+        noun: 'dock jobs',
+        rep: 1,
+        win: 'Tuan flashed his lights at a blue container. You moved what was inside to a van. Connie paid {cash}.',
+        fail: "The van never turned up. Connie wasn't pleased.",
+        onWin: [
+          ['remember', 'connie', 'reliable-on-the-yard', 1, 'favour', { t: 0.4, r: 0.4 }],
+          ['remember', 'tuan', 'works-the-yard-with-me', 1, 'favour', { t: 0.3 }]
+        ]
+      }
+    }
+  ]
 };
-const LOCK_ACTS=[
- {l:'Stash everything',h:'Goods and deals are safe here. Only what you carry can be searched',needs:[['running','lockup'],['carrying']],do:[['stashLockup'],['say','Locked everything in the lock-up.']]},
- {l:'Collect your stash',needs:[['running','lockup'],['stashHas']],hint:'{stashed} stored here',do:[['collectLockup'],['say','Took everything out of the lock-up.']]}
+const ASH_ACTS = {
+  cafe: [{ l: 'Read the Thamesford Gazette', h: 'Free. The crime pages are usually right', do: [['gazette']] }],
+  barber: [
+    {
+      l: 'Get a fresh cut',
+      needs: [['cash', 15]],
+      hint: [
+        [['hoodieKnown'], '£15. Shakes off the description the police have'],
+        [null, '£15. Kwame talks while he cuts']
+      ],
+      do: [
+        ['spend', 15],
+        ['meet', 'kwame'],
+        ['remember', 'kwame', 'regular-in-the-chair', 1, 'money', { t: 0.4 }],
+        [
+          'ifHoodieKnown',
+          [
+            ['shakeDescription'],
+            ['say', "New cut, new look. The description the police have doesn't fit any more.", 'good']
+          ],
+          [['gossip', 'ash']]
+        ]
+      ]
+    }
+  ],
+  gym: [
+    {
+      l: 'Train at Shah Fitness',
+      needs: [['cash', 10]],
+      hint: '£10. Fitter people get hit back less. Fitness {fit}/5',
+      do: [
+        ['spend', 10],
+        ['train'],
+        ['meet', 'mira'],
+        ['remember', 'mira', 'trains-hard', 1, 'favour', { r: 0.4 }],
+        ['say', 'An hour of Mira shouting at you. You can feel it already.']
+      ]
+    }
+  ],
+  agents: [
+    {
+      l: 'Rent a lock-up from Ollie',
+      needs: [
+        ['cash', 80],
+        ['expired', 'lockup']
+      ],
+      hint: [
+        [['running', 'lockup'], 'Your lock-up is paid until {lockupUntil}'],
+        [null, '£80 a week. A safe place for goods and deals, off your person']
+      ],
+      do: [
+        ['spend', 80],
+        ['until', 'lockup', 7],
+        ['reveal', 'lockup'],
+        ['meet', 'ollie'],
+        ['remember', 'ollie', 'pays-cash', 1, 'money', { t: 0.4 }],
+        ['say', 'Ollie slid a key across the desk. “Wharf Road arches, number six. No viewings, no paperwork.”', 'good']
+      ]
+    }
+  ],
+  wine: [
+    {
+      job: {
+        id: 'vine',
+        l: 'Lift phones from the after-work crowd',
+        h: '£35–70 via Bernie. Lots of CCTV',
+        k: 'phone',
+        item: 'Phone',
+        lo: 35,
+        hi: 70,
+        p: 0.6,
+        att: 2.5,
+        ev: 0.25,
+        facts: ['ashbycctv', 'hoodie'],
+        noun: 'phone thefts',
+        fail: 'A bloke in a gilet grabbed your wrist. You twisted free and ran.'
+      }
+    }
+  ],
+  halls: [
+    {
+      job: {
+        id: 'deal',
+        l: 'Sell to students',
+        k: 'deal',
+        deal: 1,
+        price: [35, 45],
+        p: 0.8,
+        att: 1.5,
+        ev: 0.15,
+        facts: ['ashdeal'],
+        noun: 'deals',
+        needs: [['supply']],
+        hint: [
+          [['supply'], 'You have {deals}. Sells 1–2 at £35–45'],
+          [null, 'You need something to sell']
+        ],
+        onWin: [['remember', 'julian', 'selling-in-ashby', 1, 'talk', { t: -0.3 }]]
+      }
+    }
+  ],
+  velvet: [
+    {
+      job: {
+        id: 'deal',
+        l: 'Sell in the Velvet queue',
+        k: 'deal',
+        deal: 1,
+        price: [50, 70],
+        p: 0.65,
+        att: 2.5,
+        ev: 0.2,
+        facts: ['ashdeal'],
+        noun: 'deals',
+        needs: [['supply']],
+        hint: [
+          [['supply'], "You have {supply}. Sells 1–2 at £50–70. This is Julian's queue"],
+          [null, 'You need something to sell']
+        ],
+        onWin: [
+          ['remember', 'julian', 'sold-in-my-queue', 2, 'threat', { t: -1 }],
+          ['remember', 'rocco', 'sold-in-our-queue', 2, 'threat', { t: -1 }]
+        ],
+        fail: 'Rocco spotted you working the queue and walked you round the corner. You dropped a deal.'
+      }
+    }
+  ],
+  nick: []
+};
+const LOCK_ACTS = [
+  {
+    l: 'Stash everything',
+    h: 'Goods and deals are safe here. Only what you carry can be searched',
+    needs: [['running', 'lockup'], ['carrying']],
+    do: [['stashLockup'], ['say', 'Locked everything in the lock-up.']]
+  },
+  {
+    l: 'Collect your stash',
+    needs: [['running', 'lockup'], ['stashHas']],
+    hint: '{stashed} stored here',
+    do: [['collectLockup'], ['say', 'Took everything out of the lock-up.']]
+  }
 ];
-Object.assign(ACTS,SALT_ACTS,ASH_ACTS,{lockup:LOCK_ACTS});
+Object.assign(ACTS, SALT_ACTS, ASH_ACTS, { lockup: LOCK_ACTS });
 export { ORDERS, ORDER_JOB, REPEATS, ACTS, SALT_ACTS, ASH_ACTS, LOCK_ACTS };

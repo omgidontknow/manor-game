@@ -1,0 +1,8 @@
+dist/
+node_modules/
+tests/baseline.json
+package-lock.json
+*.md
+*.html
+*.py
+.github/
