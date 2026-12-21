@@ -2,7 +2,7 @@
 import { T } from '../tuning.ts';
 import { NPCS, RECRUIT } from '../content/people.ts';
 import { CORNERS, CORNER_LOC } from '../content/world.ts';
-import { N, S, regard, short } from '../state.ts';
+import { N, S, regard, short, isOut } from '../state.ts';
 import { addFact, between, chance, dateShort, heat, log, money } from '../core.ts';
 import { has_mem, remember } from './memory.ts';
 import { firmIsYours, firmMembers } from './firm.ts';
@@ -36,28 +36,28 @@ function quitCrew(id) {
   const x = N(id);
   x.crew = false;
   Object.keys(S.rk || {}).forEach(k => {
-    if (S.rk[k].worker === id) delete S.rk[k];
+    if (S.rk![k].worker === id) delete S.rk![k];
   });
   Object.keys(S.ar.work || {}).forEach(k => {
     if (S.ar.work[k] === id) delete S.ar.work[k];
   });
   Object.keys(S.ar.roles || {}).forEach(r => {
-    if (S.ar.roles[r] === id) delete S.ar.roles[r];
+    if (S.ar.roles![r] === id) delete S.ar.roles![r];
   });
 }
 // Belt and braces, and old saves: nobody works a corner or holds a role for you unless they're on your crew and still around.
 function tidyCrew() {
   const ok = id => N(id) && N(id).crew && present(id);
   Object.keys(S.rk || {}).forEach(k => {
-    const w = S.rk[k].worker;
-    if (w && !ok(w)) delete S.rk[k];
+    const w = S.rk![k].worker;
+    if (w && !ok(w)) delete S.rk![k];
   });
   Object.keys(S.ar.work || {}).forEach(k => {
     if (!ok(S.ar.work[k])) delete S.ar.work[k];
   });
   if (isBoss())
     Object.keys(S.ar.roles || {}).forEach(r => {
-      if (!ok(S.ar.roles[r])) delete S.ar.roles[r];
+      if (!ok(S.ar.roles![r])) delete S.ar.roles![r];
     });
 }
 function setRole(id, r) {
@@ -170,9 +170,9 @@ function arDay(news) {
   tidyCrew();
   if (a.boss === 'ray') {
     a.grip = Math.max(0, a.grip - T.arches.gripSlip);
-    a.webbRay += T.arches.webbCaseGrowth;
+    a.webbRay! += T.arches.webbCaseGrowth;
   }
-  if (a.boss === 'ray' && a.webbRay >= T.arches.webbArrestsRay && present('ray')) {
+  if (a.boss === 'ray' && a.webbRay! >= T.arches.webbArrestsRay && present('ray')) {
     leave('ray', 'Arrested by DS Webb, held on remand');
     if (a.lt) {
       news.push([
@@ -192,7 +192,7 @@ function arDay(news) {
   let take = 0;
   for (const k of myCorners()) {
     const w = a.work[k];
-    if (!w || !N(w).crew || N(w).out > S.day) continue;
+    if (!w || !N(w).crew || isOut(N(w))) continue;
     const v = between(...T.arches.cornerTake);
     take += v;
     N(w).h += 1;

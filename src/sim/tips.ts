@@ -3,7 +3,7 @@ import { LOCS } from '../content/places.ts';
 import { NPCS } from '../content/people.ts';
 import { BORO_N } from '../content/world.ts';
 import { OPPS } from '../content/tips.ts';
-import { N, S, regard, short } from '../state.ts';
+import { N, S, regard, short, isOut } from '../state.ts';
 import { chance, dateShort, fillDays, log, money, pick, rnd } from '../core.ts';
 import { remember } from './memory.ts';
 import { locOf } from './people.ts';
@@ -12,7 +12,7 @@ import { addRep, aw } from './standing.ts';
 import { closeness } from './news.ts';
 import { oppDeal } from './money.ts';
 import { job } from './verbs.ts';
-import type { Action } from '../types.ts';
+import type { Action, Good, LogLine, NpcId } from '../types.ts';
 
 function oppJob(o) {
   return job({
@@ -78,7 +78,7 @@ function oppActs(loc): Action[] {
         const n0 = S.today.length;
         run(s);
         tagTip(n0, o, 'done');
-        S.opps = S.opps.filter(x => x !== o);
+        S.opps = S.opps!.filter(x => x !== o);
       };
       a.opp = 1; // a tip being acted on
       a.oppK = o.k;
@@ -114,10 +114,10 @@ function oppDay(news) {
     o =>
       S.seen.includes(o.loc) &&
       present(o.who) &&
-      !(N(o.who).out > S.day) &&
+      !isOut(N(o.who)) &&
       S.npc[o.who].met &&
       tipFree(o.k) &&
-      !S.tipsHeld.some(h => h.who === o.who)
+      !S.tipsHeld!.some(h => h.who === o.who)
   );
   for (let i = 0; i < n && pool.length; i++) {
     // people who know you better are likelier to think of you
@@ -143,8 +143,9 @@ function oppDay(news) {
 }
 
 // Goods promised to a buyer: worth the agreed price to them until the deadline, and a grudge if it slips.
-const forBuyer = (g, who) => g.for === who && g.pay && S.day <= g.by;
-const forBernie = g => forBuyer(g, 'bernie');
+// Goods stolen to order for this buyer, still in time: they carry the agreed price.
+const forBuyer = (g: Good, who: NpcId) => g.for === who && g.pay && S.day <= g.by!;
+const forBernie = (g: Good) => forBuyer(g, 'bernie');
 // Selling goods promised to one buyer to someone else: the one you promised remembers.
 function soldOrderElsewhere(sold, buyer) {
   (sold || S.goods).forEach(g => {
@@ -157,7 +158,7 @@ function soldOrderElsewhere(sold, buyer) {
 function ordersDay(news) {
   [S.goods, S.hs.goods, S.stash.goods].forEach(l =>
     l.forEach(g => {
-      if (g.for && g.by >= 0 && g.by < S.day) {
+      if (g.for && g.by! >= 0 && g.by! < S.day) {
         g.by = -1;
         remember(g.for, 'let-my-buyer-down', 2, 'talk', { t: -1.5, r: -0.5 });
         news.push([short(g.for), "My buyer's gone elsewhere. Don't promise me things you can't do.", { must: 1 }]);
@@ -246,12 +247,12 @@ const tipSaid = (o, from?, exp?) => {
   return [w, placeSaid(o.loc, w), SAYS_WHEN.test(w) ? '' : timeSaid(exp, from)].filter(Boolean).join(' ');
 };
 const tipWhere = (o, exp) =>
-  `${o.l} at ${LOCS[o.loc].n}${LOCS[o.loc].b && LOCS[o.loc].b !== 'kf' ? `, ${BORO_N[LOCS[o.loc].b]}` : ''}. Until ${dateShort(exp)}.`;
+  `${o.l} at ${LOCS[o.loc].n}${LOCS[o.loc].b && LOCS[o.loc].b !== 'kf' ? `, ${BORO_N[LOCS[o.loc].b!]}` : ''}. Until ${dateShort(exp)}.`;
 
 // A tip can come round again only once it's fully over (offer gone, any money back)
 // and T.jobs.tipGap days have passed since. S.oppLast[k] = the day it last ended.
 function tipFree(k) {
-  if (S.opps.some(x => x.k === k)) return false;
+  if (S.opps!.some(x => x.k === k)) return false;
   if ((S.tipsHeld || []).some(h => h.k === k)) return false;
   if ((S.payouts || []).some(p => p.k === k)) return false;
   const last = (S.oppLast || {})[k];
@@ -270,13 +271,13 @@ function noteTip(d) {
   S.tipsOn = S.tipsOn || {};
   S.tipsOn[d] = (S.tipsOn[d] || 0) + 1;
   Object.keys(S.tipsOn).forEach(k => {
-    if (+k < S.day - 7) delete S.tipsOn[k];
+    if (+k < S.day - 7) delete S.tipsOn![k];
   });
 }
 function openTip(o, from?) {
   noteTip(from || S.day);
   const e = (from || S.day) + tipOpenFor(o);
-  S.opps.push({ ...o, exp: e });
+  S.opps!.push({ ...o, exp: e });
   (S.oppLast = S.oppLast || {})[o.k] = e;
   return e;
 }
@@ -287,7 +288,7 @@ function visit(loc) {
     .filter(h => locOf(h.who) === loc && present(h.who))
     .slice(0, Math.max(0, tipRoom(S.day)));
   if (!here.length) return;
-  S.tipsHeld = S.tipsHeld.filter(h => !here.includes(h));
+  S.tipsHeld = S.tipsHeld!.filter(h => !here.includes(h));
   here.forEach(h => {
     const o = OPPS.find(x => x.k === h.k);
     if (!o) return;
@@ -332,7 +333,7 @@ function bumpInto(loc) {
     .forEach(id => {
       seen.ids.push(id);
       if (
-        S.opps.length + (S.tipsHeld || []).length >= T.jobs.tipsMax ||
+        S.opps!.length + (S.tipsHeld || []).length >= T.jobs.tipsMax ||
         tipRoom(S.day) <= 0 ||
         dayRoll(id) >= T.jobs.tipOnBump
       )
@@ -371,7 +372,7 @@ function foldTips(lines) {
   lines.forEach(l => {
     if (l.tip && l.part === 'heard' && !done[l.tip]) (heard[l.tip] = heard[l.tip] || []).push(l);
   });
-  const out = [];
+  const out: LogLine[] = [];
   lines.forEach(l => {
     if (l.tip && heard[l.tip]) {
       const hs = heard[l.tip];

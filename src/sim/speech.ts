@@ -96,7 +96,7 @@ function addrOf(id, band) {
   const o = OWN[id] && OWN[id].addr,
     i = band === 'warm' ? 2 : band === 'cold' ? 0 : 1;
   if (o) return o[i];
-  return {
+  const words: Record<string, string[]> = {
     estate: ['mate', 'mate', 'fam'],
     firm: ['', '', ''],
     trade: ['', 'my friend', 'my friend'],
@@ -104,7 +104,8 @@ function addrOf(id, band) {
     posh: ['', '', 'darling'],
     local: ['', 'love', 'love'],
     police: ['', '', '']
-  }[crowdOf(id)][i];
+  };
+  return words[crowdOf(id)][i];
 }
 
 // Facts a line may mention, only when they're true now.

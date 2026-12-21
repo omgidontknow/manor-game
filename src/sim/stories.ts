@@ -44,7 +44,7 @@ function pickEvent() {
 }
 // For the content linter.
 function lintStory(st) {
-  const errs = [];
+  const errs: string[] = [];
   const chk = (d, where) => lintAction(d).forEach(e => errs.push(where + ': ' + e));
   chk({ needs: st.when, hint: st.text }, 'conditions');
   chk({ hint: st.title }, 'title');
@@ -68,12 +68,12 @@ function initStories() {
     bossIs: id => S.ar.boss === id,
     backed: id => S.ar.backed === id,
     gripBelow: v => S.ar.grip < tuned(v),
-    rayCaseAtLeast: v => S.ar.webbRay >= tuned(v),
+    rayCaseAtLeast: v => S.ar.webbRay! >= tuned(v),
     caseAtLeast: n => strength() >= n,
     regardAtLeast: (id, v) => regard(whoIs(id)) >= tuned(v),
     regardBelow: (id, v) => regard(whoIs(id)) < tuned(v),
     cashFor: path => S.cash >= tuned(path),
-    daysAsBoss: n => S.day - S.ar.mine >= n,
+    daysAsBoss: n => S.day - S.ar.mine! >= n,
     daysSinceFlag: (k, n) => S.day - (S.flags[k] || -99) >= n,
     daysSinceTax: n => S.day - S.ar.taxPaid >= n,
     dealsThisWeek: n => !!S.ar.corners && S.hist.filter(h => h.a === 'deal' && S.day - h.d < 7).length >= n,
@@ -86,8 +86,8 @@ function initStories() {
       return (
         b !== 'you' &&
         !firmIsYours('arches') &&
-        present(b) &&
-        N(b).met &&
+        present(b!) &&
+        N(b!).met &&
         !S.ar.lt &&
         !S.ar.war &&
         (S.ar.runs || 0) >= T.boss.runsForOffer &&
@@ -99,7 +99,7 @@ function initStories() {
       if (!isBoss() || !p || p.warned || !present(p.who)) return false;
       const w = members().find(id => id !== p.who && regard(id) >= 5 && N(id).crew);
       if (w) {
-        S.ar.plot.by = w;
+        S.ar.plot!.by = w;
         return true;
       }
       return false;
@@ -266,7 +266,7 @@ function initStories() {
       return `${bossName()} nods once. “Good.”${k ? ` The ${CORNERS[k]} is yours to run. ${cornerHowTo()}` : ''}${b === 'ray' ? " When Ray goes, whenever that is, it's you he'll name." : " Being this close to the top, you can see exactly how it's held."}`;
     },
     frontUpToPlotter: () => {
-      const id = S.ar.plot.who;
+      const id = S.ar.plot!.who;
       S.ar.plot = null;
       if (N(id).fe >= 3 || chance(0.5)) {
         remember(id, 'called-me-out-in-front', 4, 'threat', { fe: 4, t: -1 });
@@ -278,7 +278,7 @@ function initStories() {
       return `${short(id)} walks out. They'll turn up somewhere. Probably with Connie.`;
     },
     buyOffPlotter: () => {
-      const id = S.ar.plot.who;
+      const id = S.ar.plot!.who;
       S.cash -= 200;
       S.spent += 200;
       S.ar.plot = null;
@@ -286,8 +286,8 @@ function initStories() {
       return `${short(id)} takes the envelope and stops talking. For now.`;
     },
     ignoreWarning: () => {
-      S.ar.plot.warned = 1;
-      remember(S.ar.plot.by, 'ignored-my-warning', 1, 'talk', { t: -1 });
+      S.ar.plot!.warned = 1;
+      remember(S.ar.plot!.by, 'ignored-my-warning', 1, 'talk', { t: -1 });
     },
     resolvePlot: () => resolvePlot(),
     giveRise: () => {
@@ -327,7 +327,7 @@ function initStories() {
         src: ch,
         ok: ch.needs ? () => meets(ch.needs) : undefined,
         run: () => {
-          const c = { lines: [] };
+          const c = { lines: [] as string[] };
           runEffects(ch.do, c);
           if (ch.say) c.lines.push(fill(ch.say));
           return c.lines.filter(Boolean).join(' ');

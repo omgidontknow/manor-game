@@ -13,10 +13,10 @@ function showEvent() {
     `<h2 id="rTitle">${typeof e.title === 'function' ? e.title() : e.title}</h2><p>${e.text()}</p><div class="acts">${e.choices.map((c, i) => `<button class="act" data-ev="${i}" ${c.ok && !c.ok() ? 'disabled' : ''}>${c.l}${c.h ? `<small>${c.h}</small>` : ''}</button>`).join('')}</div>`;
   $('modal').classList.add('open');
 }
-document.getElementById('sheet').addEventListener('click', e => {
+$('sheet').addEventListener('click', e => {
   const b = (e.target as HTMLInputElement).closest<HTMLButtonElement>('[data-ev]');
   if (!b || b.disabled) return;
-  const out = chooseEvent(+b.dataset.ev);
+  const out = chooseEvent(Number(b.dataset.ev));
   if (out == null) return;
   save();
   $('sheet').innerHTML =

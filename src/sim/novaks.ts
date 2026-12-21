@@ -6,7 +6,7 @@ import { T } from '../tuning.ts';
 import { LOCS } from '../content/places.ts';
 import { NPCS } from '../content/people.ts';
 import { FIRMS } from '../content/world.ts';
-import { N, S, regard, short } from '../state.ts';
+import { N, S, regard, short, isOut } from '../state.ts';
 import { between, heat, money } from '../core.ts';
 import { remember } from './memory.ts';
 import { has } from './people.ts';
@@ -113,10 +113,10 @@ function initNovaks() {
     firmCaseAtLeast: (f, n) => (S.firms[f].case || 0) >= tuned(n),
     firmBossIs: (f, id) => S.firms[f].boss === id,
     firmYours: f => firmIsYours(f),
-    crewMember: id => !!N(id).crew && present(id) && !(N(id).out > S.day),
+    crewMember: id => !!N(id).crew && present(id) && !isOut(N(id)),
     // someone you could put in charge: one of your crew, or an ally who backed you
     canInstall: f =>
-      Object.keys(NPCS).some(id => N(id).crew && present(id) && !(N(id).out > S.day)) ||
+      Object.keys(NPCS).some(id => N(id).crew && present(id) && !isOut(N(id))) ||
       (f === 'novak' && !!S.flags.ilonaPact && present('ilona')),
     inFirm: (f, id) => firmMembers(f).includes(id)
   });
@@ -153,7 +153,7 @@ function initNovaks() {
     },
     firmMove: (f, flagOnWin, why) => {
       const F = S.firms[f],
-        crew = Object.keys(NPCS).filter(id => N(id).crew && present(id) && !(N(id).out > S.day)).length;
+        crew = Object.keys(NPCS).filter(id => N(id).crew && present(id) && !isOut(N(id))).length;
       const yours =
         3 +
         crew +
@@ -166,7 +166,7 @@ function initNovaks() {
       const bossHere = F.boss && !F.gone.includes(F.boss);
       if (yours + between(-2, 2) >= theirs) {
         if (bossHere) {
-          F.gone.push(F.boss);
+          F.gone.push(F.boss!);
           setRole(F.boss, why);
         }
         S.flags[flagOnWin] = 1;

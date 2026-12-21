@@ -10,7 +10,8 @@ import { foldTips } from '../sim/tips.ts';
 import { save } from './platform.ts';
 import { render } from './render.ts';
 
-let SAMPLE = null;
+// The host's live text sampler, when the page runs as a claude.ai artifact.
+let SAMPLE: ((prompt: string, opts: object) => Promise<{ text?: string } | null>) | null = null;
 try {
   window.claude
     ?.use?.('sample')
@@ -21,7 +22,10 @@ try {
     .catch(() => {});
 } catch (e) {}
 const esc = t =>
-  String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  String(t).replace(
+    /[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c as '&']
+  );
 async function voice(id, action, entry) {
   if (!SAMPLE || S.voices !== true || !entry) return; // live AI voices are opt-in; the phrasebank speaks otherwise
   if (entry.sp) id = entry.sp;
@@ -37,7 +41,7 @@ async function voice(id, action, entry) {
   const prompt = `You write one line of spoken dialogue for a character in "Manor", a grounded crime game set in Thamesford, a fictional London-style city.
 Character: ${d.n}, ${role(id)}. Traits: ${d.tr.join(', ')}.
 ${VOICES[id] ? `How they talk: ${VOICES[id].speech}. They would never: ${VOICES[id].never}. What they care about: ${VOICES[id].cares}.` : ''}
-${(x.said || []).length ? `Lines they've said to the player before (stay consistent with these, don't repeat them): ${x.said.map(s => '"' + s.t + '"').join(' ')}` : ''}
+${(x.said || []).length ? `Lines they've said to the player before (stay consistent with these, don't repeat them): ${x.said!.map(s => '"' + s.t + '"').join(' ')}` : ''}
 How they feel about the player right now: ${mood(id)} (trust ${x.t.toFixed(1)}, fear ${x.fe.toFixed(1)}, respect ${x.r.toFixed(1)}, each from -10 to 10).
 Today is ${dateLong(S.day)}. What they remember about the player from before this moment, oldest first (what's happening now is described further down; never talk about it as an earlier occasion):
 ${mem}
@@ -48,7 +52,7 @@ ${entry.cb ? `Open by bringing up this specific memory, the way a real person wo
   entry.wait = 1;
   renderLog();
   try {
-    const r = await SAMPLE(prompt, { modelTier: 'quick', cache: false });
+    const r = await SAMPLE!(prompt, { modelTier: 'quick', cache: false });
     let t = ((r && r.text) || '')
       .trim()
       .replace(/^["“'‘]+|["”'’]+$/g, '')
@@ -62,17 +66,18 @@ ${entry.cb ? `Open by bringing up this specific memory, the way a real person wo
       x2.said = x2.said.slice(0, 5);
     }
   } catch (err) {
-    if (err && err.code === 'not_granted') S.voices = false;
+    if (err && (err as { code?: string }).code === 'not_granted') S.voices = false;
   } // kept: live voices still work when switched on
   delete entry.wait;
   save();
   renderLog();
 }
 // What your last action here just did, shown at the top of the panel so you see it without scrolling.
-let lastOut = null;
+// Where and when your last action was, and the first log line it made.
+let lastOut: { loc: string; person: string | null; from: number; day: number } | null = null;
 function outcomeHtml() {
   if (!lastOut || lastOut.loc !== S.sel || lastOut.person !== (S.person || null) || lastOut.day !== S.day) return '';
-  const lines = foldTips(S.today.filter(x => (x.id || 0) > lastOut.from));
+  const lines = foldTips(S.today.filter(x => (x.id || 0) > lastOut!.from));
   if (!lines.length) return '';
   return `<ul class="outcome" id="outcome" aria-live="polite">${lines.map(x => `<li class="${x.c}${x.wait ? ' wait' : ''}${x.v ? ' voiced' : ''}">${esc(x.t)}</li>`).join('')}</ul>`;
 }
@@ -87,5 +92,5 @@ function renderLog() {
       .join('') || '<li class="empty">Pick a place on the map and get to work.</li>';
 }
 // Other modules change these through a setter: an imported binding can't be assigned.
-const setLastOut = v => (lastOut = v);
+const setLastOut = (v: typeof lastOut) => (lastOut = v);
 export { SAMPLE, esc, voice, lastOut, outcomeHtml, renderLog, setLastOut };

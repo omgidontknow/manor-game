@@ -24,7 +24,7 @@ import { firmDay } from './novaks.ts';
 import { racketDay } from './own.ts';
 import { pickEvent } from './stories.ts';
 import { vanDay } from './kostas.ts';
-import type { News } from '../types.ts';
+import type { News, Said } from '../types.ts';
 
 function wordOnStreet() {
   const f = S.facts,
@@ -67,7 +67,7 @@ function endDay() {
   const rentDay = S.day % T.money.rentEvery === 0,
     rent = rentDay && home() ? home().rent : 0,
     costs = rent,
-    land = [],
+    land: Said[] = [],
     lord = home() ? home().landlord : 'Your landlord';
   S.cash -= costs;
   S.spent += costs;
@@ -114,7 +114,7 @@ function endDay() {
   const out = S.locked || !home(),
     nh = homelessNight(out, land),
     sofa = nh !== 'rough';
-  let arrest = null;
+  let arrest: { seized: number; items: number; sol: boolean } | null = null;
   if (strength() >= ARREST_AT) {
     const sol = S.solicitor > S.day,
       seized = Math.round(S.cash / (sol ? 4 : 2)),
@@ -135,7 +135,7 @@ function endDay() {
     arrest = { seized, items, sol };
     S.addr = Math.max(S.addr || 0, T.home.arrestAddress);
   }
-  const news = land.map(l => [l[0], l[1], { must: 1 }]).concat(npcDay());
+  const news = land.map((l): Said => [l[0], l[1], { must: 1 }]).concat(npcDay());
   arDay(news);
   archesWordDay(news);
   homeWordDay(news);

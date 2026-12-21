@@ -108,7 +108,7 @@ function memText(m) {
 // How an entry relates to earlier ones, in words.
 function memNote(m) {
   if (m.note) return m.note;
-  const n = [];
+  const n: string[] = [];
   if (m.rep) n.push(m.rep === 2 ? 'the second time' : `the ${nth(m.rep)} time${m.wk >= 2 ? ' this week' : ''}`);
   if (m.after) n.push(`only ${ago(m.d - m.after.d)} after ${lc(memText(m.after))}`);
   if (m.amends != null) n.push(`after what happened ${dayAgo(m.amends)}`);
@@ -118,7 +118,7 @@ const dayName = d => (d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : da
 // noDay: the list it goes in already shows the day as a heading.
 // noDay: the list shows the day as a heading. 'spoken': when, as the person would say it ("last Monday").
 function memLine(id, m, noDay?) {
-  const parts = [];
+  const parts: string[] = [];
   if (noDay === 'spoken') parts.push(dayAgo(m.d));
   else if (!noDay) parts.push(dayName(m.d));
   if (m.loc && LOCS[m.loc]) parts.push(LOCS[m.loc].n);
@@ -154,7 +154,7 @@ function stillTrue(t) {
     if (id === 'ray' ? S.ar.boss !== 'ray' : !(S.ar.boss === id || members().includes(id))) return false;
   }
   for (const id of Object.keys(NPCS)) {
-    if (ARCHES_NAMES[NPCS[id].sh] || NPCS[id].police) continue;
+    if (ARCHES_NAMES[NPCS[id].sh ?? ''] || NPCS[id].police) continue;
     const nm = NPCS[id].sh || NPCS[id].n.split(' ')[0];
     if (new RegExp('\\b' + nm + '\\b').test(t) && !present(id)) return false;
   }

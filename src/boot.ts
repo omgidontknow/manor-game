@@ -14,7 +14,7 @@ import { render } from './ui/render.ts';
 const start = d => {
   let saved = null;
   try {
-    saved = JSON.parse(localStorage.getItem(KEY));
+    saved = JSON.parse(localStorage.getItem(KEY) ?? 'null');
   } catch (e) {}
   loadState(d, saved);
   window.claude?.hot?.snapshot?.(() => S);

@@ -5,7 +5,7 @@ import { NPCS } from '../content/people.ts';
 import { CORNERS, FIRMS } from '../content/world.ts';
 import { REPEATS } from '../content/jobs.ts';
 import { RACKETS } from '../content/rackets.ts';
-import { N, S, short } from '../state.ts';
+import { N, S, short, isOut } from '../state.ts';
 import { ARREST_AT, WARN_AT, bernieRate, dateShort, factText, money, reps, strength } from '../core.ts';
 import { STREET, dayName, famWord, memLine, memPattern, mood, streetLevel } from '../reveal.ts';
 import { fam, searchChance } from '../sim/police.ts';
@@ -99,7 +99,7 @@ function render() {
       pat = memPattern(id);
     $('panel').innerHTML = `<button class="end back" id="backBtn">← ${l.n}</button>
     <div class="phead">${toon(id, 96)}<div><h2>${d.n}</h2><p class="who">${role(id)}. ${d.tr.map(t => t[0].toUpperCase() + t.slice(1)).join(', ')}.</p></div></div>${outcomeHtml()}
-    <p class="street"><b>Seems:</b> ${d.police ? (x.met ? famWord(fam(id)) : "You haven't crossed paths") : mood(id)}${x.crew ? ' · in your crew' : ''}${x.out > S.day ? ` · in custody until ${dateShort(x.out)}` : ''}</p>
+    <p class="street"><b>Seems:</b> ${d.police ? (x.met ? famWord(fam(id)) : "You haven't crossed paths") : mood(id)}${x.crew ? ' · in your crew' : ''}${isOut(x) ? ` · in custody until ${dateShort(x.out)}` : ''}</p>
     <div><h3 style="font-size:20px;margin-bottom:4px">What ${short(id)} remembers about you</h3>
     <ul class="mem">${
       byDay(
@@ -120,14 +120,14 @@ function render() {
     <div class="acts">${pacts(id)
       .map(
         (a, i) =>
-          `<button class="act" data-pa="${i}" ${(a.ok && !a.ok()) || (S.slot >= 3 && !a.free) ? 'disabled' : ''}>${a.l}<small>${a.h}</small></button>`
+          `<button class="act" data-pa="${i}" ${(a.ok && !a.ok(S)) || (S.slot >= 3 && !a.free) ? 'disabled' : ''}>${a.l}<small>${a.h}</small></button>`
       )
       .join('')}</div>
     ${/* Known bug (docs/backlog.md): this finds the page's <ul id="crew">, which has no length, so the hint never shows. */ (window as any).crew.length && !(S.burner > S.day) && acts.some(a => a.def) ? '<p class="who">Your crew can\'t take jobs without a burner phone to reach them. Bernie sells them.</p>' : ''}
   <div class="btns"><button class="end" id="endBtn">End the day</button></div>${left}`;
   } else {
     S.person = null;
-    const here = Object.keys(NPCS).filter(id => locOf(id) === S.sel && present(id) && !(N(id).out > S.day)); // in custody: not about
+    const here = Object.keys(NPCS).filter(id => locOf(id) === S.sel && present(id) && !isOut(N(id))); // in custody: not about
     const crew = Object.keys(NPCS).filter(crewFree),
       mine = Object.keys(NPCS).filter(id => N(id).crew && present(id));
     const crewLine = !mine.length
@@ -157,7 +157,7 @@ function render() {
                 ? df.cash
                   ? `. Pays about ${money(df.cash * m)} now`
                   : df.lo
-                    ? `. Worth about ${money(df.lo * m)}–${money(df.hi * m)} now`
+                    ? `. Worth about ${money(df.lo * m)}–${money(df.hi! * m)} now`
                     : ''
                 : '';
             const h =
@@ -292,7 +292,7 @@ function render() {
        .sort((a, b) => aw(b) - aw(a))
        .map(id => `${short(id)} ${aw(id).toFixed(1)}`)
        .join(', ') || 'nobody yet'
-   } (Ray sees you from 4, Kostas from 6). Arches: boss ${bossName()}, grip ${S.ar.grip.toFixed(1)}, Webb's case on Ray ${S.ar.webbRay.toFixed(1)}/12${S.ar.backed ? `, you backed ${short(S.ar.backed)}` : ''}${S.ar.war ? ', at war' : ''}.</p><p>People (trust / fear / respect): ${Object.keys(
+   } (Ray sees you from 4, Kostas from 6). Arches: boss ${bossName()}, grip ${S.ar.grip.toFixed(1)}, Webb's case on Ray ${S.ar.webbRay!.toFixed(1)}/12${S.ar.backed ? `, you backed ${short(S.ar.backed)}` : ''}${S.ar.war ? ', at war' : ''}.</p><p>People (trust / fear / respect): ${Object.keys(
      NPCS
    )
      .map(id => {
@@ -339,7 +339,7 @@ function ownLines() {
           .map(k => {
             const R = RACKETS[k],
               r = rkOf(k);
-            return `<li>${R.n.charAt(0).toUpperCase() + R.n.slice(1)} (${LOCS[R.where].n}): ${r ? `${firmLabel(r.firm)}, ${r.worker ? `${short(r.worker)} works it` : `${short(controls(r.firm).boss)}'s people work it`}${fit(k, r.firm) > 1 ? ' (suits them)' : fit(k, r.firm) < 1 ? ' (not their kind of work)' : ''}` : 'nobody on it'}</li>`;
+            return `<li>${R.n.charAt(0).toUpperCase() + R.n.slice(1)} (${LOCS[R.where].n}): ${r ? `${firmLabel(r.firm)}, ${r.worker ? `${short(r.worker)} works it` : `${short(controls(r.firm)!.boss)}'s people work it`}${fit(k, r.firm) > 1 ? ' (suits them)' : fit(k, r.firm) < 1 ? ' (not their kind of work)' : ''}` : 'nobody on it'}</li>`;
           })
           .join('')
       : '')

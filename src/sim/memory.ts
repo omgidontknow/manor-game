@@ -20,7 +20,7 @@ const GOOD = ['money', 'favour'],
 // there. Memories made overnight or by the world (a succession, news, a story) have no place and no witnesses.
 let ACTING = 0;
 // Test hook: the audit (tests/audit.js) listens for memories as they're made. Never set in the game.
-let AUDIT = null;
+let AUDIT: ((what: string, info: object) => void) | null = null;
 const setAudit = f => {
   AUDIT = f;
 };

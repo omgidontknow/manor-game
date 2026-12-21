@@ -7,12 +7,25 @@ import { homeLoc } from '../sim/home.ts';
 import { $ } from './dom.ts';
 import { save } from './platform.ts';
 
+// A pinch in progress, or a one-finger drag.
+type Gesture =
+  | { pinch: 1; d0: number; z0: number; anchor: number[]; moved?: undefined }
+  | { pinch?: undefined; x: number; y: number; c: number[]; moved: boolean };
+// Where a place's name could go: anchor, position, size and box; c is how much it overlaps.
+interface Spot {
+  a: string;
+  x: number;
+  y: number;
+  fs: number;
+  b: number[];
+  c?: number;
+}
 // Saving the view waits until the wheel has been still for a moment.
 let saveTimer: ReturnType<typeof setTimeout>;
 const boroOf = id => LOCS[id].b || 'kf';
-const maxZoom = () => Math.max(1, S.vb[2] / 200);
+const maxZoom = () => Math.max(1, S.vb![2] / 200);
 function curView() {
-  const [x, y, w, h] = S.vb,
+  const [x, y, w, h] = S.vb!,
     z = Math.min(Math.max(S.zoom || 1, 1), maxZoom());
   if (z <= 1.001) return [x, y, w, h];
   const nw = w / z,
@@ -38,13 +51,12 @@ function drawMap() {
     .map(id => {
       const l = LOCS[id],
         sel = id === S.sel,
-        lvl = streetLevel(S.area[id] || 0),
-        right = shown[id] === 'left';
+        lvl = streetLevel(S.area[id] || 0);
       const ring =
         lvl >= 2 && look !== 'crew'
           ? `<circle cx="${l.x}" cy="${l.y}" r="${(lvl === 3 ? 17 : 14) * k}" fill="none" stroke="var(--brick)" stroke-width="${1.5 * k}" stroke-dasharray="${3 * k} ${3 * k}"/>`
           : '';
-      const P = shown[id],
+      const P = shown[id] as Spot | undefined, // places get a spot; '@' borough keys get 1
         label = P
           ? `<text x="${P.x}" y="${P.y}" text-anchor="${P.a}" style="font-size:${P.fs}px;stroke-width:${(3 * k * P.fs) / fs}px">${l.s || l.n}</text>`
           : '';
@@ -140,7 +152,7 @@ function drawMap() {
   // Pinch or scroll to zoom, drag to pan.
   const svg = $('map'),
     P = new Map();
-  let g = null;
+  let g: Gesture | null = null;
   const toWorld = (cx, cy) => {
     const r = svg.getBoundingClientRect(),
       v = curView();
@@ -154,8 +166,8 @@ function drawMap() {
       return;
     }
     const r = svg.getBoundingClientRect(),
-      w = S.vb[2] / z,
-      h = S.vb[3] / z;
+      w = S.vb![2] / z,
+      h = S.vb![3] / z;
     S.pan = [
       anchor[0] - ((screen[0] - r.left) / r.width - 0.5) * w,
       anchor[1] - ((screen[1] - r.top) / r.height - 0.5) * h
@@ -261,12 +273,12 @@ function labelPlan(seen, vx, vy, vw, vh, k, fs, few) {
   });
   const over = (a, b) =>
     Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-  const spots = (l, f) => {
+  const spots = (l, f): Spot[] => {
     const w = (l.s || l.n).length * f * 0.56,
       h = f * 1.15,
       g = 11 * k,
       dy = f * 0.35;
-    return [
+    const at: [string, number, number][] = [
       ['start', l.x + g, l.y + dy],
       ['end', l.x - g, l.y + dy],
       ['middle', l.x, l.y - g],
@@ -275,7 +287,8 @@ function labelPlan(seen, vx, vy, vw, vh, k, fs, few) {
       ['end', l.x - g * 0.7, l.y - g * 0.7],
       ['start', l.x + g * 0.7, l.y + g * 0.7 + f * 0.6],
       ['end', l.x - g * 0.7, l.y + g * 0.7 + f * 0.6]
-    ].map(([a, x, y]) => ({
+    ];
+    return at.map(([a, x, y]) => ({
       a,
       x,
       y,
@@ -289,15 +302,15 @@ function labelPlan(seen, vx, vy, vw, vh, k, fs, few) {
     }));
   };
   const plan = f => {
-    const taken = [],
-      out = {};
+    const taken: number[][] = [],
+      out: Record<string, Spot | 1> = {};
     let clash = 0;
     const cost = (b, self) =>
       dots.reduce((s, o) => s + (o.id === self ? 0 : over(b, o.b)), 0) +
       taken.reduce((s, o) => s + over(b, o), 0) +
       (b[0] < vx || b[2] > vx + vw || b[1] < vy || b[3] > vy + vh ? 1e6 : 0);
     const place = id => {
-      let best = null;
+      let best: Spot | null = null;
       for (const s of spots(LOCS[id], f)) {
         const c = cost(s.b, id);
         if (c === 0) {
@@ -305,12 +318,13 @@ function labelPlan(seen, vx, vy, vw, vh, k, fs, few) {
           best.c = 0;
           break;
         }
-        if (!best || c < best.c) {
+        if (!best || c < best.c!) {
           best = s;
           best.c = c;
         }
       }
-      if (best.c > 0) clash += best.c;
+      best = best!; // every place has spots
+      if (best.c! > 0) clash += best.c!;
       out[id] = best;
       taken.push(best.b);
     };
@@ -326,12 +340,12 @@ function labelPlan(seen, vx, vy, vw, vh, k, fs, few) {
     order.filter(id => rank(id) > 1).forEach(place);
     return { out, clash };
   };
-  let best = null;
+  let best: { out: Record<string, Spot | 1>; clash: number } | null = null;
   for (const f of [fs, fs * 0.85, fs * 0.72]) {
     const p = plan(f);
     if (!best || p.clash < best.clash) best = p;
     if (p.clash === 0) break;
   }
-  return best.out;
+  return best!.out;
 }
 export { boroOf, maxZoom, curView, drawMap, labelPlan };

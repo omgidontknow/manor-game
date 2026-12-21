@@ -35,7 +35,7 @@ $('map').addEventListener('keydown', e => {
 $('panel').addEventListener('click', e => {
   const p = (e.target as HTMLInputElement).closest<HTMLButtonElement>('.pchip');
   if (p) {
-    S.person = p.dataset.p;
+    S.person = p.dataset.p!;
     save();
     render();
     return;
@@ -50,14 +50,14 @@ $('panel').addEventListener('click', e => {
   if (b && !b.disabled) {
     if (b.dataset.c) {
       const n0 = S.today.length;
-      sendCrew(b.dataset.c, +b.dataset.i);
+      sendCrew(b.dataset.c, Number(b.dataset.i));
       if (S.today.length > n0) noteOut(n0);
       if (dayDone()) {
         endDay();
         return;
       }
     } else if (b.dataset.pa != null) pact(+b.dataset.pa);
-    else act(+b.dataset.i);
+    else act(Number(b.dataset.i));
   }
   if ((e.target as HTMLInputElement).id === 'endBtn') endDay();
 });

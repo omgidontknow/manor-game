@@ -5,7 +5,7 @@ import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { FIRMS } from '../content/world.ts';
 import { RACKETS } from '../content/rackets.ts';
-import { N, S, regard, short } from '../state.ts';
+import { N, S, regard, short, isOut } from '../state.ts';
 import { between, chance, heat, log, money } from '../core.ts';
 import { remember } from './memory.ts';
 import { cornerOf, has } from './people.ts';
@@ -14,7 +14,7 @@ import { firmIsYours } from './firm.ts';
 import { addRep } from './standing.ts';
 import { installArches, isBoss } from './boss.ts';
 import { NEEDS, VERBS, WORDS } from './verbs.ts';
-import type { Action } from '../types.ts';
+import type { Action, FirmId, NpcId } from '../types.ts';
 
 const ownsFirm = () => !!S.own;
 // Saves from before rackets belonged to firms
@@ -31,20 +31,26 @@ const runsAFirm = () => ownsFirm() || isBoss();
 // it with their own people, and they can turn a racket down if they've a strong reason. S.rkLost[k]=firm: a racket a
 // firm took with it when it stopped answering to you.
 const rkOf = k => (S.rk || {})[k];
-const racketOf = id => Object.keys(S.rk || {}).find(k => S.rk[k].worker === id);
-const crewNow = () => Object.keys(NPCS).filter(id => N(id).crew && present(id) && !(N(id).out > S.day));
+const racketOf = id => Object.keys(S.rk || {}).find(k => S.rk![k].worker === id);
+const crewNow = () => Object.keys(NPCS).filter(id => N(id).crew && present(id) && !isOut(N(id)));
 // a racket you could start (you've got the contact and nobody else took it), or one that's already running
 const racketsOpen = () =>
   Object.keys(RACKETS).filter(k => rkOf(k) || (!(S.rkLost || {})[k] && NEEDS[RACKETS[k].open]()));
-const firmLabel = f => (f === 'own' ? S.own.n : FIRMS[f].n);
+const firmLabel = f => (f === 'own' ? S.own!.n : FIRMS[f].n);
 // Firms you control, and how: direct (you choose the workers) or through their boss.
+// Who staffs a firm's rackets: you (direct) or its boss.
+interface Control {
+  f: FirmId;
+  direct: boolean;
+  boss: NpcId;
+}
 function firmsYouControl() {
-  const out = [];
+  const out: Control[] = [];
   if (S.own) out.push({ f: 'own', direct: !S.own.runBy, boss: S.own.runBy || 'you' });
   if (isBoss()) out.push({ f: 'arches', direct: true, boss: 'you' });
   Object.keys(S.firms).forEach(f => {
     if (firmIsYours(f) && S.firms[f].boss !== 'you' && S.firms[f].installed)
-      out.push({ f, direct: false, boss: S.firms[f].boss });
+      out.push({ f, direct: false, boss: S.firms[f].boss! });
   });
   return out;
 }
@@ -71,7 +77,7 @@ function putOnRacket(id, k, f) {
   return {
     l: `Put ${nm} on the ${R.n}`,
     h: `Uses an action. For ${firmLabel(f)}. ${R.h}`,
-    ok: () => !(N(id).out > S.day),
+    ok: () => !isOut(N(id)),
     run: () => {
       (S.rk = S.rk || {})[k] = { firm: f, worker: id, since: S.day };
       remember(id, 'put-me-on-the-racket', 1, 'favour', { t: 0.5 });
@@ -84,7 +90,7 @@ function takeOffRacket(id, k) {
     l: `Take ${short(id)} off the ${RACKETS[k].n}`,
     h: 'Uses an action',
     run: () => {
-      delete S.rk[k];
+      delete S.rk![k];
       log(`${short(id)} is off the ${RACKETS[k].n}.`);
     }
   };
@@ -115,7 +121,7 @@ function takeRacketBack(k, c) {
     l: `Take the ${R.n} back from ${short(c.boss)}`,
     h: "Uses an action. They'll remember it",
     run: () => {
-      delete S.rk[k];
+      delete S.rk![k];
       remember(c.boss, 'took-the-racket-back', 2, 'talk', { t: -2 });
       log(`${short(c.boss)} hands the ${R.n} back without a word.`);
     }
@@ -137,7 +143,7 @@ function racketActs(loc): Action[] {
     ];
   const ctl = firmsYouControl();
   if (!ctl.length) return [];
-  const A = [],
+  const A: Action[] = [],
     d = directFirm(),
     free = crewNow().filter(id => !racketOf(id) && !cornerOf(id));
   racketsOpen()
@@ -147,7 +153,7 @@ function racketActs(loc): Action[] {
       if (r) {
         const c = controls(r.firm);
         if (!c) {
-          delete S.rk[k];
+          delete S.rk![k];
           return;
         }
         if (c.direct && r.worker) A.push(takeOffRacket(r.worker, k));
@@ -185,25 +191,25 @@ function racketPersonActs(id): Action[] {
 function racketDay(news) {
   S.rk = S.rk || {};
   let made = 0;
-  const notes = [];
+  const notes: string[] = [];
   for (const [k, r] of Object.entries(S.rk)) {
     const R = RACKETS[k],
       c = controls(r.firm);
     if (!c) {
-      delete S.rk[k];
+      delete S.rk![k];
       continue;
     }
     const id = r.worker || c.boss;
     if (id === 'you') {
-      delete S.rk[k];
+      delete S.rk![k];
       continue;
     }
     const x = N(id);
     if (r.worker && (!x.crew || !present(id))) {
-      delete S.rk[k];
+      delete S.rk![k];
       continue;
     }
-    if (x.out > S.day) continue;
+    if (isOut(x)) continue;
     const m = fit(k, r.firm);
     let v = 0;
     if (R.kind === 'sellSupply') {
@@ -259,11 +265,11 @@ function racketDay(news) {
   }
   const O = S.own;
   if (O && O.runBy && !ownManagerDay(news)) return;
-  if (O && O.tax && S.day >= O.taxDue && !isBoss() && !firmIsYours('arches') && present(S.ar.boss)) {
+  if (O && O.tax && S.day >= O.taxDue! && !isBoss() && !firmIsYours('arches') && present(S.ar.boss)) {
     if (S.cash >= O.tax) {
       S.cash -= O.tax;
       S.spent += O.tax;
-      O.taxDue += 7;
+      O.taxDue! += 7;
     } else {
       O.tax = 0;
       S.ar.war = true;
@@ -275,8 +281,8 @@ function racketDay(news) {
 // A firm that stops answering to you takes the rackets it held with it.
 function firmTakesRackets(f) {
   Object.keys(S.rk || {}).forEach(k => {
-    if (S.rk[k].firm === f) {
-      delete S.rk[k];
+    if (S.rk![k].firm === f) {
+      delete S.rk![k];
       (S.rkLost = S.rkLost || {})[k] = f;
     }
   });
@@ -286,10 +292,10 @@ function firmTakesRackets(f) {
 // neglect if you never go round, two warnings before they turn, and if they turn the firm is theirs, not yours.
 // Returns false if the firm has gone.
 function ownManagerDay(news) {
-  const O = S.own,
-    b = O.runBy,
+  const O = S.own!, // only called while someone runs it
+    b = O.runBy!,
     P = T.firms;
-  if (!present(b) || N(b).out > S.day) {
+  if (!present(b) || isOut(N(b))) {
     if (!present(b)) {
       news.push([
         '',
@@ -298,7 +304,7 @@ function ownManagerDay(news) {
       ]);
       O.runBy = null;
       Object.keys(S.rk || {}).forEach(k => {
-        if (S.rk[k].firm === 'own') delete S.rk[k];
+        if (S.rk![k].firm === 'own') delete S.rk![k];
       });
     }
     return true;
@@ -355,17 +361,19 @@ function initOwn() {
     },
     // someone runs your own firm for you: they staff the rackets and take a share; their loyalty matters like any installed boss
     ownManager: id => {
+      const O = S.own!; // these events only run once the firm exists
       quitCrew(id);
-      S.own.runBy = id;
-      S.own.seen = S.day;
+      O.runBy = id;
+      O.seen = S.day;
       S.flags.ownInstall = 0;
       remember(id, 'put-me-in-charge', 6, 'favour', { t: 3, r: 2 });
-      setRole(id, `Runs ${S.own.n} for you`);
-      return `${short(id)} runs ${S.own.n} for you now.`;
+      setRole(id, `Runs ${O.n} for you`);
+      return `${short(id)} runs ${O.n} for you now.`;
     },
     ownTax: v => {
-      S.own.tax = v;
-      S.own.taxDue = S.day + 7;
+      const O = S.own!;
+      O.tax = v;
+      O.taxDue = S.day + 7;
     },
     installArches: id => installArches(id),
     ownPromise: () => {

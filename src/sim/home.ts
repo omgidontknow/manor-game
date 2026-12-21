@@ -33,7 +33,7 @@ const roomWords = () => {
 function stashAtHome() {
   let n = 0;
   while (homeRoom() > 0 && S.goods.length) {
-    S.hs.goods.push(S.goods.shift());
+    S.hs.goods.push(S.goods.shift()!);
     n++;
   }
   while (homeRoom() > 0 && S.supply > 0) {
@@ -61,17 +61,18 @@ function homeOffers(loc): Action[] {
   return Object.entries(HOMES)
     .filter(([k, h]) => h.offer && h.offer.at === loc && S.home !== k && present(h.offer.by) && offerKnown(h))
     .map(([k, h]) => {
-      const up = h.rent * 2;
+      const up = h.rent * 2,
+        o = h.offer!; // the filter keeps homes with an offer
       return {
-        l: h.offer.l,
+        l: o.l,
         h: '',
         hint: s =>
-          h.offer.ok && !h.offer.ok()
-            ? h.offer.no
+          o.ok && !o.ok()
+            ? o.no
             : s.debt
               ? 'Clear what you owe your landlord first'
-              : `${h.offer.h}. ${money(up)} up front, then ${money(h.rent)} a week`,
-        ok: s => s.cash >= up && !s.debt && (!h.offer.ok || h.offer.ok()),
+              : `${o.h}. ${money(up)} up front, then ${money(h.rent)} a week`,
+        ok: s => s.cash >= up && !s.debt && (!o.ok || o.ok()),
         run: () => moveTo(k)
       };
     });
@@ -95,7 +96,7 @@ function moveTo(k) {
   if (!S.seen.includes(h.loc)) S.seen.push(h.loc);
   S.sel = h.loc;
   S.person = null;
-  remember(h.offer.by, 'rented-me-a-place', 1, 'money', { t: 0.5 });
+  remember(h.offer!.by, 'rented-me-a-place', 1, 'money', { t: 0.5 });
   log(
     `You moved into ${h.into || h.n}. ${money(up)} up front. ${S.hs.goods.length || S.hs.supply ? 'You brought your things with you. ' : ''}The police will have to find you all over again.`,
     'good'
@@ -121,7 +122,7 @@ function homelessNight(out, land) {
     land.push(['You', 'A bunk at the hostel by the station. Someone snored all night, but you slept.']);
     return 'hostel';
   }
-  if (present('jaz') && regard('jaz') >= 3 && !(S.sofaBan > S.day) && !N('jaz').out) {
+  if (present('jaz') && regard('jaz') >= 3 && !(S.sofaBan! > S.day) && !N('jaz').out) {
     S.sofaN = (S.sofaN || 0) + 1;
     if (S.sofaN <= H.sofaNights) {
       land.push([

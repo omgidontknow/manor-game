@@ -6,7 +6,7 @@ import type { Action } from '../types.ts';
 import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { ASKS, TEXTS } from '../content/asks.ts';
-import { N, S, regard, short } from '../state.ts';
+import { N, S, regard, short, isOut } from '../state.ts';
 import { chance, dateShort, dayAgo, fillDays, log, pick, pickF } from '../core.ts';
 import { memText } from '../reveal.ts';
 import { BAD, GOOD, memTop, remember } from './memory.ts';
@@ -53,7 +53,7 @@ function askDay(news) {
     .filter(id => present(id) && S.npc[id] && S.npc[id].met)
     .filter(
       id =>
-        !S.asks.some(a => a.id === id) &&
+        !S.asks!.some(a => a.id === id) &&
         S.day - (N(id).askDay || -99) >= T.character.askGap &&
         regard(id) >= 0 &&
         closeness(id) >= T.character.askCloseness
@@ -92,12 +92,12 @@ function askActs(id): Action[] {
           (d.also || []).forEach(([o, t]) => {
             if (present(o)) remember(o, 'looked-out-for-someone-i-care', 1, 'favour', { t });
           });
-          S.asks = S.asks.filter(x => x !== a);
+          S.asks = S.asks!.filter(x => x !== a);
           log(d.done, 'good');
         }
       };
     })
-    .filter(Boolean);
+    .filter(a => a !== null);
 }
 
 // Burner texts: only if you have a burner. From whoever you're closest to, in their mood.
@@ -105,11 +105,7 @@ function textDay(news) {
   if (!(S.burner > S.day)) return;
   const cands = Object.keys(NPCS).filter(
     id =>
-      !NPCS[id].police &&
-      present(id) &&
-      !(N(id).out > S.day) &&
-      S.npc[id].met &&
-      closeness(id) >= T.character.textCloseness
+      !NPCS[id].police && present(id) && !isOut(N(id)) && S.npc[id].met && closeness(id) >= T.character.textCloseness
   ); // not from custody
   let sent = 0;
   for (const id of cands) {

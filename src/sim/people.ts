@@ -3,7 +3,7 @@ import { LOCS } from '../content/places.ts';
 import { FAVOURS, INTEL, NPCS } from '../content/people.ts';
 import { CORNERS, CORNER_LOC, CREWS, FIRMS } from '../content/world.ts';
 import { RACKETS } from '../content/rackets.ts';
-import { N, S, regard, short } from '../state.ts';
+import { N, S, regard, short, isOut } from '../state.ts';
 import { UI, addFact, chance, dateShort, factText, heat, log, pick, tagGot } from '../core.ts';
 import { SCARED, aboutYou, memLine, say, stillTrue } from '../reveal.ts';
 import { knowFace } from './police.ts';
@@ -19,7 +19,7 @@ import { home } from './home.ts';
 import { askActs, callbackFor, callbackLine } from './character.ts';
 import { racketOf, racketPersonActs } from './own.ts';
 import { speak } from './speech.ts';
-import type { Action } from '../types.ts';
+import type { Action, Said } from '../types.ts';
 
 const clamp = v => Math.max(-10, Math.min(10, v));
 const has = (id, t) => NPCS[id].tr.includes(t);
@@ -41,9 +41,9 @@ function belongs(id) {
 const cornerOf = id => S.ar && S.ar.work && Object.keys(S.ar.work).find(k => S.ar.work[k] === id);
 const locOf = id => {
   const k = cornerOf(id);
-  if (k && !(N(id).out > S.day)) return CORNER_LOC[k];
+  if (k && !isOut(N(id))) return CORNER_LOC[k];
   const rk = racketOf(id);
-  if (rk && !(N(id).out > S.day)) return RACKETS[rk].where; // running a racket: where it's run from
+  if (rk && !isOut(N(id))) return RACKETS[rk].where; // running a racket: where it's run from
   const runs = S.firms && Object.keys(S.firms).find(f => S.firms[f].installed === id && S.firms[f].boss === id);
   if (runs) return FIRMS[runs].base; // running a firm for you: at its base
   const l = N(id).loc || NPCS[id].loc,
@@ -259,7 +259,7 @@ function bribePike() {
 function pacts(id): Action[] {
   const x = N(id),
     nm = short(id),
-    A = [];
+    A: Action[] = [];
   if (id === 'webb' || id === 'nair')
     return [{ l: `Try talking to ${nm}`, h: "They'll notice you", run: () => talk(id) }];
   A.push({ l: `Talk to ${nm}`, h: x.met ? 'See how they are' : 'Introduce yourself', run: () => talk(id) });
@@ -350,11 +350,11 @@ function pacts(id): Action[] {
   }
   if (isBoss() && x.crew && members().includes(id))
     Object.keys(ROLE_N)
-      .filter(r => S.ar.roles[r] !== id)
+      .filter(r => S.ar.roles![r] !== id)
       .forEach(r =>
         A.push({
           l: `Make ${nm} your ${ROLE_N[r]}`,
-          h: S.ar.roles[r] && present(S.ar.roles[r]) ? `Free. ${short(S.ar.roles[r])} won't like losing it` : 'Free',
+          h: S.ar.roles![r] && present(S.ar.roles![r]) ? `Free. ${short(S.ar.roles![r])} won't like losing it` : 'Free',
           free: 1,
           run: () => setRoleFor(id, r)
         })
@@ -381,8 +381,8 @@ function pacts(id): Action[] {
 }
 
 // Each night, people act on how they feel.
-function npcDay() {
-  const news = [];
+function npcDay(): Said[] {
+  const news: Said[] = [];
   for (const id in S.npc) {
     const x = S.npc[id];
     x.mem.forEach(m => {
@@ -458,7 +458,7 @@ function sendCrew(cid, i) {
   c.used = S.day;
   c.jobs.push(S.day);
   c.did = { d: S.day, l: job, loc: S.sel };
-  if (a.opp) S.opps = S.opps.filter(o => '★ ' + o.l !== a.l || o.loc !== S.sel); // a tip is one time only, whoever does it
+  if (a.opp) S.opps = S.opps!.filter(o => '★ ' + o.l !== a.l || o.loc !== S.sel); // a tip is one time only, whoever does it
   UI.changed();
 }
 // What a crew member is up to, in words, for the crew list.
@@ -467,23 +467,22 @@ function crewStatus(id) {
     corner = Object.keys(S.ar.work || {}).find(k => S.ar.work[k] === id),
     role = roleOf(id);
   const rk = racketOf(id),
-    doing =
-      x.out > S.day
-        ? `in custody until ${dateShort(x.out)}`
-        : corner
-          ? `working the ${CORNERS[corner]}`
-          : rk
-            ? `running the ${RACKETS[rk].n}`
-            : x.used === S.day && x.did && x.did.d === S.day
-              ? `${x.did.l.charAt(0).toLowerCase() + x.did.l.slice(1)} at ${LOCS[x.did.loc].n} today`
-              : x.used === S.day
-                ? 'done a job today'
-                : 'free';
+    doing = isOut(x)
+      ? `in custody until ${dateShort(x.out)}`
+      : corner
+        ? `working the ${CORNERS[corner]}`
+        : rk
+          ? `running the ${RACKETS[rk].n}`
+          : x.used === S.day && x.did && x.did.d === S.day
+            ? `${x.did.l.charAt(0).toLowerCase() + x.did.l.slice(1)} at ${LOCS[x.did.loc].n} today`
+            : x.used === S.day
+              ? 'done a job today'
+              : 'free';
   return { role: role ? ROLE_N[role] : null, doing, free: crewFree(id) };
 }
 const crewFree = cid => {
   const c = N(cid);
-  return c.crew && !(c.out > S.day) && c.used !== S.day && !Object.values(S.ar.work).includes(cid) && !racketOf(cid);
+  return c.crew && !isOut(c) && c.used !== S.day && !Object.values(S.ar.work).includes(cid) && !racketOf(cid);
 };
 
 // Putting crew on your corners and taking them off: from a crew member's card, or at the corner's own place.
@@ -493,7 +492,7 @@ function putOnCorner(id, k) {
   return {
     l: `Put ${nm} on the ${CORNERS[k]}`,
     h: 'Uses an action: you take them round and set them up. They sell for you every night, about £30–55, and the heat is theirs',
-    ok: () => !(x.out > S.day),
+    ok: () => !isOut(x),
     run: () => {
       S.ar.work[k] = id;
       remember(id, 'trusted-me-with-a-corner', 1, 'favour', { t: 0.5 });
@@ -513,8 +512,8 @@ function takeOffCorner(id, k) {
   };
 }
 function cornerActs(loc): Action[] {
-  const A = [],
-    free = Object.keys(NPCS).filter(id => N(id).crew && present(id) && !(N(id).out > S.day) && !cornerOf(id));
+  const A: Action[] = [],
+    free = Object.keys(NPCS).filter(id => N(id).crew && present(id) && !isOut(N(id)) && !cornerOf(id));
   myCorners()
     .filter(k => CORNER_LOC[k] === loc)
     .forEach(k => {

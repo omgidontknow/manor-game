@@ -10,14 +10,14 @@ const reach = () =>
 function revealDay(news) {
   const r = reach();
   const next = Object.keys(LOCS)
-    .filter(id => !S.seen.includes(id) && LOCS[id].rv != null && LOCS[id].rv <= r)
-    .sort((a, b) => LOCS[a].rv - LOCS[b].rv)[0];
+    .filter(id => !S.seen.includes(id) && LOCS[id].rv != null && LOCS[id].rv! <= r)
+    .sort((a, b) => LOCS[a].rv! - LOCS[b].rv!)[0];
   if (next) {
     S.seen.push(next);
     if (LOCS[next].intro) news.push([...LOCS[next].intro, { direct: 1, w: 2 }]);
   }
   const t = targetView();
-  S.vb = S.vb.map((v, i) => v + (t[i] - v) * 0.35);
+  S.vb = S.vb!.map((v, i) => v + (t[i] - v) * 0.35);
   if (S.lockup && S.lockup <= S.day - 7 && (S.stash.goods.length || S.stash.supply)) {
     S.stash = { goods: [], supply: 0 };
     news.push(['Ollie', "Your lock-up rent ran out a week ago. I've cleared it. Rules are rules.", { must: 1 }]);

@@ -79,7 +79,7 @@ function loadState(d, saved, seed?) {
     S.oppLast = S.oppLast || {};
     Object.keys(S.oppSeen).forEach(key => {
       const [k, b] = key.split('@');
-      S.oppLast[k] = Math.max(S.oppLast[k] || 0, Math.min(S.day, (+b + 1) * 10 - 1));
+      S.oppLast![k] = Math.max(S.oppLast![k] || 0, Math.min(S.day, (+b + 1) * 10 - 1));
     });
     delete S.oppSeen;
   }

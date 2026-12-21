@@ -208,26 +208,25 @@ export interface AskDef {
 export type FavourDef = [string, string, number, string];
 
 // A racket your firm runs every night.
-export interface RacketDef {
+interface RacketBase {
   n: string;
   open: string; // the condition that opens it
   where: PlaceId;
   role: string;
-  kind: string; // sellSupply, sellStash, job, supply, …
   suits: FirmId[];
   refuse?: Record<FirmId, string>;
   h: string;
   heat: number;
   crewHeat: number;
-  per?: Range;
-  price?: Range;
-  cash?: Range;
-  mark?: number;
-  p?: number;
-  every?: number;
-  qty?: number;
-  cost?: number;
 }
+// What a night's work does, by kind (content/rackets.ts).
+export type RacketDef = RacketBase &
+  (
+    | { kind: 'sellSupply'; per: Range; price: Range }
+    | { kind: 'sellStash'; per: Range; mark: number }
+    | { kind: 'job'; p: number; cash: Range }
+    | { kind: 'supply'; every: number; qty: number; cost: number }
+  );
 
 // What content declares: an action, or a job (a crime with odds).
 export type ActionSrc = ActionDef | { job: JobDef };
@@ -237,8 +236,8 @@ export interface Action {
   l: string;
   h?: string;
   id?: string;
-  ok?: (s?: GameState) => boolean;
-  hint?: ((s?: GameState) => string) | string;
+  ok?: (s: GameState) => unknown; // callers always pass the state; truthy means you can
+  hint?: ((s: GameState) => string | undefined) | string;
   hide?: () => boolean;
   run: (s?: GameState) => unknown;
   free?: number;
@@ -318,11 +317,11 @@ export interface NpcState {
   r: number; // respect
   aw?: number; // awareness of you
   fam?: number; // familiarity (police)
-  h?: number;
-  met?: boolean;
-  crew?: boolean;
+  h: number;
+  met: boolean;
+  crew: boolean;
   loc?: PlaceId;
-  out?: number; // in custody until
+  out: number; // in custody until
   role?: string;
   wage?: number;
   asked?: number;
@@ -330,8 +329,8 @@ export interface NpcState {
   bung?: number;
   cbDay?: number;
   talked?: number;
-  used?: number;
-  jobs?: number[]; // days they did a job for you
+  used: number;
+  jobs: number[]; // days they did a job for you
   lru?: string[];
   mc: number; // memory counter
   mem: Memory[];
@@ -349,7 +348,7 @@ export interface Fact {
 }
 
 export interface Firm {
-  boss: NpcId;
+  boss: NpcId | null; // null: nobody left to run it
   grip: number;
   webbRay?: number;
   backed: NpcId | null;
@@ -384,16 +383,29 @@ export interface Firm {
   warnedOn?: number;
 }
 
+// The firm you set up yourself (sim/own.ts).
+export interface OwnFirm {
+  n: string;
+  day: number;
+  tax: number;
+  taxDue?: number; // set whenever tax is
+  runBy: NpcId | null;
+  seen?: number;
+  warned?: number;
+  warnedOn?: number;
+}
+
 export interface Racket {
   firm: FirmId;
   since: number;
-  worker?: NpcId;
+  worker: NpcId | null; // null: the firm's boss staffs it
 }
 
 export interface LogLine {
   t: string;
   c: string;
   id?: number;
+  wait?: number; // a live voice is still being fetched for it
   sp?: NpcId;
   cb?: string;
   part?: string;
@@ -434,6 +446,9 @@ export interface DiaryDay {
   arrest: boolean;
 }
 
+// A line for the night's news: who says it, what, and how it's sent.
+export type Said = [who: string, t: string, m?: Partial<News>];
+
 export interface News {
   t: string;
   by?: NpcId;
@@ -444,7 +459,7 @@ export interface News {
   about?: NpcId | null;
   direct?: boolean;
   channel?: string;
-  must?: boolean;
+  must?: boolean | number;
   reveal?: string;
   you?: boolean;
   home?: string;
@@ -500,16 +515,7 @@ export interface GameState {
   flags: Record<string, any>;
   firms: Record<FirmId, Firm>;
   readonly ar: Firm; // the Arches: firms.arches (a getter set up on load, not saved)
-  own?: {
-    n: string;
-    day: number;
-    tax: number;
-    taxDue?: number;
-    runBy: NpcId | null;
-    seen?: number;
-    warned?: number;
-    warnedOn?: number;
-  };
+  own?: OwnFirm | null; // the firm you set up yourself
   rk?: Record<string, Racket>;
   rkLost?: Record<string, FirmId>;
   rkWeek?: number;

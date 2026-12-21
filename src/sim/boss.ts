@@ -22,7 +22,7 @@ const members = () => firmMembers('arches');
 const backsYou = id => regard(id) >= 3 || N(id).fe >= 5;
 const standsWith = id => !backsYou(id) && !(id === 'lee' && S.ar.boss !== 'ray') && (regard(id) < 1 || id === 'lee');
 const ROLE_N = { lt: 'lieutenant', money: 'money', muscle: 'muscle' };
-const roleOf = id => Object.keys(S.ar.roles || {}).find(r => S.ar.roles[r] === id);
+const roleOf = id => Object.keys(S.ar.roles || {}).find(r => S.ar.roles![r] === id);
 const listNames = ids =>
   ids.length < 2
     ? ids.map(short).join('')
@@ -31,7 +31,7 @@ const listNames = ids =>
 // Taking over, by any route.
 function takeOver(how) {
   const a = S.ar,
-    lines = [],
+    lines: string[] = [],
     old = a.boss;
   a.boss = 'you';
   a.mine = S.day;
@@ -88,7 +88,7 @@ function takeOver(how) {
   // Your second firm: you already run your own, so someone has to run the Arches for you.
   if (ownsFirm()) {
     S.flags.archesInstall = 1;
-    lines.push(`You already run ${S.own.n}. Someone has to run the Arches for you.`);
+    lines.push(`You already run ${S.own!.n}. Someone has to run the Arches for you.`);
   }
   return lines;
 }
@@ -157,7 +157,7 @@ function playerCoup() {
 }
 
 function resolvePlot() {
-  const id = S.ar.plot.who,
+  const id = S.ar.plot!.who,
     mine = members().filter(m => m !== id && regard(m) >= 1),
     theirs = members().filter(m => m !== id && regard(m) <= -1);
   S.ar.plot = null;
@@ -196,10 +196,10 @@ function bossDay(news) {
   const say = (id, t) => {
       if (id && present(id)) aboutYou(news, [short(id), t]);
     },
-    voice = a.roles.lt && present(a.roles.lt) ? a.roles.lt : a.roles.money || members()[0];
+    voice = a.roles!.lt && present(a.roles!.lt) ? a.roles!.lt : a.roles!.money || members()[0];
   const g0 = a.grip;
   // Income from the estate: a cut of everyone dealing in Kilnfield, collected by whoever runs your money.
-  const m = a.roles.money && present(a.roles.money) && N(a.roles.money).crew ? a.roles.money : null;
+  const m = a.roles!.money && present(a.roles!.money) && N(a.roles!.money).crew ? a.roles!.money : null;
   let cut = Math.round(T.boss.estateCut * (0.4 + a.grip / 10) * (m ? 1 : 0.6) * (regard(m || 'taz') < 0 ? 0.7 : 1));
   const worked = myCorners().filter(k => a.work[k]).length,
     supply = worked * (a.connie ? T.boss.supplyCheap : T.boss.supply);
@@ -210,13 +210,14 @@ function bossDay(news) {
     `The estate's cut came in: ${money(cut)}${supply ? `, less ${money(supply)} to stock your corners` : ''}.`,
     'good'
   );
-  if (!m && !a.flags.noMoney) {
-    a.flags.noMoney = 1;
+  if (!m && !a.flags!.noMoney) {
+    a.flags!.noMoney = 1;
     say(voice || 'taz', "Nobody's counting the money properly. Some of it's walking.");
   }
   // Grip: absence, the boss on the street, fairness, drift.
-  if (S.day - (a.visit || a.mine) > T.boss.absentDays)
-    a.grip -= a.roles.lt && present(a.roles.lt) && regard(a.roles.lt) >= 3 ? T.boss.absentSlip / 2 : T.boss.absentSlip;
+  if (S.day - (a.visit || a.mine!) > T.boss.absentDays)
+    a.grip -=
+      a.roles!.lt && present(a.roles!.lt) && regard(a.roles!.lt) >= 3 ? T.boss.absentSlip / 2 : T.boss.absentSlip;
   if (a.street === S.day) {
     a.grip -= T.boss.streetSlip;
     members()
@@ -233,14 +234,14 @@ function bossDay(news) {
   ];
   lines.forEach(([t, dir, l]) => {
     const k = 'g' + t;
-    if (dir === 'up' && g0 < t && a.grip >= t && !a.flags[k]) {
-      a.flags[k] = 1;
+    if (dir === 'up' && g0 < t && a.grip >= t && !a.flags![k]) {
+      a.flags![k] = 1;
       say(voice, l);
     }
     if (dir === 'down' && g0 >= t && a.grip < t) {
       say(voice, l);
     }
-    if (dir === 'up' && a.grip < t - 1) a.flags[k] = 0;
+    if (dir === 'up' && a.grip < t - 1) a.flags![k] = 0;
   });
   // Ambition: someone may start plotting.
   if (!a.plot && a.grip < T.boss.plotGrip) {
@@ -280,10 +281,10 @@ function archesActs(id): Action[] {
   ];
 }
 function setRoleFor(id, r) {
-  const was = S.ar.roles[r];
+  const was = S.ar.roles![r];
   const had = roleOf(id);
-  if (had) delete S.ar.roles[had];
-  S.ar.roles[r] = id;
+  if (had) delete S.ar.roles![had];
+  S.ar.roles![r] = id;
   const label = { lt: 'Your lieutenant', money: 'Runs your money', muscle: 'Your muscle' };
   setRole(id, label[r]);
   remember(id, 'made-me-your-role', 2, 'favour', { t: 1, r: 0.5 }, { a: { role: ROLE_N[r] } });
@@ -303,10 +304,10 @@ function checkIn() {
   a.checked = S.day;
   a.visit = S.day;
   const v =
-    a.roles.lt && present(a.roles.lt)
-      ? a.roles.lt
-      : a.roles.money && present(a.roles.money)
-        ? a.roles.money
+    a.roles!.lt && present(a.roles!.lt)
+      ? a.roles!.lt
+      : a.roles!.money && present(a.roles!.money)
+        ? a.roles!.money
         : members().find(id => N(id).crew);
   if (!v) {
     log("The garage is empty. Nobody's waiting for you.");
@@ -324,7 +325,7 @@ function checkIn() {
   const sour = members()
     .filter(id => N(id).crew && id !== v)
     .sort((x, y) => regard(x) - regard(y))[0];
-  const m = a.roles.money && present(a.roles.money) ? '' : " And nobody's minding the money.";
+  const m = a.roles!.money && present(a.roles!.money) ? '' : " And nobody's minding the money.";
   log(`${short(v)}: “${mood}${sour && regard(sour) < 1 ? ` ${short(sour)}'s in a mood with you.` : ''}${m}”`, '', v);
 }
 export {

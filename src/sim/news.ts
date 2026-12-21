@@ -13,6 +13,7 @@ import { locOf } from './people.ts';
 import { present } from './arches.ts';
 import { home } from './home.ts';
 import { noticeLead } from './kostas.ts';
+import type { News } from '../types.ts';
 
 function closenessOwn(id) {
   if (!S.npc || !S.npc[id] || (NPCS[id].police && !['webb'].includes(id))) return 0;
@@ -82,17 +83,17 @@ function deliverNews(raw) {
   fresh
     .filter(n => !n.must)
     .forEach(n => {
-      n.due = n.d + (n.you || n.direct ? 0 : delayFor(n.about, n.w));
-      S_.held.push(n);
+      n.due = n.d! + (n.you || n.direct ? 0 : delayFor(n.about, n.w));
+      S_.held!.push(n);
     });
-  S_.held = S_.held.filter(n => S.day - n.d <= T.news.forgetAfter && !(n.until && S.day > n.until) && !gone(n));
+  S_.held = S_.held.filter(n => S.day - n.d! <= T.news.forgetAfter && !(n.until && S.day > n.until) && !gone(n));
   const due = S_.held.filter(n => n.due <= S.day);
   const score = n =>
     n.w * 2 + (n.you ? 2 : 0) + (n.direct ? 1 : 0) + (n.about ? closeness(n.about) : 0) * 0.5 - (S.day - n.d) * 0.05;
   // Never the same words twice in one night: a repeat is dropped, not saved for later.
   const said = new Set(must.map(n => n.t)),
-    pickd = [],
-    dup = [];
+    pickd: News[] = [],
+    dup: News[] = [];
   due
     .sort((a, b) => score(b) - score(a))
     .forEach(n => {

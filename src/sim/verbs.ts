@@ -154,7 +154,7 @@ const WORDS: Record<string, (...a: any[]) => string | number> = {
     `Pays about ${Math.round(exRate('phone') * 100)}% for phones and ${Math.round(exRate('goods') * 100)}% for goods. Bernie never hears about it`,
   bernieRates: () => {
     const s = S;
-    return `${s.goods.some(forBernie) ? `Includes what his buyer wants, at the agreed ${money(s.goods.filter(forBernie).reduce((a, g) => a + g.pay, 0))}. ` : ''}Paying about ${Math.round(bernieRate('phone') * 100)}% for phones and ${Math.round(bernieRate('goods') * 100)}% for other goods this week${s.goods.length > 1 ? `, minus ${Math.round((1 - bulk(s.goods.length)) * 100)}% for taking the lot` : ''}`;
+    return `${s.goods.some(forBernie) ? `Includes what his buyer wants, at the agreed ${money(s.goods.filter(forBernie).reduce((a, g) => a + g.pay!, 0))}. ` : ''}Paying about ${Math.round(bernieRate('phone') * 100)}% for phones and ${Math.round(bernieRate('goods') * 100)}% for other goods this week${s.goods.length > 1 ? `, minus ${Math.round((1 - bulk(s.goods.length)) * 100)}% for taking the lot` : ''}`;
   }
 };
 const fill = (t, c?) =>
@@ -282,7 +282,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
       s.sales.push({ k: g.k, d: s.day });
     });
     t *= bulk(rest.length);
-    t += ord.reduce((a, g) => a + g.pay, 0);
+    t += ord.reduce((a, g) => a + g.pay!, 0);
     if (ord.length) remember('bernie', 'came-through-for-my-buyer', 1.5, 'favour', { t: 1, r: 0.5 });
     s.goods = [];
     N('bernie').met = true;
@@ -302,9 +302,9 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     const s = S;
     const cars = s.goods.filter(g => g.k === 'car');
     s.goods = s.goods.filter(g => g.k !== 'car');
-    s.goods.sort((a, b) => (forBernie(b) ? b.pay : b.v) - (forBernie(a) ? a.pay : a.v));
-    const g = s.goods.shift(),
-      t = forBernie(g) ? g.pay : g.v * bernieRate(g.k);
+    s.goods.sort((a, b) => (forBernie(b) ? b.pay! : b.v) - (forBernie(a) ? a.pay! : a.v));
+    const g = s.goods.shift()!, // only offered while you hold something
+      t = forBernie(g) ? g.pay! : g.v * bernieRate(g.k);
     if (forBernie(g)) remember('bernie', 'came-through-for-my-buyer', 1.5, 'favour', { t: 1, r: 0.5 });
     s.goods.push(...cars);
     s.sales.push({ k: g.k, d: s.day });
@@ -372,7 +372,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
       ord = 0;
     sold.forEach(g => {
       if (forBuyer(g, b.who)) {
-        t += g.pay;
+        t += g.pay!;
         ord++;
       } else t += g.v * rate(g);
     });
@@ -408,11 +408,11 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     log(`Bernie wants a ${o.item} from ${LOCS[o.at].n}. He'll pay ${money(S.order.pay)}.`);
   },
   gotOrder: c => {
-    S.order.got = true;
-    if (c && c.cid) S.order.by = c.cid;
+    S.order!.got = true;
+    if (c && c.cid) S.order!.by = c.cid;
   },
   deliverOrder: () => {
-    const o = S.order,
+    const o = S.order!,
       by = o.by && N(o.by) && N(o.by).crew ? o.by : null,
       v = by ? o.pay * T.jobs.crewShare : o.pay;
     S.cash += v;
@@ -425,7 +425,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
   },
   takeCorner: () => {
     const s = S,
-      k = Object.keys(CORNERS).find(k => s.ar.corners[k] === 'arches');
+      k = Object.keys(CORNERS).find(k => s.ar.corners[k] === 'arches')!; // only offered while they hold one
     s.ar.corners[k] = 'you';
     s.ar.war = true;
     heat('ferndale', 2);
@@ -559,7 +559,7 @@ const theItem = g => (g.k === 'phone' ? 'the phone' : `the ${g.n.charAt(0).toLow
 const orderPlace = () => S.order && (S.order.at || 'retail');
 const placeFacts = at => {
   const j = (ACTS[at] || []).find(a => a.def && a.def.facts);
-  return j ? j.def.facts : ['retailcctv'];
+  return j ? j.def!.facts : ['retailcctv'];
 };
 function orderActs(id): Action[] {
   if (!S.order || S.order.got || orderPlace() !== id) return [];
@@ -568,7 +568,7 @@ function orderActs(id): Action[] {
 
 // For the content linter: every condition, verb and placeholder an action uses must exist.
 function lintAction(def) {
-  const errs = [],
+  const errs: string[] = [],
     need = n => {
       const k = n[0][0] === '!' ? n[0].slice(1) : n[0];
       if (!NEEDS[k]) errs.push('unknown condition ' + k);

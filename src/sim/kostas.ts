@@ -51,7 +51,7 @@ function rayLearns(p, k, w, t, line) {
 
 function vanActs(id): Action[] {
   if (!vanOpen()) return [];
-  const A = [],
+  const A: Action[] = [],
     T_ = T.van;
   if (id === 'olympia') {
     // Buying off the van: cheaper than Taz, if Kostas will have you at the back door.
