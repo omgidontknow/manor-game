@@ -937,7 +937,7 @@ The plan for closing the gaps below is in `docs/foundations.md`.
 
 | Principle | Prototype today |
 | --- | --- |
-| Layers | Done: separate source files for tuning, content, core, reveal, rules and interface, built into one page |
+| Layers | Done: ES modules with explicit imports for tuning, content, state, core, reveal, rules and interface, bundled by esbuild into one page |
 | Content as data | Done: places, people, boroughs, actions, jobs, story events, memory types, homes, buyers and tips are data |
 | Tuning | Done for balance numbers, grouped by system; some prices are still written in action text |
 | Pure simulation | Done: the rules never touch the screen and run headless for tests |

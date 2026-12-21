@@ -6,6 +6,11 @@
 //   roles     the boss's lieutenant, money and muscle (only used when the boss is you)
 //   corners, work, backed, dexOut, war, taxPaid, webbRay ... (Arches-only details, kept as they were)
 // S.ar is the Arches' state under its old name: the same object as S.firms.arches, never saved twice.
+import { FIRMS } from '../content/world.js';
+import { S, short } from '../state.js';
+import { remember } from './memory.js';
+import { initAr, present, quitCrew } from './arches.js';
+
 const initFirm=f=>f==='arches'?initAr():{boss:FIRMS[f].boss0,installed:null,grip:FIRMS[f].grip0,gone:[],roles:{},work:{}};
 function setupFirms(s){
   if(!s.firms){s.firms={};if(s.ar){s.firms.arches=s.ar;delete s.ar}}      // saves from before firms were data
@@ -35,3 +40,4 @@ function installBoss(f,id){const F=S.firms[f];if(F.boss&&F.boss!=='you'&&F.boss!
   quitCrew(id);F.boss=id;F.installed=id;F.grip=Math.max(3,FIRMS[f].grip0-3);F.case=0;F.caseWarned=0;
   remember(id,'put-me-in-charge',6,'favour',{t:3,r:2});
   return `${short(id)} runs ${FIRMS[f].n} for you now.`}
+export { initFirm, setupFirms, firmMembers, firmOf, firmIsYours, firmBossName, firmSucceed, installBoss };

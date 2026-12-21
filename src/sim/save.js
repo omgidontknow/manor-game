@@ -1,7 +1,20 @@
 // Loading and upgrading a saved game. Old saves are migrated forward; derived state is rebuilt.
+import { FAVOURS, NPCS } from '../content/people.js';
+import { CORNERS } from '../content/world.js';
+import { OPPS } from '../content/tips.js';
+import { MEMS } from '../content/memories.js';
+import { N, S, setS, short } from '../state.js';
+import { boroOfLoc, fresh, migrate } from '../core.js';
+import { locOf } from './people.js';
+import { tidyCrew } from './arches.js';
+import { setupFirms } from './firm.js';
+import { KF_IDS, targetView } from './city.js';
+import { oppDay } from './tips.js';
+import { migrateRackets } from './own.js';
+
 function loadState(d,saved,seed){
   const ok=x=>x&&[1,2,3].includes(x.v);
-  const s=ok(d)?migrate(d):ok(saved)?migrate(saved):fresh(seed);S=setupFirms(s);
+  const s=ok(d)?migrate(d):ok(saved)?migrate(saved):fresh(seed);setS(setupFirms(s));
   if(!S.seen)S.seen=KF_IDS.slice();
   if(!S.awInit){S.awInit=1;const rb=S.repB||{kf:S.rep||0};Object.keys(NPCS).forEach(id=>{if(NPCS[id].police)return;const x=N(id);x.aw=Math.max(x.aw||0,Math.min(8,(rb[boroOfLoc(locOf(id))]||0)*.4*(x.met?1:.5)))})}
   if(S.memv!==2)migrateMemories();
@@ -32,3 +45,4 @@ function migrateMemories(){const byText={};Object.entries(MEMS).forEach(([k,d])=
   Object.values(S.npc||{}).forEach(x=>{(x.mem||[]).forEach(m=>{if(MEMS[m.k]&&m.k!=='said')return;const r=typed(m.k);m.k=r.k;if(r.a)m.a=r.a});
     if(x.gist){const g={};Object.entries(x.gist).forEach(([t,n])=>{const r=MEMS[t]?{k:t}:typed(t),s=r.a?r.k+JSON.stringify(r.a):r.k;g[s]=(g[s]||0)+n});x.gist=g}});
   S.memv=2}
+export { loadState, migrateMemories };

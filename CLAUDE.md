@@ -6,12 +6,14 @@ design is in `docs/design.md`; open work is in `docs/backlog.md`.
 
 ## Build and test
 
-    python3 build.py                     # src/ → dist/manor.html (the game) and dist/sim.js (rules only, for Node)
-    node tests/run.js                    # content lint, invariants, scenarios, balance bots (~40 s)
+    npm ci                               # once
+    npm run build                        # src/ → dist/manor.html (the game) and dist/sim.js (rules only, for Node)
+    node tests/run.js                    # content lint, invariants, scenarios, balance bots, baseline (~55 s)
+    node tests/modules.mjs               # the rules as real modules match the bundle (load-order mistakes)
     node tests/audit.js 40 4 --strict    # do people's words and memories match what happened?
     python3 tests/ui.py                  # phone-size smoke test (needs Playwright + Chrome or Chromium)
 
-All four must pass before a change is done. `tests/run.js` includes the replay baseline (`tests/baseline.js`): if a
+All five must pass before a change is done (`npm run check` runs them). `tests/run.js` includes the replay baseline (`tests/baseline.js`): if a
 change is meant to alter the game, rerecord it with `node tests/baseline.js --record` and say why in the commit. CI runs them on every push.
 
 ## How we work
@@ -22,7 +24,7 @@ change is meant to alter the game, rerecord it with `node tests/baseline.js --re
 - **Update `docs/design.md` and `docs/backlog.md` in the same commit** as the change. The design doc describes
   the game as it is; the backlog says what's left.
 - **Numbers live in `src/tuning.js`.** Content and words in `src/content/`. Rules in `src/sim/`. The screen in
-  `src/ui/`. Rules never touch the screen. See README.md for the layers.
+  `src/ui/`. Rules never touch the screen. See README.md for the layers and the module load-order rules.
 - Keep balance honest: if a change moves the balance bots, say so and say why; don't tune a test to pass.
 
 ## Rules of the game's world (each one is enforced by tests)

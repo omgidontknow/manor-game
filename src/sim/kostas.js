@@ -1,4 +1,12 @@
 // What you have on you, counted the same way everywhere it's shown: things (an order you're holding included) and deals.
+import { T } from '../tuning.js';
+import { N, S, regard } from '../state.js';
+import { DAYN, chance, dateOf, heat, log, money } from '../core.js';
+import { remember } from './memory.js';
+import { present } from './arches.js';
+import { firmIsYours } from './firm.js';
+import { isBoss } from './boss.js';
+
 const carried=()=>({items:S.goods.length+(S.order&&S.order.got?1:0),deals:S.supply});
 // ---------- Ray's supply: the Thursday van at the Olympia ----------
 // Ricky, Kostas and others let slip that Ray's gear comes in on a van at the Olympia every Thursday. Once you've
@@ -58,3 +66,4 @@ function vanActs(id){if(!vanOpen())return[];const A=[],T_=T.van;
 // The police case shrinks a little for what you gave Webb.
 function halveSmall(){Object.keys(S.facts).forEach(k=>{S.facts[k].w=Math.max(0,S.facts[k].w-T.van.webbEase);if(S.facts[k].w<=0)delete S.facts[k]})}
 function vanDay(news){(S.vanNews||[]).forEach(n=>news.push([n[0],n[1],{must:1}]));S.vanNews=[]}
+export { carried, WEEK, weekday, isThursday, daysToThursday, LEAD_RE, noticeLead, vanOpen, whenVan, rayLearns, vanActs, halveSmall, vanDay };

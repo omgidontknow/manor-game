@@ -1,6 +1,10 @@
 // Places to live. Each home limits how much you can keep there, how many eyes see who visits,
 // and what it says about you. Rent is weekly; moving costs two weeks up front.
 // eyes: how fast comings and goings give your address away (1 = an estate where everyone watches).
+import { LOCS } from './places.js';
+import { FACTS } from './facts.js';
+import { N, regard } from '../state.js';
+
 const HOMES={
  flat:{n:'Your flat',loc:'flat',rent:120,cap:6,eyes:1,landlord:'Your landlord',neighbour:'sully',b:'kf'},
  tower:{n:'Flat in South Tower',into:'a flat in South Tower',loc:'tower',rent:130,cap:6,eyes:1,landlord:'Your landlord',neighbour:'sully',b:'kf',
@@ -28,3 +32,4 @@ const HOME_ACTS=[
   do:[['spend',30],['shakeDescription'],['say','Binned the grey hoodie and got a haircut. That description doesn\'t fit you any more.','good']]}
 ];
 Object.assign(FACTS,{raid:{t:'Police raided your home and found stolen goods or drugs',w:4}});
+export { HOMES, HOME_ACTS };

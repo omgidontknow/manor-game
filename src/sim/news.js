@@ -4,6 +4,16 @@
 // Closeness: how present someone is in your life (not liking: an enemy can be close). Calculated, never stored,
 // from their memories of you (weight, fading with age), being in your crew or holding a role, ties to people
 // you're close to, and living in the same borough as you.
+import { T } from '../tuning.js';
+import { NPCS, RELS } from '../content/people.js';
+import { N, S, short } from '../state.js';
+import { boroOfLoc, dayAgo, log } from '../core.js';
+import { stillTrue } from '../reveal.js';
+import { locOf } from './people.js';
+import { present } from './arches.js';
+import { home } from './home.js';
+import { noticeLead } from './kostas.js';
+
 function closenessOwn(id){if(!S.npc||!S.npc[id]||NPCS[id].police&&!['webb'].includes(id))return 0;const x=N(id);
   let c=0;x.mem.forEach(m=>{if(!m.src)c+=m.w*Math.pow(.5,(S.day-m.d)/T.news.halfLife)});
   c*=T.news.memoryWeight;
@@ -68,3 +78,4 @@ function catchUp(match,teller){const held=S.held||[];
   return got.length}
 const nearHere=loc=>n=>{const b=boroOfLoc(loc),by=idOf(n.by);return(n.about&&boroOfLoc(locOf(n.about))===b)||(by&&boroOfLoc(locOf(by))===b)||(!n.about&&!by&&b==='kf')};
 const aboutTiesOf=id=>n=>n.about===id||(RELS[id]||[]).some(([o])=>o===n.about)||idOf(n.by)===id;
+export { closenessOwn, closeness, idOf, newsItem, delayFor, deliverNews, told, heard, catchUp, nearHere, aboutTiesOf };

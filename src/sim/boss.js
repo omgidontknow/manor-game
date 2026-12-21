@@ -1,6 +1,19 @@
 // ---------- The next rung: taking the Arches, and running it ----------
 // S.ar.boss==='you' once the player runs the firm. S.ar.grip is then the player's hold on it (hidden, 0–10),
 // revealed only through what the firm's people say and do.
+import { T } from '../tuning.js';
+import { NPCS } from '../content/people.js';
+import { CORNERS, CREWS } from '../content/world.js';
+import { N, S, regard, short } from '../state.js';
+import { between, chance, heat, log, money } from '../core.js';
+import { aboutYou } from '../reveal.js';
+import { remember } from './memory.js';
+import { has } from './people.js';
+import { bossName, leave, myCorners, present, quitCrew, setRole } from './arches.js';
+import { firmMembers, installBoss } from './firm.js';
+import { addRep, aw } from './standing.js';
+import { ownsFirm } from './own.js';
+
 const ARCHES=CREWS.arches.roster;
 const WEIGHT={ray:3,lee:3,dex:2,shona:1.5,taz:1,kai:.5};
 const isBoss=()=>S.ar.boss==='you';
@@ -100,3 +113,4 @@ function checkIn(){const a=S.ar;if(S.day-(a.checked||-9)>=2)a.grip=Math.min(10,a
   const sour=members().filter(id=>N(id).crew&&id!==v).sort((x,y)=>regard(x)-regard(y))[0];
   const m=a.roles.money&&present(a.roles.money)?'':' And nobody\'s minding the money.';
   log(`${short(v)}: “${mood}${sour&&regard(sour)<1?` ${short(sour)}'s in a mood with you.`:''}${m}”`,'',v)}
+export { ARCHES, WEIGHT, isBoss, members, backsYou, standsWith, ROLE_N, roleOf, listNames, takeOver, installArches, coupOdds, coupHint, playerCoup, resolvePlot, bossDay, archesActs, setRoleFor, checkIn };

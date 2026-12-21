@@ -11,6 +11,16 @@
 // Police by their flag; violent people and firm muscle talk like the firm; people behind a counter or running a
 // business talk trade; the comfortable talk posh; the kind and the old talk like locals; the cool-headed talk cool;
 // anyone else talks like the estate.
+import { T } from '../tuning.js';
+import { NPCS } from '../content/people.js';
+import { AROUND, BANK, CROWDS, OWN, TAGS } from '../content/lines.js';
+import { N, S, short } from '../state.js';
+import { dayAgo, rndF, weekdayOf } from '../core.js';
+import { memText, mood } from '../reveal.js';
+import { BAD } from './memory.js';
+import { locOf } from './people.js';
+import { present } from './arches.js';
+
 function inferCrowd(id){const d=NPCS[id]||{},tr=d.tr||[],role=(d.role||'').toLowerCase();
   if(d.police)return'police';
   if(tr.includes('kind')||/pensioner|neighbour|pastor|vicar|nan\b|retired|food bank|lived in|deli|cleaner/.test(role))return'local';
@@ -73,3 +83,4 @@ function speak(id,moment,ctx){ctx=ctx||{};const x=N(id),crowd=crowdOf(id);
 
 // A memory brought back, in the words of the person remembering it.
 function recallSaid(id,m){const k=m.src?'heard':(BAD.includes(m.kind)||m.tag==='betrayal'||m.sgn<0)?'bad':'good';return speak(id,k,{m})}
+export { inferCrowd, crowdOf, CROWD, bandOf, PROPER_WORD, capFirst, didSaid, addrOf, around, fillLine, fillable, tidyAddr, speak, recallSaid };

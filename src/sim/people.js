@@ -1,6 +1,27 @@
+import { T } from '../tuning.js';
+import { LOCS } from '../content/places.js';
+import { FAVOURS, INTEL, NPCS } from '../content/people.js';
+import { CORNERS, CORNER_LOC, CREWS, FIRMS } from '../content/world.js';
+import { RACKETS } from '../content/rackets.js';
+import { N, S, regard, short } from '../state.js';
+import { UI, addFact, chance, dateShort, factText, heat, log, pick, tagGot } from '../core.js';
+import { SCARED, aboutYou, memLine, say, stillTrue } from '../reveal.js';
+import { knowFace } from './police.js';
+import { has_mem, remember, spread, trimMem } from './memory.js';
+import { runJob } from './jobs.js';
+import { canRecruit, myCorners, present, quitCrew } from './arches.js';
+import { firmOf } from './firm.js';
+import { askTip, tagTip } from './tips.js';
+import { actsFor, addRep, aw, hear } from './standing.js';
+import { aboutTiesOf, catchUp } from './news.js';
+import { ROLE_N, isBoss, members, roleOf, setRoleFor } from './boss.js';
+import { home } from './home.js';
+import { askActs, callbackFor, callbackLine } from './character.js';
+import { racketOf, racketPersonActs } from './own.js';
+import { speak } from './speech.js';
+
 
 const clamp=v=>Math.max(-10,Math.min(10,v));
-const N=id=>S.npc[id];
 const has=(id,t)=>NPCS[id].tr.includes(t);
 const crewOf=id=>firmOf(id);
 // Does this person still belong to their crew? Running the Arches yourself, only those still working for you do.
@@ -15,8 +36,6 @@ const locOf=id=>{const k=cornerOf(id);if(k&&!(N(id).out>S.day))return CORNER_LOC
   const runs=S.firms&&Object.keys(S.firms).find(f=>S.firms[f].installed===id&&S.firms[f].boss===id);if(runs)return FIRMS[runs].base;   // running a firm for you: at its base
   const l=N(id).loc||NPCS[id].loc,c=crewOf(id);
   return c&&l===CREWS[c].base&&!belongs(id)?(NPCS[id].outTo||CREWS[c].outTo):l};
-const short=id=>NPCS[id].sh||NPCS[id].n.replace(/^(PC|PCSO|DS) /,'').split(' ')[0];
-const regard=id=>{const x=N(id);return x.t+x.r*.5};
 const initNpc=()=>Object.fromEntries(Object.entries(NPCS).map(([id,d])=>[id,{t:d.t,fe:0,r:d.r,met:!!d.met,mem:[],crew:false,h:0,jobs:[],out:0,used:0}]));
 
 // Traits change how strongly events land.
@@ -146,3 +165,4 @@ function cornerActs(loc){const A=[],free=Object.keys(NPCS).filter(id=>N(id).crew
     else if(free.length)free.forEach(id=>A.push(putOnCorner(id,k)));
     else A.push({l:`Nobody on the ${CORNERS[k]}`,h:Object.keys(NPCS).some(id=>N(id).crew)?'All your crew are busy or away':'You need crew to work it. Jaz, Ricky, Nadia and Sully might be persuaded',ok:()=>false,run:()=>{}})});
   return A}
+export { clamp, has, crewOf, belongs, cornerOf, locOf, initNpc, feel, talk, bung, daysKnown, letsYouHelp, favour, ask, recruit, threaten, lookOutKai, bribePike, pacts, npcDay, sendCrew, crewStatus, crewFree, putOnCorner, takeOffCorner, cornerActs };

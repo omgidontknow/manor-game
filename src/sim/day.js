@@ -1,6 +1,30 @@
 // What people tell you at the end of the day. Police knowledge reaches you through them.
 // One piece of street talk is generated every night, whether or not it reaches you, so the dice don't depend on
 // what you hear. Anything it tells you about what the police know only counts once you've actually heard it.
+import { T } from '../tuning.js';
+import { LOCS } from '../content/places.js';
+import { GOSSIP } from '../content/gossip.js';
+import { NPCS } from '../content/people.js';
+import { N, S, short } from '../state.js';
+import { ARREST_AT, UI, WARN_AT, chance, factText, log, money, pick, soldRecently, strength } from '../core.js';
+import { trueTalk } from '../reveal.js';
+import { knowFace } from './police.js';
+import { remember } from './memory.js';
+import { npcDay } from './people.js';
+import { arDay, archesWordDay } from './arches.js';
+import { revealDay } from './city.js';
+import { foldTips, oppDay, ordersDay } from './tips.js';
+import { standingDay } from './standing.js';
+import { deliverNews } from './news.js';
+import { bossDay } from './boss.js';
+import { home, homeDay, homeLoc, homeWordDay, homelessNight } from './home.js';
+import { burnerDay, lineDay, payoutDay, wageOf } from './money.js';
+import { askDay, textDay } from './character.js';
+import { firmDay } from './novaks.js';
+import { racketDay } from './own.js';
+import { pickEvent } from './stories.js';
+import { vanDay } from './kostas.js';
+
 function wordOnStreet(){
   const f=S.facts,hidden=Object.keys(f).filter(k=>!f[k].known),str=strength(),said=(who,t,m)=>[who,t,Object.assign({direct:1,w:.5,until:S.day,about:null},m||{})];
   if(f.hoodie&&!f.hoodie.known&&chance(.6))return said('Sully','PC Reid was asking me about someone in a grey hoodie. That\'s not you, is it?',{w:1.5,reveal:'hoodie'});
@@ -43,3 +67,4 @@ function endDay(){
   S.event=pickEvent();
   UI.dayEnded();
 }
+export { wordOnStreet, endDay };

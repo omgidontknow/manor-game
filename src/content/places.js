@@ -38,3 +38,4 @@ Object.assign(LOCS,{
 });
 
 LOCS.arches.dYou='Your garage now. The crew look up when you walk in, and wait to hear what you want.';
+export { SLOTS, LOCS };

@@ -3,6 +3,24 @@
 // Each NPC has aw: how much they know of the player (0-10). People learn it firsthand (seeing, dealing with,
 // being on the receiving end) and pass it on each night along friendships, rivalries and proximity.
 // Police share familiarity with the player's face along their own network, strongest within a borough.
+import { T } from '../tuning.js';
+import { NPCS, RELS } from '../content/people.js';
+import { BOROUGHS, COMMUNITIES, COPHE } from '../content/world.js';
+import { ACTS } from '../content/jobs.js';
+import { HOME_ACTS } from '../content/homes.js';
+import { N, S, short } from '../state.js';
+import { boroOfLoc, chance, pick, rnd } from '../core.js';
+import { COMM_SHORT, aboutYou, commWord } from '../reveal.js';
+import { fam } from './police.js';
+import { cornerActs, locOf } from './people.js';
+import { present } from './arches.js';
+import { oppActs } from './tips.js';
+import { archesActs } from './boss.js';
+import { homeLoc, homeOffers } from './home.js';
+import { orderActs } from './verbs.js';
+import { racketActs } from './own.js';
+import { vanActs } from './kostas.js';
+
 
 const aw=id=>(S.npc&&S.npc[id]&&S.npc[id].aw)||0;
 function hear(id,n){const x=N(id);x.aw=Math.max(0,Math.min(10,(x.aw||0)+n))}
@@ -45,3 +63,4 @@ function copRemark(news){
       aboutYou(news,[short(g),t===3?`${NPCS[id].n} knows your face now. Asked me who you run with.`:`${NPCS[id].n} has got it in for you. Stay out of ${COPHE[id]==='she'?'her':'his'} way.`])}})})}
 
 const actsFor=id=>(oppActs(id).concat(orderActs(id),ACTS[id]||[],homeOffers(id),vanActs(id),archesActs(id),cornerActs(id),racketActs(id),id===homeLoc()?HOME_ACTS:[])).filter(a=>!(a.hide&&a.hide()));  // an action that makes no sense right now isn't shown
+export { aw, hear, npcsAt, addRep, repIn, linked, tie, perceptionDay, community, standingDay, commRemark, copRemark, actsFor };

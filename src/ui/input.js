@@ -1,3 +1,15 @@
+import { S } from '../state.js';
+import { KEY } from '../core.js';
+import { sendCrew } from '../sim/people.js';
+import { visit } from '../sim/tips.js';
+import { endDay } from '../sim/day.js';
+import { dayDone } from '../sim/turn.js';
+import { loadState } from '../sim/save.js';
+import { $ } from './dom.js';
+import { save } from './platform.js';
+import { DIARY_START, TALK_START, diaryShown, render, renderStanding, setDiaryShown, setTalkShown, talkShown } from './render.js';
+import { act, noteOut, pact } from './controller.js';
+
 $('map').addEventListener('click',e=>{if(window.__dragged)return;const g=e.target.closest('.loc');if(g)goTo(g.dataset.id)});
 $('map').addEventListener('keydown',e=>{const g=e.target.closest('.loc');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();goTo(g.dataset.id);document.querySelector(`.loc[data-id="${S.sel}"]`)?.focus()}});
 $('panel').addEventListener('click',e=>{
@@ -15,4 +27,5 @@ newGame.addEventListener('click',()=>{if(newGame.dataset.armed){delete newGame.d
 function goTo(id){S.sel=id;S.person=null;const n0=S.today.length;S.actFrom=S.logN||0;visit(id);if(S.today.length>n0)noteOut(n0);save();render()}
 
 // History: show older days a week at a time, or fold back to the last few.
-document.addEventListener('click',e=>{if(e.target.id==='talkMore'){talkShown+=6;renderStanding()}else if(e.target.id==='talkLess'){talkShown=TALK_START;renderStanding();$('talkabout').scrollIntoView({block:'start'})}else if(e.target.id==='diaryMore'){diaryShown+=7;render()}else if(e.target.id==='diaryLess'){diaryShown=DIARY_START;render();$('diary').scrollIntoView({block:'start'})}});
+document.addEventListener('click',e=>{if(e.target.id==='talkMore'){setTalkShown(talkShown+(6));renderStanding()}else if(e.target.id==='talkLess'){setTalkShown(TALK_START);renderStanding();$('talkabout').scrollIntoView({block:'start'})}else if(e.target.id==='diaryMore'){setDiaryShown(diaryShown+(7));render()}else if(e.target.id==='diaryLess'){setDiaryShown(DIARY_START);render();$('diary').scrollIntoView({block:'start'})}});
+export { newGame, confirmNew, goTo };

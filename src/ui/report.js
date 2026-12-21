@@ -1,3 +1,11 @@
+import { S } from '../state.js';
+import { dateLong, money } from '../core.js';
+import { $ } from './dom.js';
+import { save } from './platform.js';
+import { esc } from './voice.js';
+import { showEvent } from './events.js';
+import { render } from './render.js';
+
 function showReport(){
   const r=S.report;if(!r)return;
   const a=r.arrest;
@@ -17,3 +25,4 @@ function showReport(){
   $('modal').classList.add('open');$('closeR').focus();
   $('closeR').onclick=()=>{S.report=null;save();if(S.event){showEvent();return}$('modal').classList.remove('open');render()};
 }
+export { showReport };

@@ -7,6 +7,12 @@
 //    refs: [linked earlier entries], soft: forgiven a little, first: their first dealing with you}
 // The words are built by memText and memLine in the reveal layer. Small, old entries fade into
 // x.gist, a tally by type; weighty ones stay.
+import { NPCS, RELS } from '../content/people.js';
+import { MEMS } from '../content/memories.js';
+import { N, S } from '../state.js';
+import { feel, has, locOf } from './people.js';
+import { present } from './arches.js';
+
 const GOOD=['money','favour'],BAD=['threat','harm'];
 // Set only while one of the player's own actions runs. A memory made then happened where you are, in front of whoever's
 // there. Memories made overnight or by the world (a succession, news, a story) have no place and no witnesses.
@@ -55,3 +61,6 @@ function memTally(id,skipAct){const x=N(id),c={};
   x.mem.filter(m=>!m.src&&!(skipAct&&m.act===skipAct)).forEach(m=>c[m.kind]=(c[m.kind]||0)+1);
   Object.entries(x.gist||{}).forEach(([s,n])=>{const k=s.split('{')[0],kind=MEMS[k]&&MEMS[k].kind;if(kind)c[kind]=(c[kind]||0)+n});
   return c}
+// Other modules change these through a setter: an imported binding can't be assigned.
+const setACTING = v => (ACTING = v);
+export { GOOD, BAD, ACTING, AUDIT, setAudit, sig, remember, trimMem, spread, has_mem, memTop, memTally, setACTING };

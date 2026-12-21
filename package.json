@@ -1,0 +1,17 @@
+{
+  "name": "manor",
+  "private": true,
+  "description": "Manor: a turn-based crime-empire game for phones",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node tests/run.js && node tests/modules.mjs",
+    "audit": "node tests/audit.js 40 4 --strict",
+    "ui": "python3 tests/ui.py",
+    "check": "node build.mjs && node tests/run.js && node tests/modules.mjs && node tests/audit.js 40 4 --strict && python3 tests/ui.py",
+    "types": "tsc -p ."
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}

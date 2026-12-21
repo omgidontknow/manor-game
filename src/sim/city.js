@@ -1,4 +1,8 @@
 // Gradual reveal of the city: one new place a night once your reach is big enough.
+import { T } from '../tuning.js';
+import { LOCS } from '../content/places.js';
+import { S } from '../state.js';
+
 const reach=()=>(S.rep||0)*T.reach.perAwareness+(S.day-1)*T.reach.perDay+Object.values(S.npc).filter(x=>x.met).length*T.reach.perPersonMet;
 function revealDay(news){const r=reach();
   const next=Object.keys(LOCS).filter(id=>!S.seen.includes(id)&&LOCS[id].rv!=null&&LOCS[id].rv<=r).sort((a,b)=>LOCS[a].rv-LOCS[b].rv)[0];
@@ -12,3 +16,4 @@ function targetView(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   if(w/h<1.25){const nw=h*1.25;x0-=(nw-w)/2;w=nw}else{const nh=w/1.25;y0-=(nh-h)/2;h=nh}
   return[x0,y0,w,h]}
 const KF_IDS=['flat','ferndale','arches','station','crown','high','pawn','olympia','bookies','laundrette','rec','retail','carwash','police'];
+export { reach, revealDay, targetView, KF_IDS };

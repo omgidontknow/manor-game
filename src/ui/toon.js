@@ -1,3 +1,6 @@
+import { LOOK } from '../content/looks.js';
+import { MOODBG, mood } from '../reveal.js';
+
 function toon(id,size){const L=LOOK[id];if(!L)return '';const m=mood(id),x=L.x,has2=k=>x.includes(k),hc=L.hc,s=L.s;
   const hair={
    short:`<path d="M20 25C19 12 45 12 44 25C42 18 22 18 20 25Z" fill="${hc}"/>`,
@@ -45,3 +48,4 @@ function toon(id,size){const L=LOOK[id];if(!L)return '';const m=mood(id),x=L.x,h
    <g${young}><rect x="28" y="37" width="8" height="8" fill="${s}"/><circle cx="20" cy="29" r="3" fill="${s}"/><circle cx="44" cy="29" r="3" fill="${s}"/>
    <ellipse cx="32" cy="28" rx="12" ry="14" fill="${s}"/>${hair}${eyes}
    <g stroke="#2a1f1a" stroke-width="1.6" stroke-linecap="round" fill="none">${brows}${mouth}</g>${fx}</g></svg>`}
+export { toon };

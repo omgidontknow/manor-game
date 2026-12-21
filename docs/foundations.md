@@ -70,7 +70,7 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
 
   Audit (40 days × 4 seeds): no real findings; 2 "witnessed by someone who has left" marked for a human to check.
 
-### 1. Modules and toolchain (no behaviour change)
+### 1. Modules and toolchain (no behaviour change; done 21 December 2026)
 - Move to ES modules with explicit `import` and `export`. Use esbuild or Vite to build one self-contained
   `dist/manor.html`, so it still works on Pages and as a claude.ai artifact.
 - Start with `allowJs` and `checkJs`, so the type checker runs over the current files without converting them yet.
@@ -78,6 +78,21 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
 - Run a formatter (Prettier) over all the source once, in its own commit, so that later diffs are readable.
 - **Done when:** the build, tests, audit and UI test pass with the same commands (through `npm`), and the replay
   hashes match the baseline.
+- **Done:** every file is an ES module; `build.py` is replaced by `build.mjs` (esbuild, readable output, one
+  self-contained page). The conversion was done by a script that used a scope analyser, so every import is exactly
+  what a file used. Load order needed two small moves, so that content still loads in the old order before any rule:
+  `S` and three helpers moved to `src/state.js`, and the four rules modules that fill shared tables do it from
+  `src/sim/init.js` once content has loaded. `$` moved to `src/ui/dom.js` for the same reason. The empty
+  `sim/firms.js` is gone. `tests/modules.mjs` loads the rules as real modules and checks they match the bundle.
+- **Proof nothing moved:** the baseline matches with no warnings (the whole save is identical every day of every
+  fixture), the audit output is identical line for line, and the phone test passes. The page was also compared with
+  the old build tap by tap from the same save.
+- **Tests still load a fresh copy of the rules** per scenario through `dist/sim.js` (`require(...)()`), because
+  about 50 tests rely on separate games. Its export list is now generated from the modules, not kept by hand.
+- **Type check:** `npm run types` runs over the JS and reports 61 errors, mostly `window.claude`, DOM event
+  targets and content tables of mixed shape. It reports only; step 2 makes it pass and then required. It found the
+  `crew` bug (backlog).
+- **Not done here:** the Prettier pass. It reflows every line, so it gets its own commit straight after this step.
 
 ### 2. Types for state and content
 - Convert to TypeScript, starting from the bottom layer: tuning, content, core, then the rules, then the UI.

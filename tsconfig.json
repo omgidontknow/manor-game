@@ -1,0 +1,15 @@
+{
+  // Type-check the plain JS (step 1 of docs/foundations.md). Step 2 converts to TypeScript and turns on strict.
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2022",
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "lib": ["es2022", "dom"],
+    "strict": false,
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*.js"]
+}

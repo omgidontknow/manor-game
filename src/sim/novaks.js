@@ -1,42 +1,25 @@
 // Rising in another firm and running it through someone you've installed (first used for the Novaks).
 // Story conditions and effects used by content/novaks.js, and the nightly business of firms that answer to you.
 
-Object.assign(NEEDS,{
- firmRuns:(f,n)=>(S.firms[f].runs||0)>=tuned(n),
- firmCaseAtLeast:(f,n)=>(S.firms[f].case||0)>=tuned(n),
- firmBossIs:(f,id)=>S.firms[f].boss===id,
- firmYours:f=>firmIsYours(f),
- crewMember:id=>!!N(id).crew&&present(id)&&!(N(id).out>S.day),
- // someone you could put in charge: one of your crew, or an ally who backed you
- canInstall:f=>Object.keys(NPCS).some(id=>N(id).crew&&present(id)&&!(N(id).out>S.day))||(f==='novak'&&!!S.flags.ilonaPact&&present('ilona')),
- inFirm:(f,id)=>firmMembers(f).includes(id)
-});
 
-Object.assign(VERBS,{
- firmRun:f=>{S.firms[f].runs=(S.firms[f].runs||0)+1},
- // work done for a firm builds the police case on its boss, unless the boss is yours: your people keep it tight
- firmCase:(f,n)=>{if(n>0&&firmIsYours(f))return;S.firms[f].case=(S.firms[f].case||0)+n},
- loseMorning:()=>{S.slot=Math.min(2,S.slot+1);return 'You lose tomorrow morning.'},
- // a boss leaves for good: off the map and out of the firm
- bossGoes:(f,why)=>{const F=S.firms[f],b=F.boss;if(b&&b!=='you'){if(!F.gone.includes(b))F.gone.push(b);setRole(b,why)}},
- // the firm passes to its next heir the ordinary way
- firmPasses:(f,why)=>firmSucceed(f,why),
- // a move for the firm, with your people behind it: your support against the boss's grip and their loyal muscle
- // someone leaves for good (run out, gone abroad): off the map
- goneFor:(id,why)=>{const f=firmOf(id)||'arches';if(!S.firms[f].gone.includes(id))S.firms[f].gone.push(id);setRole(id,why)},
- firmMove:(f,flagOnWin,why)=>{const F=S.firms[f],crew=Object.keys(NPCS).filter(id=>N(id).crew&&present(id)&&!(N(id).out>S.day)).length;
-   const yours=3+crew+(S.flags.ilonaPact&&f==='novak'?2:0)+(S.flags.vinceSidelined?2:0)+(regard(F.boss)<0?1:0);
-   const theirs=F.grip+(f==='novak'&&firmMembers('novak').includes('vince')&&!S.flags.vinceSidelined?2:0);
-   heat(FIRMS[f].base,3);
-   const bossHere=F.boss&&!F.gone.includes(F.boss);
-   if(yours+between(-2,2)>=theirs){if(bossHere){F.gone.push(F.boss);setRole(F.boss,why)}S.flags[flagOnWin]=1;return 'It\'s done. The yard is yours to hand to someone.'}
-   if(!bossHere)return 'It went wrong. '+firmSucceed(f,'')+' They know your face now.';
-   F.grip=Math.min(10,F.grip+1);remember(F.boss,'moved-against-me',6,'threat',{t:-6,fe:2});
-   return 'It went wrong. The old guard held, and now they know your face.'},
- install:(f,id)=>installFrom(f,id)
-});
+
+
 
 // Putting someone in charge, and what that does to everyone who expected the job.
+import { T } from '../tuning.js';
+import { LOCS } from '../content/places.js';
+import { NPCS } from '../content/people.js';
+import { FIRMS } from '../content/world.js';
+import { N, S, regard, short } from '../state.js';
+import { between, heat, money } from '../core.js';
+import { remember } from './memory.js';
+import { has } from './people.js';
+import { present, setRole } from './arches.js';
+import { firmIsYours, firmMembers, firmOf, firmSucceed, installBoss } from './firm.js';
+import { NEEDS, VERBS } from './verbs.js';
+import { firmTakesRackets } from './own.js';
+import { tuned } from './stories.js';
+
 function installFrom(f,id){const line=installBoss(f,id);S.flags.novakTaken=0;const out=[line];
   if(f==='novak'){
     if(S.flags.ilonaPact&&id!=='ilona'&&present('ilona')){remember('ilona','passed-over',5,'threat',{t:-6});(S.outOf=S.outOf||{}).ilona=1;out.push('Ilona walks out of the yard without a word.')}
@@ -66,3 +49,40 @@ function firmDay(news){
     if(F.case>=P.caseFall*.7&&!F.caseWarned){F.caseWarned=1;news.push(['',`Police have been sitting outside ${LOCS[FIRMS[f].base].n}. ${short(b)} should be careful.`,{must:1,channel:'line'}])}
     if(F.case>=P.caseFall){F.case=0;F.caseWarned=0;firmTakesRackets(f);const line=firmSucceed(f,`${short(b)} was arrested.`);news.push(['',line+' They don\'t answer to you any more.',{must:1,channel:'line'}])}
   }}
+// What this module adds to the shared tables. sim/init.js runs it once all content has loaded.
+function initNovaks(){
+  Object.assign(NEEDS,{
+   firmRuns:(f,n)=>(S.firms[f].runs||0)>=tuned(n),
+   firmCaseAtLeast:(f,n)=>(S.firms[f].case||0)>=tuned(n),
+   firmBossIs:(f,id)=>S.firms[f].boss===id,
+   firmYours:f=>firmIsYours(f),
+   crewMember:id=>!!N(id).crew&&present(id)&&!(N(id).out>S.day),
+   // someone you could put in charge: one of your crew, or an ally who backed you
+   canInstall:f=>Object.keys(NPCS).some(id=>N(id).crew&&present(id)&&!(N(id).out>S.day))||(f==='novak'&&!!S.flags.ilonaPact&&present('ilona')),
+   inFirm:(f,id)=>firmMembers(f).includes(id)
+  });
+  Object.assign(VERBS,{
+   firmRun:f=>{S.firms[f].runs=(S.firms[f].runs||0)+1},
+   // work done for a firm builds the police case on its boss, unless the boss is yours: your people keep it tight
+   firmCase:(f,n)=>{if(n>0&&firmIsYours(f))return;S.firms[f].case=(S.firms[f].case||0)+n},
+   loseMorning:()=>{S.slot=Math.min(2,S.slot+1);return 'You lose tomorrow morning.'},
+   // a boss leaves for good: off the map and out of the firm
+   bossGoes:(f,why)=>{const F=S.firms[f],b=F.boss;if(b&&b!=='you'){if(!F.gone.includes(b))F.gone.push(b);setRole(b,why)}},
+   // the firm passes to its next heir the ordinary way
+   firmPasses:(f,why)=>firmSucceed(f,why),
+   // a move for the firm, with your people behind it: your support against the boss's grip and their loyal muscle
+   // someone leaves for good (run out, gone abroad): off the map
+   goneFor:(id,why)=>{const f=firmOf(id)||'arches';if(!S.firms[f].gone.includes(id))S.firms[f].gone.push(id);setRole(id,why)},
+   firmMove:(f,flagOnWin,why)=>{const F=S.firms[f],crew=Object.keys(NPCS).filter(id=>N(id).crew&&present(id)&&!(N(id).out>S.day)).length;
+     const yours=3+crew+(S.flags.ilonaPact&&f==='novak'?2:0)+(S.flags.vinceSidelined?2:0)+(regard(F.boss)<0?1:0);
+     const theirs=F.grip+(f==='novak'&&firmMembers('novak').includes('vince')&&!S.flags.vinceSidelined?2:0);
+     heat(FIRMS[f].base,3);
+     const bossHere=F.boss&&!F.gone.includes(F.boss);
+     if(yours+between(-2,2)>=theirs){if(bossHere){F.gone.push(F.boss);setRole(F.boss,why)}S.flags[flagOnWin]=1;return 'It\'s done. The yard is yours to hand to someone.'}
+     if(!bossHere)return 'It went wrong. '+firmSucceed(f,'')+' They know your face now.';
+     F.grip=Math.min(10,F.grip+1);remember(F.boss,'moved-against-me',6,'threat',{t:-6,fe:2});
+     return 'It went wrong. The old guard held, and now they know your face.'},
+   install:(f,id)=>installFrom(f,id)
+  });
+}
+export { installFrom, firmDay, initNovaks };

@@ -8,6 +8,29 @@
 
 // Conditions an action can need.
 // Who at the Arches would put you forward for work: the boss or anyone in the crew who's met you and doesn't mind you.
+import { T } from '../tuning.js';
+import { LOCS } from '../content/places.js';
+import { GOSSIPS } from '../content/gossip.js';
+import { NPCS } from '../content/people.js';
+import { CORNERS } from '../content/world.js';
+import { ACTS, ORDERS, ORDER_JOB } from '../content/jobs.js';
+import { HOME_ACTS } from '../content/homes.js';
+import { exRate } from '../content/money.js';
+import { MEMS } from '../content/memories.js';
+import { BUYERS } from '../content/boroughs.js';
+import { N, S, regard, short } from '../state.js';
+import { addFact, bernieRate, between, boroOfLoc, bulk, chance, dateShort, dayAhead, factText, glut, heat, log, money, pick, pickF, soldLog, weekdayOf } from '../core.js';
+import { trueTalk } from '../reveal.js';
+import { has_mem, remember, spread } from './memory.js';
+import { runJob } from './jobs.js';
+import { present } from './arches.js';
+import { firmIsYours, firmMembers } from './firm.js';
+import { forBernie, forBuyer, soldOrderElsewhere } from './tips.js';
+import { addRep, aw } from './standing.js';
+import { catchUp, nearHere } from './news.js';
+import { isBoss } from './boss.js';
+import { home, homeRoom, roomWords, stashAtHome } from './home.js';
+
 const archesCrewMet=()=>[S.ar.boss].concat(firmMembers('arches')).filter(id=>id&&present(id)&&N(id).met);
 const archesVouch=()=>archesCrewMet().filter(id=>regard(id)>=1);
 const NEEDS={
@@ -157,16 +180,14 @@ function job(j){if(j.gotIt&&typeof j.gotIt.you==='string'){const g=j.gotIt;j.got
   if(typeof j.win==='string'){const w=j.win;j.win=c=>fill(w,{cash:c})}
   if(Array.isArray(j.onWin)){const l=j.onWin;j.onWin=cid=>runEffects(l,{cid})}
   return{l:j.l,h:j.h,ok:j.ok,hint:j.hint,job:1,id:j.id,def:j,compiled:1,src:{job:j},run:()=>runJob(j,null)}}
-Object.keys(ACTS).forEach(k=>{ACTS[k]=ACTS[k].map(compile)});
-HOME_ACTS.forEach((a,i)=>{HOME_ACTS[i]=compile(a)});
+
+
 // A sale that takes everything a buyer wants reads as selling the one thing when there's only one:
 // "Sell the power drill", not "Sell everything". The label follows what you're actually carrying.
 const SELLS={sellAllBernie:()=>S.goods.filter(g=>g.k!=='car'),sellAllFergal:()=>S.goods.filter(g=>g.k!=='car'),sellAllExchange:()=>S.goods.filter(g=>g.k!=='car'),
   sellTo:k=>S.goods.filter(g=>(BUYERS[k].rates[g.k]||0)>0||forBuyer(g,BUYERS[k].who))};
 const theItem=g=>g.k==='phone'?'the phone':`the ${g.n.charAt(0).toLowerCase()+g.n.slice(1)}`;
-Object.values(ACTS).concat([HOME_ACTS]).forEach(list=>list.forEach(a=>{const d=a.src&&a.src.do||a.do,v=d&&d[0];if(!v||!SELLS[v[0]])return;
-  const base=a.l,to=(base.match(/ (to|at|through) .*$/)||[''])[0],sold=()=>SELLS[v[0]](...v.slice(1));
-  Object.defineProperty(a,'l',{get:()=>{if(typeof S==='undefined'||!S||!S.goods)return base;const g=sold();return g.length===1?`Sell ${theItem(g[0])}${to}`:base},configurable:true})}));
+
 // Stealing to order happens where the thing is: the order's own place, with that place's police facts.
 const orderPlace=()=>S.order&&(S.order.at||'retail');
 const placeFacts=at=>{const j=(ACTS[at]||[]).find(a=>a.def&&a.def.facts);return j?j.def.facts:['retailcctv']};
@@ -180,3 +201,12 @@ function lintAction(def){const errs=[],need=n=>{const k=n[0][0]==='!'?n[0].slice
     if(v==='remember'&&!MEMS[a[1]])errs.push('unknown memory type '+a[1])});
   const d=def.job||def;(d.needs||[]).forEach(need);if(Array.isArray(d.hint))d.hint.forEach(([n,t])=>{if(n)need(n);text(t)});else text(d.hint);
   eff(d.do);if(Array.isArray(d.onWin))eff(d.onWin);text(d.win);return errs}
+// What this module adds to the shared tables. sim/init.js runs it once all content has loaded.
+function initVerbs(){
+  Object.keys(ACTS).forEach(k=>{ACTS[k]=ACTS[k].map(compile)});
+  HOME_ACTS.forEach((a,i)=>{HOME_ACTS[i]=compile(a)});
+  Object.values(ACTS).concat([HOME_ACTS]).forEach(list=>list.forEach(a=>{const d=a.src&&a.src.do||a.do,v=d&&d[0];if(!v||!SELLS[v[0]])return;
+    const base=a.l,to=(base.match(/ (to|at|through) .*$/)||[''])[0],sold=()=>SELLS[v[0]](...v.slice(1));
+    Object.defineProperty(a,'l',{get:()=>{if(typeof S==='undefined'||!S||!S.goods)return base;const g=sold();return g.length===1?`Sell ${theItem(g[0])}${to}`:base},configurable:true})}));
+}
+export { archesCrewMet, archesVouch, NEEDS, meets, WEEKDAY_WORDS, WORDS, fill, VERBS, CTX, runEffects, hintFor, compile, job, SELLS, theItem, orderPlace, placeFacts, orderActs, lintAction, initVerbs };

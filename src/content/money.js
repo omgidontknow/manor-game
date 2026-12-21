@@ -1,5 +1,11 @@
 // Things worth spending money on, and new places in the outer boroughs.
 // Tips that need money up front: buy: goods you can sell on; supply: deals; fund: money back later, if it lands.
+import { LOCS } from './places.js';
+import { FACTS } from './facts.js';
+import { OPPS } from './tips.js';
+import { ACTS } from './jobs.js';
+import { S } from '../state.js';
+
 OPPS.push(
  {k:'laptops',loc:'market',who:'deano',l:'Buy Deano\'s laptops',tip:'Got four laptops off a van. £150 the lot. Bernie\'ll give you double.',stake:150,buy:{n:4,item:'Laptop',lo:60,hi:90}},
  {k:'bulkbag',open:1,loc:'ferndale',who:'taz',l:'Take Taz\'s bulk bag',tip:'Got more than I can shift. Fifteen deals for £240. Today and tomorrow only.',stake:240,supply:15},
@@ -29,3 +35,4 @@ Object.assign(ACTS,{
  jewellers:[{job:{id:'smash',l:'Smash the window at Hartley\'s',h:'Jewellery worth £120–220 via Bernie. Very loud, very seen',k:'goods',item:'Jewellery',lo:120,hi:220,p:.5,att:5,ev:.5,facts:['jewellers','hoodie'],noun:'smash-and-grabs',
    fail:'The glass held. The alarm didn\'t. You ran with nothing.'}}]
 });
+export { exRate };

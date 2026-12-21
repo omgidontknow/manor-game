@@ -1,4 +1,29 @@
 // History shows the last few days; older ones on request. Not saved: it resets to the short list each visit.
+import { T } from '../tuning.js';
+import { LOCS, SLOTS } from '../content/places.js';
+import { NPCS } from '../content/people.js';
+import { CORNERS, FIRMS } from '../content/world.js';
+import { REPEATS } from '../content/jobs.js';
+import { RACKETS } from '../content/rackets.js';
+import { N, S, short } from '../state.js';
+import { ARREST_AT, WARN_AT, bernieRate, dateShort, factText, money, reps, strength } from '../core.js';
+import { STREET, dayName, famWord, memLine, memPattern, mood, streetLevel } from '../reveal.js';
+import { fam, searchChance } from '../sim/police.js';
+import { memTop } from '../sim/memory.js';
+import { crewFree, crewStatus, locOf, pacts } from '../sim/people.js';
+import { bossName, myCorners, present, role } from '../sim/arches.js';
+import { firmIsYours } from '../sim/firm.js';
+import { actsFor, aw } from '../sim/standing.js';
+import { closeness } from '../sim/news.js';
+import { isBoss } from '../sim/boss.js';
+import { home, homeLoad, homeLoc } from '../sim/home.js';
+import { controls, firmLabel, firmsYouControl, fit, racketsOpen, rkOf } from '../sim/own.js';
+import { carried } from '../sim/kostas.js';
+import { $ } from './dom.js';
+import { toon } from './toon.js';
+import { SAMPLE, esc, outcomeHtml, renderLog } from './voice.js';
+import { drawMap } from './map.js';
+
 const DIARY_START=5;let diaryShown=DIARY_START;
 // What people say about you: the latest few, older ones on request (not saved: each visit starts short).
 const TALK_START=4;let talkShown=TALK_START;
@@ -72,3 +97,7 @@ function firmLines(){return Object.keys(S.firms).filter(f=>f!=='arches'&&firmIsY
 function ownLines(){const ctl=firmsYouControl(),open=racketsOpen();if(!S.own&&!open.some(k=>rkOf(k)))return '';
   return (S.own?`<li><b>${S.own.n.charAt(0).toUpperCase()+S.own.n.slice(1)}</b>, your firm since ${dateShort(S.own.day)}${S.own.runBy?`. ${short(S.own.runBy)} runs it for you`:''}${S.own.tax?`. You pay the Arches ${money(S.own.tax)} a week`:''}</li>`:'')+
     (ctl.length?open.map(k=>{const R=RACKETS[k],r=rkOf(k);return `<li>${R.n.charAt(0).toUpperCase()+R.n.slice(1)} (${LOCS[R.where].n}): ${r?`${firmLabel(r.firm)}, ${r.worker?`${short(r.worker)} works it`:`${short(controls(r.firm).boss)}'s people work it`}${fit(k,r.firm)>1?' (suits them)':fit(k,r.firm)<1?' (not their kind of work)':''}`:'nobody on it'}</li>`}).join(''):'')}
+// Other modules change these through a setter: an imported binding can't be assigned.
+const setTalkShown = v => (talkShown = v);
+const setDiaryShown = v => (diaryShown = v);
+export { DIARY_START, diaryShown, TALK_START, talkShown, byDay, renderStanding, render, burnerStat, firmLines, ownLines, setTalkShown, setDiaryShown };

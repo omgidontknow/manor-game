@@ -1,3 +1,18 @@
+import { T } from '../tuning.js';
+import { LOCS } from '../content/places.js';
+import { NPCS } from '../content/people.js';
+import { COPHE } from '../content/world.js';
+import { REPEATS } from '../content/jobs.js';
+import { NO_BUYER, SELL_TO } from '../content/boroughs.js';
+import { N, S, regard, short } from '../state.js';
+import { addFact, between, chance, dateShort, heat, log, money, pick, reps, weekdayOf } from '../core.js';
+import { fam, knowFace, officerFor, searchChance } from './police.js';
+import { remember } from './memory.js';
+import { present } from './arches.js';
+import { addRep } from './standing.js';
+import { isBoss } from './boss.js';
+import { knowAddress } from './home.js';
+
 function runJob(j,cid){
   const s=S,loc=s.sel,n=reps(j.id,loc),area=s.area[loc]||0,c=cid&&N(cid),who=cid?short(cid):'';
   s.hist.push({a:j.id,loc,d:s.day,c:cid||null});
@@ -46,3 +61,4 @@ function whereToSell(k,v){const b=(SELL_TO[k]||SELL_TO.goods).filter(([id,loc])=
   const full=b.filter(x=>x[2]>=.9).map(x=>short(x[0])),less=b.filter(x=>x[2]<.9).map(x=>short(x[0]));
   const names=full.length?full:less;
   return `${names.length>1?names.slice(0,-1).join(', ')+' or '+names.at(-1):names[0]} should pay about ${money(v)}${full.length&&less.length?` (${less.join(' or ')} a bit less)`:''}`}
+export { runJob, whereToSell };

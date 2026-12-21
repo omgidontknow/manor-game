@@ -1,10 +1,19 @@
 // Hooks the interface fills in. The rules call these; they never touch the screen themselves.
+import { T } from './tuning.js';
+import { LOCS } from './content/places.js';
+import { FACTS } from './content/facts.js';
+import { S, regard } from './state.js';
+import { initNpc } from './sim/people.js';
+import { initAr } from './sim/arches.js';
+import { knowAddress } from './sim/home.js';
+import { theItem } from './sim/verbs.js';
+import { noticeLead } from './sim/kostas.js';
+
 const UI={changed(){},dayEnded(){}};
 const ARREST_AT=T.police.arrestAt, WARN_AT=T.police.warnAt;
 
 
 const KEY='manor-phase0-v1';
-let S;
 const fresh=seed=>({day:1,slot:0,cash:T.money.startCash,debt:0,loc:'flat',sel:'flat',goods:[],order:null,seed:seed??Date.now()%1000000007,today:[],start:T.money.startCash,earned:0,spent:0,sold:0,report:null,
   att:0,area:{},facts:{},hist:[],sales:[],low:false,debug:false,v:3,npc:initNpc(),rep:0,flags:{},person:null,...DEFCOPY(),firms:{arches:initAr()}});
 const DEF={mapStyle:'day',voices:true,seen:null,vb:null,zoomIn:false,pan:null,stash:{goods:[],supply:0},fit:0,fakeId:0,gate:0,lockup:0,event:null,clean:0,supply:0,burner:0,driver:0,solicitor:0,arrears:0,locked:false,home:'flat',hs:{goods:[],supply:0},addr:0,payouts:[]};
@@ -66,3 +75,4 @@ function addFact(k,known,text){
 const boroOfLoc=loc=>(LOCS[loc]&&LOCS[loc].b)||'kf';
 function heat(loc,amount){S.att=Math.min(20,S.att+amount);S.area[loc]=Math.min(20,(S.area[loc]||0)+amount);
   S.attB=S.attB||{};const b=boroOfLoc(loc);S.attB[b]=Math.min(20,(S.attB[b]||0)+amount*.6)}
+export { UI, ARREST_AT, WARN_AT, KEY, fresh, DEF, DEFCOPY, migrate, rnd, between, chance, pick, rndF, pickF, money, CAL_START, DAYN, MONN, dateOf, dateShort, dateLong, weekdayOf, ordinal, dayAhead, dayAgo, fillDays, log, tagGot, soldLog, reps, strength, factText, soldRecently, bernieRate, bulk, glut, addFact, boroOfLoc, heat };

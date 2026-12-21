@@ -1,6 +1,20 @@
 // Your own firm (content/rackets.js). S.own: {n, day, rackets:{racketId: crewId}, tax, taxDue, week, weekFrom}.
 // You can found one, or take over an existing firm, first. Whichever comes first is the firm you run yourself;
 // any firm you take after that, you install someone to run (decided 20 December).
+import { T } from '../tuning.js';
+import { NPCS } from '../content/people.js';
+import { FIRMS } from '../content/world.js';
+import { RACKETS } from '../content/rackets.js';
+import { N, S, regard, short } from '../state.js';
+import { between, chance, heat, log, money } from '../core.js';
+import { remember } from './memory.js';
+import { cornerOf, has } from './people.js';
+import { present, quitCrew, setRole } from './arches.js';
+import { firmIsYours } from './firm.js';
+import { addRep } from './standing.js';
+import { installArches, isBoss } from './boss.js';
+import { NEEDS, VERBS, WORDS } from './verbs.js';
+
 
 const ownsFirm=()=>!!S.own;
 // Saves from before rackets belonged to firms
@@ -34,30 +48,9 @@ function refusal(b,f,k){const R=RACKETS[k],held=Object.values(S.rk||{}).filter(r
 // How well a racket suits the firm holding it: more money and less heat where it fits, the reverse where it doesn't.
 const fit=(k,f)=>f==='own'?1:RACKETS[k].suits.includes(f)?1.2:.8;
 
-Object.assign(NEEDS,{
- hasPhoneLine:()=>!!S.line,
- fencedEnough:()=>(S.soldEver||0)+(S.sold||0)>=15,   // you've sold enough hooky goods to know the trade
- gazDeals:()=>!!S.flags.carDeal||(!!N('gaz').met&&regard('gaz')>=2),
- knowsAvenues:()=>S.seen.includes('avenues')&&!!N('anjali').met,
- knowsSteve:()=>!!N('steve').met&&S.seen.includes('wholesale'),
- // founding: no firm yet, a base (the lock-up), someone in your crew, and at least two rackets you could run
- foundReady:()=>!ownsFirm()&&S.lockup>S.day&&crewNow().length>=(isBoss()?2:1)&&racketsOpen().length>=2,   // running the Arches too: one more, to put in charge of one of them
- canFound:()=>NEEDS.foundReady()&&S.day-(S.flags.foundLater||-99)>=7,
- bothFirms:()=>!!S.own&&isBoss()&&!S.own.runBy,
- ownDaysAtLeast:n=>!!S.own&&S.day-S.own.day>=n
-});
-Object.assign(WORDS,{ownName:()=>S&&S.own?S.own.n:'your firm'});
-Object.assign(VERBS,{
- found:name=>{S.own={n:name,day:S.day,tax:0,runBy:null};addRep(2,'kf');if(isBoss())S.flags.ownSplit=1;
-   return `${name.charAt(0).toUpperCase()+name.slice(1)} it is.${isBoss()?' You can\'t run this and the Arches both: one of them needs someone in charge.':' Put your crew on the rackets from the places they\'re run, or from their cards.'}`},
- // someone runs your own firm for you: they staff the rackets and take a share; their loyalty matters like any installed boss
- ownManager:id=>{quitCrew(id);S.own.runBy=id;S.own.seen=S.day;S.flags.ownInstall=0;remember(id,'put-me-in-charge',6,'favour',{t:3,r:2});setRole(id,`Runs ${S.own.n} for you`);
-   return `${short(id)} runs ${S.own.n} for you now.`},
- ownTax:v=>{S.own.tax=v;S.own.taxDue=S.day+7},
- installArches:id=>installArches(id),
- ownPromise:()=>{const b=S.ar.boss;if(regard(b)>=3){remember(b,'kept-off-our-corners',2,'favour',{t:.5});return `${short(b)} takes your word. For now.`}
-   S.ar.war=true;remember(b,'set-up-on-our-patch',4,'threat',{t:-3});return `${short(b)} doesn't know you well enough to take your word. The Arches will come for you.`}
-});
+
+
+
 
 // Putting crew on a racket and taking them off (a firm you run yourself), from its place or their card.
 function putOnRacket(id,k,f){const R=RACKETS[k],nm=short(id);return{l:`Put ${nm} on the ${R.n}`,h:`Uses an action. For ${firmLabel(f)}. ${R.h}`,ok:()=>!(N(id).out>S.day),
@@ -122,3 +115,31 @@ function ownManagerDay(news){const O=S.own,b=O.runBy,P=T.firms;
   if(g<=P.turnBelow&&(O.warned||0)>=2&&(has(b,'ambitious')||has(b,'greedy')||g<=P.turnBelow-2)){remember(b,'stopped-answering-to-you',4,'threat',{t:-2});
     news.push(['',`${short(b)} has taken ${O.n} for himself, rackets and all. It doesn't answer to you any more.`,{must:1,channel:'line'}]);firmTakesRackets('own');S.own=null;return false}
   return true}
+// What this module adds to the shared tables. sim/init.js runs it once all content has loaded.
+function initOwn(){
+  Object.assign(NEEDS,{
+   hasPhoneLine:()=>!!S.line,
+   fencedEnough:()=>(S.soldEver||0)+(S.sold||0)>=15,   // you've sold enough hooky goods to know the trade
+   gazDeals:()=>!!S.flags.carDeal||(!!N('gaz').met&&regard('gaz')>=2),
+   knowsAvenues:()=>S.seen.includes('avenues')&&!!N('anjali').met,
+   knowsSteve:()=>!!N('steve').met&&S.seen.includes('wholesale'),
+   // founding: no firm yet, a base (the lock-up), someone in your crew, and at least two rackets you could run
+   foundReady:()=>!ownsFirm()&&S.lockup>S.day&&crewNow().length>=(isBoss()?2:1)&&racketsOpen().length>=2,   // running the Arches too: one more, to put in charge of one of them
+   canFound:()=>NEEDS.foundReady()&&S.day-(S.flags.foundLater||-99)>=7,
+   bothFirms:()=>!!S.own&&isBoss()&&!S.own.runBy,
+   ownDaysAtLeast:n=>!!S.own&&S.day-S.own.day>=n
+  });
+  Object.assign(WORDS,{ownName:()=>S&&S.own?S.own.n:'your firm'});
+  Object.assign(VERBS,{
+   found:name=>{S.own={n:name,day:S.day,tax:0,runBy:null};addRep(2,'kf');if(isBoss())S.flags.ownSplit=1;
+     return `${name.charAt(0).toUpperCase()+name.slice(1)} it is.${isBoss()?' You can\'t run this and the Arches both: one of them needs someone in charge.':' Put your crew on the rackets from the places they\'re run, or from their cards.'}`},
+   // someone runs your own firm for you: they staff the rackets and take a share; their loyalty matters like any installed boss
+   ownManager:id=>{quitCrew(id);S.own.runBy=id;S.own.seen=S.day;S.flags.ownInstall=0;remember(id,'put-me-in-charge',6,'favour',{t:3,r:2});setRole(id,`Runs ${S.own.n} for you`);
+     return `${short(id)} runs ${S.own.n} for you now.`},
+   ownTax:v=>{S.own.tax=v;S.own.taxDue=S.day+7},
+   installArches:id=>installArches(id),
+   ownPromise:()=>{const b=S.ar.boss;if(regard(b)>=3){remember(b,'kept-off-our-corners',2,'favour',{t:.5});return `${short(b)} takes your word. For now.`}
+     S.ar.war=true;remember(b,'set-up-on-our-patch',4,'threat',{t:-3});return `${short(b)} doesn't know you well enough to take your word. The Arches will come for you.`}
+  });
+}
+export { ownsFirm, migrateRackets, runsAFirm, rkOf, racketOf, crewNow, racketsOpen, firmLabel, firmsYouControl, directFirm, controls, refusal, fit, putOnRacket, takeOffRacket, giveRacket, takeRacketBack, racketActs, racketPersonActs, racketDay, firmTakesRackets, ownManagerDay, initOwn };

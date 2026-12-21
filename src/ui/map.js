@@ -1,3 +1,12 @@
+import { LOCS } from '../content/places.js';
+import { BG, BORO, WIN } from '../content/mapart.js';
+import { S } from '../state.js';
+import { streetLevel } from '../reveal.js';
+import { locOf } from '../sim/people.js';
+import { homeLoc } from '../sim/home.js';
+import { $ } from './dom.js';
+import { save } from './platform.js';
+
 const boroOf=id=>LOCS[id].b||'kf';
 const maxZoom=()=>Math.max(1,S.vb[2]/200);
 function curView(){const[x,y,w,h]=S.vb,z=Math.min(Math.max(S.zoom||1,1),maxZoom());if(z<=1.001)return[x,y,w,h];
@@ -89,3 +98,4 @@ function labelPlan(seen,vx,vy,vw,vh,k,fs,few){
     return{out,clash}};
   let best=null;for(const f of [fs,fs*.85,fs*.72]){const p=plan(f);if(!best||p.clash<best.clash)best=p;if(p.clash===0)break}
   return best.out}
+export { boroOf, maxZoom, curView, drawMap, labelPlan };

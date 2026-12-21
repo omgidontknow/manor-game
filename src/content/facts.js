@@ -25,3 +25,4 @@ Object.assign(FACTS,{
 });
 
 Object.assign(FACTS,{burglary:{t:'A flat on the Ferndale estate was burgled while the family were away',w:3}});
+export { FACTS };

@@ -2,6 +2,19 @@
 // Cast and built to Part 3 of the design doc: a firm, trade, locals, police, ties, hooks and a way in.
 // Harrowgate: rough, haulage yards and a wholesale market. The Novak yard moves cars and goods; vehicle crime.
 // Hollins Park: leafy and rich. The Quinlans, an old family firm: pubs, protection, building sites; burglary.
+import { LOCS } from './places.js';
+import { GOSSIPS } from './gossip.js';
+import { FACTS } from './facts.js';
+import { FAVOURS, INTEL, NPCS, RECRUIT, RELS } from './people.js';
+import { LOOK } from './looks.js';
+import { COMMUNITIES } from './world.js';
+import { OPPS } from './tips.js';
+import { ACTS } from './jobs.js';
+import { MEMS } from './memories.js';
+import { STORIES } from './events.js';
+import { VOICES } from './voices.js';
+import { ASKS } from './asks.js';
+
 
 Object.assign(LOCS,{
  // Harrowgate
@@ -302,3 +315,4 @@ Object.assign(MEMS,{
  'refused-mr-novak':{t:'Refused Mr Novak',kind:'threat'},'refused-dad':{t:'Refused Dad',kind:'threat'},'took-my-job':{t:'Took my job',kind:'talk'},
  'used-me':{t:'Used me',kind:'threat'},'helped-me-when-i-was-desperate':{t:'Helped me when I was desperate',kind:'favour'}
 });
+export { BUYERS, SELL_TO, NO_BUYER, HARROW_ACTS, HOLLINS_ACTS };

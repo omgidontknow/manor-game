@@ -1,4 +1,15 @@
 // ---------- NPC voices: Claude writes what people say. The rules still decide what happens. ----------
+import { NPCS } from '../content/people.js';
+import { VOICES } from '../content/voices.js';
+import { N, S, short } from '../state.js';
+import { dateLong } from '../core.js';
+import { memLine, memPattern, mood } from '../reveal.js';
+import { memTop } from '../sim/memory.js';
+import { role } from '../sim/arches.js';
+import { foldTips } from '../sim/tips.js';
+import { save } from './platform.js';
+import { render } from './render.js';
+
 let SAMPLE=null;
 try{window.claude?.use?.('sample')?.then(s=>{SAMPLE=s;if(S)render()}).catch(()=>{})}catch(e){}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -32,3 +43,6 @@ function outcomeHtml(){if(!lastOut||lastOut.loc!==S.sel||lastOut.person!==(S.per
   return `<ul class="outcome" id="outcome" aria-live="polite">${lines.map(x=>`<li class="${x.c}${x.wait?' wait':''}${x.v?' voiced':''}">${esc(x.t)}</li>`).join('')}</ul>`}
 function renderLog(){const oc=document.getElementById('outcome');if(oc)oc.outerHTML=outcomeHtml();const el=document.getElementById('log');if(!el||!S)return;
   el.innerHTML=foldTips(S.today).map(x=>`<li class="${x.c}${x.wait?' wait':''}${x.v?' voiced':''}">${esc(x.t)}</li>`).join('')||'<li class="empty">Pick a place on the map and get to work.</li>'}
+// Other modules change these through a setter: an imported binding can't be assigned.
+const setLastOut = v => (lastOut = v);
+export { SAMPLE, esc, voice, lastOut, outcomeHtml, renderLog, setLastOut };

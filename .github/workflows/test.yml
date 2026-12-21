@@ -6,13 +6,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 22, cache: npm }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      - run: npm ci
       - name: Build
-        run: python3 build.py
+        run: npm run build
       - name: Rules, content and balance
         run: node tests/run.js
+      - name: Rules as real modules match the bundle
+        run: node tests/modules.mjs
       - name: Audit (words match the world)
         run: node tests/audit.js 40 4 --strict
       - name: Phone smoke test

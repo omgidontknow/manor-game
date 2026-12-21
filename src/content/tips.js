@@ -15,3 +15,4 @@ const OPPS=[
  {k:'party',loc:'halls',who:'theo',l:'Supply the halls party',tip:'Massive party in halls {until}. I need ten deals and I can\'t get them myself.',cash:180,p:.75,att:2,ev:.15,facts:['ashdeal'],needSupply:3},
  {k:'boat',open:0,loc:'pier',who:'yusuf',l:'Help Yusuf with a night crossing',tip:'Got a big crossing tonight. Need a second pair of hands. £120.',cash:120,p:.8,att:1.5,ev:.15,facts:['river']}
 ];
+export { OPPS };

@@ -1,4 +1,13 @@
 // Money pressures: wages, crew who want more, tips that need money up front, returns that may not land.
+import { T } from '../tuning.js';
+import { NPCS } from '../content/people.js';
+import { N, S, regard, short } from '../state.js';
+import { between, chance, dateShort, log, money } from '../core.js';
+import { remember } from './memory.js';
+import { has } from './people.js';
+import { present } from './arches.js';
+import { addRep } from './standing.js';
+
 const wageOf=id=>N(id).wage||T.money.crewWage;
 function riseCandidate(){return Object.keys(NPCS).find(id=>{const x=N(id);if(!x.crew||!present(id)||S.day-(x.asked||-99)<T.money.askGap)return false;
   const busy=x.jobs.filter(d=>S.day-d<14).length>=4||Object.values(S.ar.work).includes(id);
@@ -31,3 +40,4 @@ function lineDay(news,arrest){const L=S.line;if(!L)return;const P=T.money.line;
 function burnerDay(news){if(!S.burner)return;const last=S.burner-1,crew=Object.keys(NPCS).some(id=>N(id).crew&&present(id));
   if(last===S.day+1)news.push(['','Your burner\'s got one more day in it. Bernie sells another for £30.',{must:1,channel:'line'}]);
   else if(last===S.day)news.push(['',crew?'Your burner died tonight. You can\'t call your crew until you get another: Bernie sells them for £30.':'Your burner died tonight. Bernie sells another for £30.',{must:1,channel:'line'}])}
+export { wageOf, riseCandidate, oppDeal, payoutDay, lineDay, burnerDay };

@@ -109,3 +109,4 @@ Object.assign(INTEL,{
  kwame:'Nell from the Gazette is writing about the Velvet. Julian\'s furious.',
  nell:'Somebody in Thamesford Central is leaking to the Wharf. I just can\'t prove who.'
 });
+export { NPCS, RECRUIT, RELS, FAVOURS, INTEL };

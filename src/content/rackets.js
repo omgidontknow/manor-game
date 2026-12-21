@@ -5,6 +5,10 @@
 //          'job' is a chance of a cash score, 'supply' buys you deals cheaply once a week
 //   open   the condition (a NEEDS name) that makes it available     where  the place it's run from
 //   suits  firms it fits (more money, less heat)   refuse  firms whose boss would turn it down, and why, in their words
+import { NPCS } from './people.js';
+import { MEMS } from './memories.js';
+import { STORIES } from './events.js';
+
 const RACKETS={
  round:{n:'dealing round',open:'hasPhoneLine',where:'ferndale',role:'runner',kind:'sellSupply',suits:['arches'],refuse:{quinlan:'Pat never let drugs near the family. Neither will I.'},per:[1,3],price:[40,50],heat:.4,crewHeat:.5,
    h:'They take the dealer\'s phone round the estate every night, selling the deals you hold. Needs stock'},
@@ -57,3 +61,4 @@ STORIES.splice(2,0,
    {l:'Promise to keep off their corners',h:'Only if they rate you. Otherwise it\'s war',do:[['flagSet','ownNoticed',1],['ownPromise']]},
    {l:'Refuse',h:'The Arches will come for you',do:[['flagSet','ownNoticed',1],['ar','war',true],['remember','@boss','wouldnt-pay-to-operate',4,'threat',{t:-3}]],say:'Word comes back the same night: you\'ve made a mistake.'}]}
 );
+export { RACKETS };

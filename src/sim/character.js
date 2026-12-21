@@ -2,6 +2,18 @@
 // All of these share the news budget, except callbacks, which only happen when you choose to talk to someone.
 
 // Callbacks: when you talk to someone, they may bring up one specific thing from their memory of you.
+import { T } from '../tuning.js';
+import { NPCS } from '../content/people.js';
+import { ASKS, TEXTS } from '../content/asks.js';
+import { N, S, regard, short } from '../state.js';
+import { chance, dateShort, dayAgo, fillDays, log, pick, pickF } from '../core.js';
+import { memText } from '../reveal.js';
+import { BAD, GOOD, memTop, remember } from './memory.js';
+import { cornerOf } from './people.js';
+import { present } from './arches.js';
+import { closeness } from './news.js';
+import { recallSaid } from './speech.js';
+
 function callbackFor(id){const x=N(id);if(S.day-(x.cbDay||-99)<T.character.callbackGap)return null;
   const m=memTop(id,8).filter(m=>m.d<S.day&&!m.cb&&m.w>=T.character.callbackWeight).sort((a,b)=>b.w-a.w)[0];
   if(!m)return null;m.cb=S.day;x.cbDay=S.day;return m}
@@ -37,3 +49,4 @@ function textDay(news){if(!(S.burner>S.day))return;
   let sent=0;for(const id of cands){if(sent>=T.character.textsPerNight)break;if(!chance(T.character.textChance))continue;
     const g=regard(id),pool=N(id).crew&&g>=0?(cornerOf(id)?TEXTS.corner.concat(TEXTS.crew):TEXTS.crew):g>=3?TEXTS.warm:g<=-5?TEXTS.hostile:g<=-2?TEXTS.cold:null;if(!pool)continue;
     const fresh=pool.filter(l=>!news.some(n=>n[1]===l));if(!fresh.length)continue;news.push([short(id),pickF(fresh),{direct:1,w:1,channel:'text',until:S.day+1}]);sent++}}
+export { callbackFor, callbackLine, callbackLineOld, askDay, askDef, askActs, textDay };

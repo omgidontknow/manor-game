@@ -36,4 +36,4 @@ const FIRMS={
  quinlan:{n:'the Quinlans',base:'royaloak',outTo:'parade',roster:['pat','siobhan','declan','frank','cormac'],boss0:'pat',grip0:8,heirs:['siobhan','declan','frank'],b:'hollins'}
 };
 const CREWS=FIRMS;   // older name, kept so existing code reads the same
-
+export { BOROUGHS, BEAT, COPHE, CORNERS, CORNER_LOC, COMMUNITIES, BORO_N, FIRMS, CREWS };

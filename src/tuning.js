@@ -90,3 +90,4 @@ const T={
     checkIn:.2                                    // showing your face at the Arches
   }
 };
+export { T };

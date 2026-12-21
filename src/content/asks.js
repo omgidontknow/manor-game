@@ -27,3 +27,4 @@ const TEXTS={
  cold:['You\'ve got a nerve','Don\'t come round here','I know what you did','Funny how you only call when you want something'],
  hostile:['You\'ll get yours','Watch your back','Everyone knows what you are','I\'m not done with you']
 };
+export { ASKS, TEXTS };

@@ -73,3 +73,4 @@ const STORIES=[
   choices:[{l:'Watch Dex for her',h:'Dangerous if Dex notices',do:[['flagSet','watchDex','{day}'],['remember','shona','agreed-to-watch-dex',2,'favour',{t:2}]],say:'Shona nods once. “Quietly.”'},
    {l:'“Not my business.”',do:[['remember','shona','turned-me-down',1,'talk',{t:-.5}]],say:'“Fair enough,” she says, and writes you off.'}]}
 ];
+export { STORIES };

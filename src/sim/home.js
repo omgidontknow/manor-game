@@ -1,6 +1,17 @@
 // Home: what it holds, who notices you living there, and what happens when the police find it.
 // S.home: key in HOMES, or 'none' after an eviction. S.hs: what's kept at home.
 // S.addr: how well the police know where you live (hidden, 0–10). Revealed only through neighbours.
+import { T } from '../tuning.js';
+import { NPCS } from '../content/people.js';
+import { HOMES } from '../content/homes.js';
+import { N, S, regard, short } from '../state.js';
+import { addFact, boroOfLoc, chance, heat, log, money, pick, strength } from '../core.js';
+import { aboutYou } from '../reveal.js';
+import { knowFace } from './police.js';
+import { remember } from './memory.js';
+import { present } from './arches.js';
+import { placeSaid } from './tips.js';
+
 const home=()=>HOMES[S.home]||null;
 const homeLoc=()=>home()?home().loc:null;
 const homeLoad=()=>S.hs.goods.length+S.hs.supply;
@@ -70,3 +81,4 @@ function homeDay(news){const h=home();
 // When someone first has a home to offer you, they say so, once.
 function homeWordDay(news){Object.entries(HOMES).forEach(([k,h])=>{const o=h.offer;if(!o||!o.personal||S.home===k||(S.flags.homeSaid||{})[k]||!present(o.by)||!offerKnown(h))return;
   (S.flags.homeSaid=S.flags.homeSaid||{})[k]=1;news.push([short(o.by),[o.tell,placeSaid(o.at,o.tell+' '+short(o.by))].filter(Boolean).join(' '),{direct:1,w:2}])})}
+export { home, homeLoc, homeLoad, homeRoom, roomWords, stashAtHome, knowAddress, offerKnown, homeOffers, moveTo, homelessNight, homeDay, homeWordDay };

@@ -1,3 +1,18 @@
+import { T } from '../tuning.js';
+import { LOCS } from '../content/places.js';
+import { NPCS } from '../content/people.js';
+import { BORO_N } from '../content/world.js';
+import { OPPS } from '../content/tips.js';
+import { N, S, regard, short } from '../state.js';
+import { chance, dateShort, fillDays, log, money, pick, rnd } from '../core.js';
+import { remember } from './memory.js';
+import { locOf } from './people.js';
+import { present } from './arches.js';
+import { addRep, aw } from './standing.js';
+import { closeness } from './news.js';
+import { oppDeal } from './money.js';
+import { job } from './verbs.js';
+
 function oppJob(o){return job({id:'opp-'+o.k,l:`★ ${o.l}`,h:`Tip from ${short(o.who)}. One time only, until ${dateShort(o.exp)}`,k:o.k2,item:o.item,lo:o.lo&&o.lo*tipBonus(o.who),hi:o.hi&&o.hi*tipBonus(o.who),cash:o.cash&&o.cash*tipBonus(o.who),p:o.p,att:o.att,ev:o.ev,facts:o.facts||['hoodie'],noun:'jobs like this',rep:(o.rep||0)+.6,deliver:o.deliver,
   ok:o.needSupply?s=>s.supply>=o.needSupply:undefined,
   hint:o.needSupply?s=>s.supply>=o.needSupply?`Tip from ${short(o.who)}. Uses ${o.needSupply} of your deals. Until ${dateShort(o.exp)}`:`Needs ${o.needSupply} deals. Taz sells them`:undefined,
@@ -105,3 +120,4 @@ function foldTips(lines){const done={};lines.forEach(l=>{if(l.tip&&l.part==='don
     const c=ds.some(x=>x.c==='bad')?'bad':ds.some(x=>x.c==='good')?'good':'';
     out.push({t:`★ ${short(l.who)}'s tip, ${l.what.charAt(0).toLowerCase()+l.what.slice(1)}: ${ds.map(x=>x.t).join(' ')}`,c})});
   return out}
+export { oppJob, oppGame, oppActs, oppDay, forBuyer, forBernie, soldOrderElsewhere, ordersDay, GENERIC, PROPER, placeSaid, timeSaid, SAYS_WHEN, tipSaid, tipWhere, tipFree, tipOpenFor, tipsAllowed, tipRoom, noteTip, openTip, visit, askTip, dayRoll, bumpInto, tipBonus, tagTip, foldTips };

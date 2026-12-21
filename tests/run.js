@@ -1,5 +1,5 @@
 // Manor test suite: content lint, invariants, replay determinism, balance bots.
-// Usage: node tests/run.js   (after python3 build.py)
+// Usage: node tests/run.js   (after npm run build)
 const path = require('path');
 const load = () => require(path.join(__dirname, '../dist/sim.js'))();
 let fails = 0, warns = 0;
@@ -561,8 +561,9 @@ function invariants(M, where) {
 
 // ---------- Bots ----------
 // strategy(M, r) → {loc, pick(options)}; options are [{a, person}]
-function play(strategy, seed, days, check, opts) {
-  const M = load(); M.loadState({}, null, seed);
+// game: play this copy of the rules instead of a fresh one (tests/modules.mjs passes the native modules).
+function play(strategy, seed, days, check, opts, game) {
+  const M = game || load(); M.loadState({}, null, seed);
   if (opts && opts.revealAll) { M.S.seen = Object.keys(M.LOCS).filter(l => !M.LOCS[l].hidden); M.S.cash = 300 }
   const r = rng(seed * 7 + 1); let steps = 0, arrests = 0, guard = 0;
   while (M.S.day <= days && guard++ < days * 20) {

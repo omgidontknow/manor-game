@@ -14,3 +14,4 @@ const GOSSIPS={};
 const ASHGOSSIP=[['Kwame','Velvet\'s queue was round the corner again. Julian\'s printing money.'],['Freddie','Literally everyone at the Vine is on something. It\'s the economy.'],['Mira','Rocco broke a lad\'s wrist on the door. Julian paid it away.'],['Theo','Velvet put their prices up. Students are skint. Opportunity, right?']];
 
 Object.assign(GOSSIPS,{kf:GOSSIP,salt:SALTGOSSIP,ash:ASHGOSSIP});
+export { GOSSIP, SALTGOSSIP, GOSSIPS, ASHGOSSIP };

@@ -1,4 +1,14 @@
 // ---------- Phase 4: the Arches power struggle, territory and story events ----------
+import { T } from '../tuning.js';
+import { NPCS, RECRUIT } from '../content/people.js';
+import { CORNERS, CORNER_LOC } from '../content/world.js';
+import { N, S, regard, short } from '../state.js';
+import { addFact, between, chance, dateShort, heat, log, money } from '../core.js';
+import { has_mem, remember } from './memory.js';
+import { firmIsYours, firmMembers } from './firm.js';
+import { isBoss, takeOver } from './boss.js';
+import { NEEDS, archesVouch } from './verbs.js';
+
 
 const initAr=()=>({boss:'ray',grip:7,webbRay:3,backed:null,dexOut:false,war:false,taxPaid:0,corners:{north:'arches',south:'arches',rec:'arches'},work:{},gone:[]});
 const role=id=>N(id).role||NPCS[id].role;
@@ -79,3 +89,4 @@ function archesWordDay(news){if(isBoss()||firmIsYours('arches')||S.ar.war)return
     news.push([short(by),`${why}If you want work, come to the Arches. Packages to the estate, fifty a run. Don't open them.`,{direct:1,w:3}])}
   else if(S.flags.archesKnowSaid&&!S.flags.archesTrustSaid&&NEEDS.archesTrusts()&&NEEDS.rayTrusts()){S.flags.archesTrustSaid=1;
     news.push([short(by),`${S.ar.runs} runs and not one went missing. ${short(S.ar.boss)}'s noticed. There's a longer one if you want it, from the Arches over to Saltwharf. Ninety quid.`,{direct:1,w:3}])}}
+export { initAr, role, present, canRecruit, bossName, myCorners, leave, quitCrew, tidyCrew, setRole, arrestMember, succession, coup, arDay, cornerRentDay, archesWordDay };

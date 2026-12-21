@@ -1,3 +1,14 @@
+import { LOCS } from './content/places.js';
+import { NPCS } from './content/people.js';
+import { MEMS } from './content/memories.js';
+import { N, S, regard, short } from './state.js';
+import { dateShort, dayAgo } from './core.js';
+import { memTally } from './sim/memory.js';
+import { present } from './sim/arches.js';
+import { idOf } from './sim/news.js';
+import { members } from './sim/boss.js';
+import { speak } from './sim/speech.js';
+
 const STREET=['Quiet.','A patrol car has been past a couple of times.','Police about. Shopkeepers are watching people.','Crawling with police.'];
 const streetLevel=a=>a<2?0:a<4?1:a<7?2:3;
 
@@ -68,3 +79,4 @@ function stillTrue(t){if(/\b(was|used to|back on day|gone|left)\b/.test(t))retur
   for(const id of Object.keys(NPCS)){if(ARCHES_NAMES[NPCS[id].sh]||NPCS[id].police)continue;const nm=NPCS[id].sh||NPCS[id].n.split(' ')[0];if(new RegExp('\\b'+nm+'\\b').test(t)&&!present(id))return false}
   return true}
 const trueTalk=list=>list.filter(g=>stillTrue(Array.isArray(g)?g[1]:g)&&(!Array.isArray(g)||!idOf(g[0])||present(idOf(g[0]))));
+export { STREET, streetLevel, famWord, WARM, COLD, SCARED, mood, say, MOODBG, commWord, aboutYou, COMM_SHORT, ago, ORD, nth, lc, memText, memNote, dayName, memLine, VERB, memPattern, ARCHES_NAMES, stillTrue, trueTalk };

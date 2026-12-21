@@ -135,3 +135,4 @@ const LOCK_ACTS=[
  {l:'Collect your stash',needs:[['running','lockup'],['stashHas']],hint:'{stashed} stored here',do:[['collectLockup'],['say','Took everything out of the lock-up.']]}
 ];
 Object.assign(ACTS,SALT_ACTS,ASH_ACTS,{lockup:LOCK_ACTS});
+export { ORDERS, ORDER_JOB, REPEATS, ACTS, SALT_ACTS, ASH_ACTS, LOCK_ACTS };

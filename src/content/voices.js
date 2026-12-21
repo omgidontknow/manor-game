@@ -68,3 +68,4 @@ const VOICES={
  marsh:{speech:'Pleasant, community-officer manner, firm underneath',never:'Lets something slide, gets rattled',cares:'Hollins Park staying quiet, doing things properly'},
  royle:{speech:'Gruff, off-duty manner even on duty. Hints he can be persuaded',never:'Does anything he doesn\'t have to, refuses a drink',cares:'His comfort, his pension, a bit on the side'}
 };
+export { VOICES };

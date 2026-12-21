@@ -44,3 +44,4 @@ Object.assign(LOOK,{
  nair:{s:'#a87552',h:'bun',hc:'#141414',c:'#1f2937',x:['collar','earrings']},
  dunn:{s:'#f0c4a8',h:'short',hc:'#d1a14a',c:'#1d2533',x:['police','hivis','young']}
 });
+export { LOOK };
