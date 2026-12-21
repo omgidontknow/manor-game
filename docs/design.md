@@ -618,7 +618,7 @@ A save made before a character existed picks them up when it’s loaded.
 
 ### Growing the phrasebank
 
-The phrasebank (content/lines.js, spoken through sim/speech.js) is to grow from about 350 lines to about 3,500. Size isn’t a concern: 3,500 lines add roughly 160 KB to a 475 KB game. Quality is.
+The phrasebank (content/lines.ts, spoken through sim/speech.ts) is to grow from about 350 lines to about 3,500. Size isn’t a concern: 3,500 lines add roughly 160 KB to a 475 KB game. Quality is.
 
 **Targets**
 

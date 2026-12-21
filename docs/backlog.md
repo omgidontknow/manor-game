@@ -8,7 +8,7 @@ Priority: **Now**, **Next**, **Later**.
 
 | Item | Area | Notes |
 | --- | --- | --- |
-| Foundations: modules, types, pure step, saves | Engineering | Plan in docs/foundations.md, steps 0–9 in order, no new features meanwhile. Steps 0 (baseline) and 1 (modules, esbuild) done; next is step 2, TypeScript. TypeScript decided; three owner decisions left at the end of the plan. |
+| Foundations: modules, types, pure step, saves | Engineering | Plan in docs/foundations.md, steps 0–9 in order, no new features meanwhile. Steps 0 (baseline) and 1 (modules, esbuild) done. Step 2 (TypeScript) under way: files are `.ts`, 139 type errors left. TypeScript decided; three owner decisions left at the end of the plan. |
 | Playtest balance: tips, homes, raids and boss mode | Balance | Everything so far is tuned by bots, not by play. Bots are raided in most runs and arrested 4–5 times in 60 days. |
 | Check live NPC voices work end to end | Voices | Opt-in now (Playtest panel). Never seen working in testing: the sandbox can't reach Claude. |
 
@@ -16,7 +16,7 @@ Priority: **Now**, **Next**, **Later**.
 
 | Item | Area | Notes |
 | --- | --- | --- |
-| The person screen's burner hint never shows | Interface | `ui/render.js` tests `crew.length`, but no `crew` is defined there: it finds the page's `<ul id="crew">`, so the "crew can't take jobs without a burner" hint is never shown. Found in foundations step 1; left as it was so the step changes nothing. |
+| The person screen's burner hint never shows | Interface | `ui/render.ts` tests `crew.length`, but no `crew` is defined there: it finds the page's `<ul id="crew">`, so the "crew can't take jobs without a burner" hint is never shown. Found in foundations step 1; left as it was so the step changes nothing. |
 | Grow the phrasebank to ~3,500 lines | Voices | See "Growing the phrasebank" in docs/design.md: targets, rules, generate → judge → test → review, one commit per batch. |
 | Own lines for every character | Voices | Step 4 of "Adding a person". ~30 characters have own lines; 36 speak only from their crowd. Good first batch. |
 | Requests whose words don't match their deadline | Writing | Tips and 'tonight'/'tomorrow' asks are fixed and tested. Check the remaining asks ("this week", no time word) read true against their deadlines. |

@@ -104,6 +104,11 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
   built from the content, so a mistyped `dex` fails to compile.
 - Where the type checker now enforces a content lint rule, keep the lint test anyway: it also checks content data.
 - **Done when:** `tsc --noEmit` is clean in strict mode, and the hashes match.
+- **Progress, 21 December 2026:** every file is `.ts` (imports name `.ts`; only erasable type syntax, so Node runs
+  the rules without a compile step). 17 functions were called with fewer arguments than they declare, which JS
+  allows; their trailing parameters are now marked optional (220 errors). 139 errors remain, nearly all content
+  tables of mixed shape and objects built up field by field. Next: types for the game state, a person's state, a
+  memory, a place, a person, an action, a job and a story, then strict mode layer by layer.
 
 ### 3. Commands and a pure step
 - Every player input becomes a plain-data command, such as `{type:'act', at:'market', act:'lift-phone'}`,

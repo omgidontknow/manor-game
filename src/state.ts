@@ -1,0 +1,14 @@
+// The game state, and the few ways of reading a person that content needs. Content may use these
+// without importing the rules.
+import { NPCS } from './content/people.ts';
+
+let S;
+const N = id => S.npc[id];
+const short = id => NPCS[id].sh || NPCS[id].n.replace(/^(PC|PCSO|DS) /, '').split(' ')[0];
+const regard = id => {
+  const x = N(id);
+  return x.t + x.r * 0.5;
+};
+// Other modules change these through a setter: an imported binding can't be assigned.
+const setS = v => (S = v);
+export { S, N, short, regard, setS };

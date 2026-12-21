@@ -23,7 +23,7 @@ change is meant to alter the game, rerecord it with `node tests/baseline.js --re
 - **Every fix gets a test** that would have failed before it. Name the test after the rule.
 - **Update `docs/design.md` and `docs/backlog.md` in the same commit** as the change. The design doc describes
   the game as it is; the backlog says what's left.
-- **Numbers live in `src/tuning.js`.** Content and words in `src/content/`. Rules in `src/sim/`. The screen in
+- **Numbers live in `src/tuning.ts`.** Content and words in `src/content/`. Rules in `src/sim/`. The screen in
   `src/ui/`. Rules never touch the screen. See README.md for the layers and the module load-order rules.
 - Keep balance honest: if a change moves the balance bots, say so and say why; don't tune a test to pass.
 
@@ -44,12 +44,12 @@ change is meant to alter the game, rerecord it with `node tests/baseline.js --re
 ## People and the phrasebank
 
 - Every character in `NPCS` needs a `crowd` (estate, firm, trade, cool, posh, local, police) and a voice sheet in
-  `src/content/voices.js`. See "Adding a person" in the design doc.
-- What people say comes from `src/content/lines.js`, spoken through `src/sim/speech.js`. Growing it follows
+  `src/content/voices.ts`. See "Adding a person" in the design doc.
+- What people say comes from `src/content/lines.ts`, spoken through `src/sim/speech.ts`. Growing it follows
   "Growing the phrasebank" in the design doc: generate a batch, judge it in a separate pass against the rules and
   the voice sheet, run the tests, review, and commit one batch per commit.
 - Crowd lines name no character, place or amount. Anything specific comes through a slot the game fills.
-- Live AI voices (`src/ui/voice.js`) are an opt-in experiment and only work inside a claude.ai artifact.
+- Live AI voices (`src/ui/voice.ts`) are an opt-in experiment and only work inside a claude.ai artifact.
 
 ## Playtesting
 

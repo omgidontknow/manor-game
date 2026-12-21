@@ -28,9 +28,10 @@ function rng(seed) {
   };
 }
 
-// The string literals in a source file, as written (quotes included).
+// The string literals in a source file, as written (quotes included). Types are blanked out first (positions kept).
 function stringLiterals(code) {
   const out = [];
+  code = require('node:module').stripTypeScriptTypes(code);
   require('acorn-walk').simple(require('acorn').parse(code, { ecmaVersion: 'latest', sourceType: 'module' }), {
     Literal(n) {
       if (typeof n.value === 'string') out.push(n.raw);
@@ -472,7 +473,7 @@ function lint() {
   {
     // The phrasebank names a weekday only through {wd}, which is always today's.
     const s = require('fs')
-      .readFileSync(require('path').join(__dirname, '../src/content/lines.js'), 'utf8')
+      .readFileSync(require('path').join(__dirname, '../src/content/lines.ts'), 'utf8')
       .replace(/\/\/.*$/gm, '');
     ok(
       !/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/.test(s),
@@ -687,7 +688,7 @@ function lint() {
       path = require('path'),
       dir = path.join(__dirname, '../src/content');
     const DAY = /\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|weekend)s?\b/;
-    for (const f of fs.readdirSync(dir).filter(f => f !== 'lines.js'))
+    for (const f of fs.readdirSync(dir).filter(f => f !== 'lines.ts' && f.endsWith('.ts')))
       // Every string literal, found by a parser: comments and either quote style can't confuse it.
       for (const s of stringLiterals(fs.readFileSync(path.join(dir, f), 'utf8'))) {
         const m = s.match(DAY);

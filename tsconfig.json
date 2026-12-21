@@ -1,8 +1,9 @@
 {
-  // Type-check the plain JS (step 1 of docs/foundations.md). Step 2 converts to TypeScript and turns on strict.
+  // TypeScript, checked by tsc and run without compiling: esbuild bundles it, Node strips the types (tests/modules.mjs).
   "compilerOptions": {
-    "allowJs": true,
-    "checkJs": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
     "noEmit": true,
     "target": "es2022",
     "module": "es2022",
@@ -11,5 +12,5 @@
     "strict": false,
     "skipLibCheck": true
   },
-  "include": ["src/**/*.js"]
+  "include": ["src/**/*.ts"]
 }

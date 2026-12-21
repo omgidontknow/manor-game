@@ -19,7 +19,7 @@ const bundle = async (entry, globalName) =>
   ).outputFiles[0].text;
 
 mkdirSync('dist', { recursive: true });
-const game = await bundle('src/main.js');
+const game = await bundle('src/main.ts');
 const shell = readFileSync('src/shell.html', 'utf8');
 if (!shell.includes('/*JS*/')) throw new Error('src/shell.html has no /*JS*/ slot');
 writeFileSync(
@@ -28,6 +28,6 @@ writeFileSync(
 );
 
 // Each call gives a fresh copy of the rules with its own state, so tests never share a game.
-const sim = await bundle('src/sim/index.js', '__manorSim');
+const sim = await bundle('src/sim/index.ts', '__manorSim');
 writeFileSync('dist/sim.js', `module.exports=function(){\n${sim}\nreturn __manorSim};\n`);
 console.log('built dist/manor.html and dist/sim.js');

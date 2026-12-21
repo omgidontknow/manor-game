@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const R = require('./run.js');
 
-const native = await import('../src/sim/index.js');
+const native = await import('../src/sim/index.ts');
 // Same seed, same bot, 30 days; the native modules are one shared copy, so they play once.
 const play = M => {
   const days = [];
