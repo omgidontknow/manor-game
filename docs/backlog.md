@@ -16,6 +16,7 @@ Priority: **Now**, **Next**, **Later**.
 
 | Item | Area | Notes |
 | --- | --- | --- |
+| Arrests: out of the blue, and outcomes may not match the report | Police | Playtest: arrests feel sudden, and what the night report says happened (what was seized, cash, the solicitor, the lost morning) may not be what the game actually did. Check every arrest outcome against its report line (an audit rule), and look at the warning signs before one. Goes with "Arrest pipeline and playable prison" and "Look back at big moments". |
 | New places open up too fast | Pacing | Playtest: the number of new places grows too fast, too much to take in. Slow the reveal (fewer at once, spaced out, each with a reason to go), and check it against "Check founding a firm is reachable", which needs the map. |
 | Look back at big moments | Interface | Arrests and story events should be easy to find and reread later. History keeps 90 nights, but an arrest shows only "arrested": what Webb said, what was seized and the solicitor are lost, and story events (what was put to you, what you chose) aren't kept at all. Keep the full account, mark these nights in History, maybe a "Big moments" list. |
 | The person screen's burner hint never shows | Interface | `ui/render.ts` tests `crew.length`, but no `crew` is defined there: it finds the page's `<ul id="crew">`, so the "crew can't take jobs without a burner" hint is never shown. Found in foundations step 1; left as it was so the step changes nothing. |
