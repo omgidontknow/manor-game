@@ -18,7 +18,7 @@ import {
   talkShown
 } from './render.ts';
 import { act, noteOut, pact } from './controller.ts';
-import type { NpcId } from '../types.ts';
+import type { NpcId, PlaceId } from '../types.ts';
 
 $('map').addEventListener('click', e => {
   if (window.__dragged) return;
@@ -36,7 +36,7 @@ $('map').addEventListener('keydown', e => {
 $('panel').addEventListener('click', e => {
   const p = (e.target as HTMLInputElement).closest<HTMLButtonElement>('.pchip');
   if (p) {
-    S.person = p.dataset.p!;
+    S.person = p.dataset.p as NpcId; // the view only writes ids the rules gave it
     save();
     render();
     return;
@@ -51,7 +51,7 @@ $('panel').addEventListener('click', e => {
   if (b && !b.disabled) {
     if (b.dataset.c) {
       const n0 = S.today.length;
-      sendCrew(b.dataset.c, Number(b.dataset.i));
+      sendCrew(b.dataset.c as NpcId, Number(b.dataset.i));
       if (S.today.length > n0) noteOut(n0);
       if (dayDone()) {
         endDay();
@@ -96,7 +96,7 @@ newGame.addEventListener('click', () => {
 });
 
 // Choosing a place on the map. Anyone there with a tip for you tells you it straight away.
-function goTo(id: NpcId) {
+function goTo(id: PlaceId) {
   S.sel = id;
   S.person = null;
   const n0 = S.today.length;

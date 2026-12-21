@@ -6,7 +6,7 @@ import { T } from '../tuning.ts';
 import { LOCS } from '../content/places.ts';
 import { NPCS } from '../content/people.ts';
 import { FIRMS } from '../content/world.ts';
-import { N, S, regard, short, isOut } from '../state.ts';
+import { N, S, isOut, keys, npc, regard, short } from '../state.ts';
 import { between, heat, money } from '../core.ts';
 import { remember } from './memory.ts';
 import { has } from './people.ts';
@@ -117,7 +117,7 @@ function initNovaks() {
     crewMember: (id: NpcId) => !!N(id).crew && present(id) && !isOut(N(id)),
     // someone you could put in charge: one of your crew, or an ally who backed you
     canInstall: (f: FirmId) =>
-      Object.keys(NPCS).some(id => N(id).crew && present(id) && !isOut(N(id))) ||
+      keys(NPCS).some(id => N(id).crew && present(id) && !isOut(N(id))) ||
       (f === 'novak' && !!S.flags.ilonaPact && present('ilona')),
     inFirm: (f: FirmId, id: NpcId) => firmMembers(f).includes(id)
   });
@@ -154,28 +154,28 @@ function initNovaks() {
     },
     firmMove: (f: FirmId, flagOnWin: string, why: string) => {
       const F = S.firms[f],
-        crew = Object.keys(NPCS).filter(id => N(id).crew && present(id) && !isOut(N(id))).length;
+        crew = keys(NPCS).filter(id => N(id).crew && present(id) && !isOut(N(id))).length;
       const yours =
         3 +
         crew +
         (S.flags.ilonaPact && f === 'novak' ? 2 : 0) +
         (S.flags.vinceSidelined ? 2 : 0) +
-        (regard(F.boss!) < 0 ? 1 : 0);
+        (regard(npc(F.boss!)) < 0 ? 1 : 0);
       const theirs =
         F.grip + (f === 'novak' && firmMembers('novak').includes('vince') && !S.flags.vinceSidelined ? 2 : 0);
       heat(FIRMS[f].base, 3);
-      const bossHere = F.boss && !F.gone.includes(F.boss);
+      const bossHere = F.boss && !F.gone.includes(npc(F.boss));
       if (yours + between(-2, 2) >= theirs) {
         if (bossHere) {
-          F.gone.push(F.boss!);
-          setRole(F.boss!, why);
+          F.gone.push(npc(F.boss!));
+          setRole(npc(F.boss!), why);
         }
         S.flags[flagOnWin] = 1;
         return "It's done. The yard is yours to hand to someone.";
       }
       if (!bossHere) return 'It went wrong. ' + firmSucceed(f, '') + ' They know your face now.';
       F.grip = Math.min(10, F.grip + 1);
-      remember(F.boss!, 'moved-against-me', 6, 'threat', { t: -6, fe: 2 });
+      remember(npc(F.boss!), 'moved-against-me', 6, 'threat', { t: -6, fe: 2 });
       return 'It went wrong. The old guard held, and now they know your face.';
     },
     install: (f: FirmId, id: NpcId) => installFrom(f, id)

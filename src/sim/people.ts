@@ -3,7 +3,7 @@ import { LOCS } from '../content/places.ts';
 import { FAVOURS, INTEL, NPCS } from '../content/people.ts';
 import { CORNERS, CORNER_LOC, CREWS, FIRMS } from '../content/world.ts';
 import { RACKETS } from '../content/rackets.ts';
-import { N, S, regard, short, isOut } from '../state.ts';
+import { N, S, isOut, keys, regard, short } from '../state.ts';
 import { UI, addFact, chance, dateShort, factText, heat, log, pick, tagGot } from '../core.ts';
 import { SCARED, aboutYou, memLine, say, stillTrue } from '../reveal.ts';
 import { knowFace } from './police.ts';
@@ -19,7 +19,7 @@ import { home } from './home.ts';
 import { askActs, callbackFor, callbackLine } from './character.ts';
 import { racketOf, racketPersonActs } from './own.ts';
 import { speak } from './speech.ts';
-import type { Action, NpcFeel, NpcId, PlaceId, Said } from '../types.ts';
+import type { Action, NpcFeel, NpcId, NpcState, PlaceId, Said } from '../types.ts';
 
 const clamp = (v: number) => Math.max(-10, Math.min(10, v));
 const has = (id: NpcId, t: string) => NPCS[id].tr.includes(t);
@@ -50,13 +50,14 @@ const locOf = (id: NpcId) => {
     c = crewOf(id);
   return c && l === CREWS[c].base && !belongs(id) ? NPCS[id].outTo || CREWS[c].outTo : l;
 };
+// Every person's starting state. (fromEntries can't know it gets every id, hence the cast.)
 const initNpc = () =>
   Object.fromEntries(
-    Object.entries(NPCS).map(([id, d]) => [
+    Object.entries(NPCS).map(([id, d]): [string, NpcState] => [
       id,
       { t: d.t, fe: 0, r: d.r, met: !!d.met, mem: [], crew: false, h: 0, jobs: [], out: 0, used: 0 }
     ])
-  );
+  ) as Record<NpcId, NpcState>;
 
 // Traits change how strongly events land.
 function feel(id: NpcId, kind: string, d: Partial<NpcFeel>) {
@@ -140,7 +141,7 @@ const daysKnown = (id: NpcId) =>
 const letsYouHelp = (id: NpcId) =>
   N(id).met && (daysKnown(id) >= T.character.helpAfterDays || regard(id) >= T.character.helpOnRegard);
 function favour(id: NpcId) {
-  const f = FAVOURS[id];
+  const f = FAVOURS[id]!;
   if (f[2]) {
     S.cash -= f[2];
     S.spent += f[2];
@@ -323,7 +324,7 @@ function pacts(id: NpcId): Action[] {
         : letsYouHelp(id)
           ? FAVOURS[id][1]
           : `${nm} doesn't know you well enough to take your help yet`,
-      ok: () => letsYouHelp(id) && S.cash >= FAVOURS[id][2],
+      ok: () => letsYouHelp(id) && S.cash >= FAVOURS[id]![2],
       run: () => favour(id)
     });
   if (id === 'kai')
@@ -383,7 +384,7 @@ function pacts(id: NpcId): Action[] {
 // Each night, people act on how they feel.
 function npcDay(): Said[] {
   const news: Said[] = [];
-  for (const id in S.npc) {
+  for (const id of keys(S.npc)) {
     const x = S.npc[id];
     x.mem.forEach(m => {
       if (m.w < 3) m.w -= 0.15;
@@ -395,7 +396,7 @@ function npcDay(): Said[] {
       x.h = Math.max(0, x.h - 1);
     }
   }
-  for (const id in S.npc) {
+  for (const id of keys(S.npc)) {
     const x = S.npc[id];
     if (!x.met || NPCS[id].police) continue;
     const g = regard(id);
@@ -420,7 +421,7 @@ function npcDay(): Said[] {
   const pk = N('pike');
   if (pk.bribed && regard('pike') < 1 && chance(0.2)) addFact('pike', false, 'PCSO Pike gave DS Webb your name');
   pk.t = Math.max(-3, pk.t - 0.3);
-  Object.keys(NPCS)
+  keys(NPCS)
     .filter(id => NPCS[id].police)
     .forEach(id => {
       const x = N(id);
@@ -513,7 +514,7 @@ function takeOffCorner(id: NpcId, k: string) {
 }
 function cornerActs(loc: PlaceId): Action[] {
   const A: Action[] = [],
-    free = Object.keys(NPCS).filter(id => N(id).crew && present(id) && !isOut(N(id)) && !cornerOf(id));
+    free = keys(NPCS).filter(id => N(id).crew && present(id) && !isOut(N(id)) && !cornerOf(id));
   myCorners()
     .filter(k => CORNER_LOC[k] === loc)
     .forEach(k => {
@@ -523,7 +524,7 @@ function cornerActs(loc: PlaceId): Action[] {
       else
         A.push({
           l: `Nobody on the ${CORNERS[k]}`,
-          h: Object.keys(NPCS).some(id => N(id).crew)
+          h: keys(NPCS).some(id => N(id).crew)
             ? 'All your crew are busy or away'
             : 'You need crew to work it. Jaz, Ricky, Nadia and Sully might be persuaded',
           ok: () => false,

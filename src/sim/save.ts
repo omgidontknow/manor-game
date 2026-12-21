@@ -3,7 +3,7 @@ import { FAVOURS, NPCS } from '../content/people.ts';
 import { CORNERS } from '../content/world.ts';
 import { OPPS } from '../content/tips.ts';
 import { MEMS } from '../content/memories.ts';
-import { N, S, setS, short } from '../state.ts';
+import { N, S, keys, setS, short } from '../state.ts';
 import { boroOfLoc, fresh, migrate } from '../core.ts';
 import { locOf } from './people.ts';
 import { tidyCrew } from './arches.ts';
@@ -21,7 +21,7 @@ function loadState(d: GameState | null, saved: GameState | null, seed?: number) 
   if (!S.awInit) {
     S.awInit = 1;
     const rb = S.repB || { kf: S.rep || 0 };
-    Object.keys(NPCS).forEach(id => {
+    keys(NPCS).forEach(id => {
       if (NPCS[id].police) return;
       const x = N(id);
       x.aw = Math.max(x.aw || 0, Math.min(8, (rb[boroOfLoc(locOf(id))] || 0) * 0.4 * (x.met ? 1 : 0.5)));
@@ -33,10 +33,10 @@ function loadState(d: GameState | null, saved: GameState | null, seed?: number) 
     S.toBernie =
       (x.mem || []).filter(m => m.k === 'brings-me-good-stuff').length + ((x.gist || {})['brings-me-good-stuff'] || 0);
   }
-  Object.entries(S.npc || {}).forEach(([id, x]) =>
-    (x.mem || []).forEach(m => {
-      if (m.k === 'you-helped-me-out' && !(m.a && m.a.did) && FAVOURS[id] && FAVOURS[id][3])
-        m.a = Object.assign({}, m.a, { did: FAVOURS[id][3] });
+  keys(S.npc || {}).forEach(id =>
+    (S.npc[id].mem || []).forEach(m => {
+      const fv = FAVOURS[id];
+      if (m.k === 'you-helped-me-out' && !(m.a && m.a.did) && fv && fv[3]) m.a = Object.assign({}, m.a, { did: fv[3] });
     })
   );
   // Older saves: a succession memory picked up witnesses from wherever you happened to be. Shona's was really about Dex.
@@ -110,7 +110,7 @@ function migrateMemories() {
   const typed = (t: string) => {
     if (byText[t]) return { k: byText[t] };
     let m = /^Saw you lean on (.+)$/.exec(t);
-    const who = (n: string) => Object.keys(NPCS).find(id => short(id) === n);
+    const who = (n: string) => keys(NPCS).find(id => short(id) === n);
     if (m && who(m[1])) return { k: 'saw-you-lean-on', a: { who: who(m[1]) } };
     return { k: 'said', a: { text: t } };
   };

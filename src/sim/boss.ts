@@ -4,7 +4,7 @@
 import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { CORNERS, CREWS } from '../content/world.ts';
-import { N, S, regard, short } from '../state.ts';
+import { N, S, keys, npc, regard, short } from '../state.ts';
 import { between, chance, heat, log, money } from '../core.ts';
 import { aboutYou } from '../reveal.ts';
 import { remember } from './memory.ts';
@@ -13,10 +13,10 @@ import { bossName, leave, myCorners, present, quitCrew, setRole } from './arches
 import { firmMembers, installBoss } from './firm.ts';
 import { addRep, aw } from './standing.ts';
 import { ownsFirm } from './own.ts';
-import type { Action, NpcId, Said } from '../types.ts';
+import type { Action, NpcId, PlaceId, Said } from '../types.ts';
 
 const ARCHES = CREWS.arches.roster;
-const WEIGHT: Record<NpcId, number> = { ray: 3, lee: 3, dex: 2, shona: 1.5, taz: 1, kai: 0.5 };
+const WEIGHT: Partial<Record<NpcId, number>> = { ray: 3, lee: 3, dex: 2, shona: 1.5, taz: 1, kai: 0.5 };
 const isBoss = () => S.ar.boss === 'you';
 const members = () => firmMembers('arches');
 const backsYou = (id: NpcId) => regard(id) >= 3 || N(id).fe >= 5;
@@ -113,21 +113,21 @@ function coupOdds() {
   const b = S.ar.boss,
     with_ = members().filter((id: NpcId) => id !== b && backsYou(id)),
     against = members().filter((id: NpcId) => id !== b && standsWith(id));
-  const crew = Object.keys(NPCS).filter(id => N(id).crew && present(id) && !ARCHES.includes(id)).length;
+  const crew = keys(NPCS).filter(id => N(id).crew && present(id) && !ARCHES.includes(id)).length;
   return {
     with_,
     against,
-    yours: 2 + (S.ar.lt ? 2 : 0) + with_.reduce((s, id: NpcId) => s + WEIGHT[id], 0) + crew * 0.5,
-    theirs: S.ar.grip + 2 + against.reduce((s, id: NpcId) => s + WEIGHT[id], 0) * 0.8
+    yours: 2 + (S.ar.lt ? 2 : 0) + with_.reduce((s, id: NpcId) => s + WEIGHT[id]!, 0) + crew * 0.5,
+    theirs: S.ar.grip + 2 + against.reduce((s, id: NpcId) => s + WEIGHT[id]!, 0) * 0.8
   };
 }
 function coupHint() {
   const o = coupOdds(),
-    b = short(S.ar.boss);
+    b = short(npc(S.ar.boss));
   return `${o.with_.length ? `${listNames(o.with_)} would back you` : 'Nobody at the Arches would back you'}. ${o.against.length ? `${listNames(o.against)} would stand with ${b}` : `Nobody's sure they'd stand with ${b}`}`;
 }
 function playerCoup() {
-  const b = S.ar.boss,
+  const b = npc(S.ar.boss),
     o = coupOdds();
   heat('arches', 3);
   if (o.yours + between(-2, 2) > o.theirs) {
@@ -248,7 +248,7 @@ function bossDay(news: Said[]) {
   });
   // Ambition: someone may start plotting.
   if (!a.plot && a.grip < T.boss.plotGrip) {
-    const p = ['dex', 'taz', 'shona'].find(
+    const p = (['dex', 'taz', 'shona'] satisfies NpcId[]).find(
       id => members().includes(id) && N(id).crew && (has(id, 'ambitious') || has(id, 'greedy')) && regard(id) < 2
     );
     if (p && chance(0.2)) a.plot = { who: p, d: S.day };
@@ -266,7 +266,7 @@ function bossDay(news: Said[]) {
   }
 }
 
-function archesActs(id: NpcId): Action[] {
+function archesActs(id: PlaceId): Action[] {
   if (id !== 'arches') return [];
   if (isBoss()) return [{ l: 'Check in with the crew', h: 'Show your face. Hear how things really are', run: checkIn }];
   if (!present(S.ar.boss) || S.ar.war || S.day - (S.ar.coupFailed || -99) < T.boss.coupCooldown) return [];

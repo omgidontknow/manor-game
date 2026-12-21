@@ -2,28 +2,28 @@
 import { T } from '../tuning.ts';
 import { NPCS, RECRUIT } from '../content/people.ts';
 import { CORNERS, CORNER_LOC } from '../content/world.ts';
-import { N, S, regard, short, isOut } from '../state.ts';
+import { N, S, isOut, npc, regard, short } from '../state.ts';
 import { addFact, between, chance, dateShort, heat, log, money } from '../core.ts';
 import { has_mem, remember } from './memory.ts';
 import { firmIsYours, firmMembers } from './firm.ts';
 import { isBoss, takeOver } from './boss.ts';
 import { NEEDS, archesVouch } from './verbs.ts';
-import type { NpcId, PlaceId, Said } from '../types.ts';
+import type { BossId, CornerHolder, NpcId, PlaceId, Said } from '../types.ts';
 
 const initAr = () => ({
-  boss: 'ray',
+  boss: 'ray' as BossId,
   grip: 7,
   webbRay: 3,
   backed: null,
   dexOut: false,
   war: false,
   taxPaid: 0,
-  corners: { north: 'arches', south: 'arches', rec: 'arches' },
+  corners: { north: 'arches', south: 'arches', rec: 'arches' } as Record<string, CornerHolder>,
   work: {},
   gone: []
 });
 const role = (id: NpcId) => N(id).role || NPCS[id].role;
-const present = (id: NpcId) => !Object.values(S.firms).some(F => (F.gone || []).includes(id)); // gone from any firm: off the map for good
+const present = (id: BossId) => id === 'you' || !Object.values(S.firms).some(F => (F.gone || []).includes(id)); // gone from any firm: off the map for good
 const canRecruit = (id: NpcId) => RECRUIT.includes(id) || (S.ar.free || []).includes(id);
 const bossName = () => (S.ar.boss === 'you' ? 'you' : short(S.ar.boss));
 const myCorners = () => Object.keys(CORNERS).filter(k => S.ar.corners[k] === 'you');
@@ -72,8 +72,8 @@ function arrestMember(id: NpcId) {
 // Who takes over when the boss falls.
 function succession(why: string) {
   const lines = [why];
-  const cands = ['dex', 'shona'].filter(id => present(id) && !(id === 'dex' && S.ar.dexOut));
-  let next =
+  const cands = (['dex', 'shona'] satisfies NpcId[]).filter(id => present(id) && !(id === 'dex' && S.ar.dexOut));
+  let next: NpcId =
     cands.length === 2
       ? S.ar.backed === 'shona'
         ? 'shona'
@@ -236,7 +236,7 @@ function cornerRentDay(news: Said[]) {
     S.ar.corners[r.k] = 'arches';
     delete S.ar.work[r.k];
     S.ar.rent = null;
-    remember(S.ar.boss, 'didnt-pay-for-the-corner', 2, 'money', { t: -1.5, r: -0.5 });
+    remember(npc(S.ar.boss), 'didnt-pay-for-the-corner', 2, 'money', { t: -1.5, r: -0.5 });
     news.push([
       '',
       `You couldn't find ${money(T.arches.cornerRent)} for the ${CORNERS[r.k]}. The Arches have taken it back.`,
@@ -273,7 +273,7 @@ function archesWordDay(news: Said[]) {
     S.flags.archesTrustSaid = 1;
     news.push([
       short(by),
-      `${S.ar.runs} runs and not one went missing. ${short(S.ar.boss)}'s noticed. There's a longer one if you want it, from the Arches over to Saltwharf. Ninety quid.`,
+      `${S.ar.runs} runs and not one went missing. ${short(npc(S.ar.boss))}'s noticed. There's a longer one if you want it, from the Arches over to Saltwharf. Ninety quid.`,
       { direct: 1, w: 3 }
     ]);
   }

@@ -2,7 +2,7 @@
 import { T } from './tuning.ts';
 import { LOCS } from './content/places.ts';
 import { FACTS } from './content/facts.ts';
-import { S, byName, regard } from './state.ts';
+import { S, byName, keys, regard } from './state.ts';
 import { initNpc } from './sim/people.ts';
 import { initAr } from './sim/arches.ts';
 import { knowAddress } from './sim/home.ts';
@@ -84,14 +84,14 @@ const migrate = (s: GameState) => {
   for (const k in dc) if (byName(s)[k] === undefined) byName(s)[k] = byName(dc)[k]; // fields added since the save was made
   if (s.npc) {
     const f = initNpc();
-    for (const id in f) if (!s.npc[id]) s.npc[id] = f[id];
+    for (const id of keys(f)) if (!s.npc[id]) s.npc[id] = f[id];
   }
   if (s.clean) {
     s.cash += s.clean;
     s.clean = 0;
   }
   if (s.npc)
-    for (const id in s.npc) {
+    for (const id of keys(s.npc)) {
       const x = s.npc[id];
       x.mc = x.mc || 0;
       x.mem.forEach((m: Memory) => {
@@ -214,7 +214,7 @@ function soldLog(sold: Good[], text: string, c: string) {
   S.today = S.today.filter(x => !uniq.includes(x));
   return log(uniq.map(x => first(x.t)).join(' ') + ' ' + text, c);
 }
-const reps = (id: NpcId, loc: PlaceId) => S.hist.filter(h => h.a === id && h.loc === loc && S.day - h.d < 7).length;
+const reps = (id: string, loc: PlaceId) => S.hist.filter(h => h.a === id && h.loc === loc && S.day - h.d < 7).length;
 const strength = () => Object.values(S.facts).reduce((a, f) => a + f.w, 0);
 const factText = (k: string) => S.facts[k].t || FACTS[k].t;
 const soldRecently = (k: string) => S.sales.filter(x => x.k === k && !x.at && S.day - x.d < 7).length;

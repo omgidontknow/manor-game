@@ -3,7 +3,7 @@ import { LOCS } from '../content/places.ts';
 import { NPCS } from '../content/people.ts';
 import { BORO_N } from '../content/world.ts';
 import { OPPS } from '../content/tips.ts';
-import { N, S, regard, short, isOut } from '../state.ts';
+import { N, S, isOut, keys, regard, short } from '../state.ts';
 import { chance, dateShort, fillDays, log, money, pick, rnd } from '../core.ts';
 import { remember } from './memory.ts';
 import { locOf } from './people.ts';
@@ -116,7 +116,7 @@ function oppDay(news: Said[]) {
       tipRoom(S.day + 1) - S.tipsHeld.length,
       T.jobs.tipsMax,
       1 +
-        (Object.keys(NPCS).filter(id => aw(id) >= 2).length >= 4 ? 1 : 0) +
+        (keys(NPCS).filter(id => aw(id) >= 2).length >= 4 ? 1 : 0) +
         (met >= 8 && chance(0.5) ? 1 : 0) +
         Math.floor(close / T.jobs.closePerTip)
     ) -
@@ -160,7 +160,7 @@ function oppDay(news: Said[]) {
 const forBuyer = (g: Good, who: NpcId) => g.for === who && g.pay && S.day <= g.by!;
 const forBernie = (g: Good) => forBuyer(g, 'bernie');
 // Selling goods promised to one buyer to someone else: the one you promised remembers.
-function soldOrderElsewhere(sold: Good[], buyer: NpcId) {
+function soldOrderElsewhere(sold: Good[], buyer: NpcId | PlaceId) {
   (sold || S.goods).forEach(g => {
     if (g.for && g.for !== buyer && forBuyer(g, g.for)) {
       remember(g.for, 'sold-my-buyers-goods-somewhere', 2, 'talk', { t: -2 });
@@ -327,14 +327,14 @@ function askTip(id: NpcId) {
 
 // Bumping into someone who knows you: now and then they've got something for you.
 // Decided once per person per day from a hash, so tapping around neither farms tips nor uses up the world's dice.
-const dayRoll = (id: NpcId) => {
+const dayRoll = (id: string) => {
   let h = (S.seed0 || 0) ^ (S.day * 2654435761);
   for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   return ((h >>> 0) % 10000) / 10000;
 };
 function bumpInto(loc: PlaceId) {
   const seen = S.bumped && S.bumped.d === S.day ? S.bumped : (S.bumped = { d: S.day, ids: [] });
-  Object.keys(NPCS)
+  keys(NPCS)
     .filter(
       id =>
         locOf(id) === loc &&

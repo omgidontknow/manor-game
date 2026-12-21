@@ -3,7 +3,7 @@ import { T } from '../tuning.ts';
 import { LOCS } from '../content/places.ts';
 import { NPCS } from '../content/people.ts';
 import { BEAT } from '../content/world.ts';
-import { N, S } from '../state.ts';
+import { N, S, keys } from '../state.ts';
 import { locOf } from './people.ts';
 import { present } from './arches.ts';
 import type { NpcId, PlaceId } from '../types.ts';
@@ -28,7 +28,7 @@ const searchChance = (loc: PlaceId) => {
 // Which officer patrols a place: whoever is posted there, otherwise the borough's beat officer.
 
 function officerFor(loc: PlaceId) {
-  const here = Object.keys(NPCS).filter(
+  const here = keys(NPCS).filter(
     id => NPCS[id].police && locOf(id) === loc && present(id) && !['webb', 'nair'].includes(id)
   );
   if (here.length) return here[0];

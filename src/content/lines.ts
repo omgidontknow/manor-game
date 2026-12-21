@@ -385,7 +385,7 @@ const AROUND: Record<string, string[]> = {
 };
 
 // A person's own touches. addr: how they call you as they warm up (cold, neutral, warm). Lines go first.
-const OWN: Record<NpcId, Record<string, string[]>> = {
+const OWN: Partial<Record<NpcId, Record<string, string[]>>> = {
   ray: {
     addr: ['son', 'son', 'son'],
     warm: [

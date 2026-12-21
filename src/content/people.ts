@@ -1,7 +1,7 @@
 // ---------- Phase 2: people ----------
 // Starting feelings towards the player: t = trust, fe = fear, r = respect (each -10..10).
 import type { FavourDef, Npc, NpcId } from '../types.ts';
-const NPCS: Record<NpcId, Npc> = {
+const NPCS_BASE = {
   ray: {
     n: 'Ray Coyle',
     crowd: 'firm',
@@ -174,10 +174,11 @@ const NPCS: Record<NpcId, Npc> = {
     police: 1,
     line: "I'm not here for you. Not yet."
   }
-};
+} satisfies Record<string, Npc>;
+const NPCS = NPCS_BASE as Record<NpcId, Npc>; // filled in below and by boroughs.ts
 const RECRUIT = ['jaz', 'ricky', 'nadia', 'sully'];
 // Who hears about what you do to whom. 1 = friend (shares the feeling), -1 = rival (feels the opposite).
-const RELS: Record<NpcId, [NpcId, number][]> = {
+const RELS: Partial<Record<NpcId, [NpcId, number][]>> = {
   maureen: [
     ['jaz', 1],
     ['sully', 1],
@@ -208,7 +209,7 @@ const RELS: Record<NpcId, [NpcId, number][]> = {
   bernie: [['taz', 1]],
   nadia: [['ricky', 1]]
 };
-const FAVOURS: Record<NpcId, FavourDef> = {
+const FAVOURS: Partial<Record<NpcId, FavourDef>> = {
   jaz: [
     "Help Jaz shift his mum's furniture",
     "Takes your afternoon. He won't forget it",
@@ -238,7 +239,7 @@ const FAVOURS: Record<NpcId, FavourDef> = {
     'Helped me count a bag of cash'
   ]
 };
-const INTEL: Record<NpcId, string> = {
+const INTEL: Partial<Record<NpcId, string>> = {
   ray: "Dex thinks I don't see him. I see everything.",
   dex: "Shona's got Ray's ear. For now.",
   shona: "Dex skims off the top. I can't prove it yet.",
@@ -254,7 +255,7 @@ const INTEL: Record<NpcId, string> = {
   maureen: "Kai's mum works nights. That boy's on his own far too much."
 };
 
-Object.assign(NPCS, {
+const NPCS_MORE = {
   connie: {
     n: 'Connie Hale',
     crowd: 'cool',
@@ -505,7 +506,8 @@ Object.assign(NPCS, {
     police: 1,
     line: "Honestly, I'm just counting down to my shift ending."
   }
-});
+} satisfies Record<string, Npc>;
+Object.assign(NPCS, NPCS_MORE);
 RECRUIT.push('deano', 'theo', 'mira');
 Object.assign(RELS, {
   connie: [
@@ -585,4 +587,4 @@ Object.assign(INTEL, {
   kwame: "Nell from the Gazette is writing about the Velvet. Julian's furious.",
   nell: "Somebody in Thamesford Central is leaking to the Wharf. I just can't prove who."
 });
-export { NPCS, RECRUIT, RELS, FAVOURS, INTEL };
+export { NPCS, NPCS_BASE, NPCS_MORE, RECRUIT, RELS, FAVOURS, INTEL };

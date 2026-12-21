@@ -4,14 +4,14 @@
 import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { HOMES } from '../content/homes.ts';
-import { N, S, regard, short } from '../state.ts';
+import { N, S, keys, regard, short } from '../state.ts';
 import { addFact, boroOfLoc, chance, heat, log, money, pick, strength } from '../core.ts';
 import { aboutYou } from '../reveal.ts';
 import { knowFace } from './police.ts';
 import { remember } from './memory.ts';
 import { present } from './arches.ts';
 import { placeSaid } from './tips.ts';
-import type { Action, HomeDef, PlaceId, Said } from '../types.ts';
+import type { Action, HomeDef, NpcId, PlaceId, Said } from '../types.ts';
 
 const home = () => HOMES[S.home] || null;
 const homeLoc = () => (home() ? home().loc : null);
@@ -85,7 +85,7 @@ function moveTo(k: string) {
   S.cash -= up;
   S.spent += up;
   if (from && from.b === 'kf' && h.b !== 'kf')
-    ['jaz', 'maureen', 'sully', 'kai', 'taz']
+    (['jaz', 'maureen', 'sully', 'kai', 'taz'] satisfies NpcId[])
       .filter(id => present(id) && N(id).met && regard(id) < 3)
       .forEach(id => remember(id, 'moved-off-the-estate', 1, 'talk', { t: -0.5 }));
   S.home = k;
@@ -160,7 +160,7 @@ function homelessNight(out: boolean, land: Said[]) {
       `Two officers woke you at five and turned out your pockets. They took ${n === 1 ? 'what you had' : 'all ' + n + ' things you were carrying'}.`
     ]);
   }
-  Object.keys(NPCS)
+  keys(NPCS)
     .filter(id => N(id).crew && present(id))
     .forEach(id => {
       if (chance(H.crewDoubt)) {
@@ -199,7 +199,7 @@ function homeDay(news: Said[]) {
     return;
   }
   if (!h) return;
-  const crew = Object.keys(NPCS).filter(id => N(id).crew && present(id)).length;
+  const crew = keys(NPCS).filter(id => N(id).crew && present(id)).length;
   const deals = S.hist.filter(x => x.d === S.day && x.a === 'deal' && boroOfLoc(x.loc) === h.b).length;
   knowAddress((crew * T.home.perCrewVisitor + deals * T.home.perDealNearby) * h.eyes - T.home.forget);
   const nb = present(h.neighbour) ? short(h.neighbour) : 'A neighbour',

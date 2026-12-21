@@ -8,7 +8,7 @@
 import { NPCS } from './people.ts';
 import { MEMS } from './memories.ts';
 import { STORIES } from './events.ts';
-import type { RacketDef } from '../types.ts';
+import type { NpcId, RacketDef } from '../types.ts';
 
 const RACKETS: Record<string, RacketDef> = {
   round: {
@@ -102,7 +102,7 @@ STORIES.splice(
     when: [['flag', 'archesInstall']],
     title: 'Who runs the Arches for you?',
     text: 'The Arches are yours, but you already have a firm to run. Someone has to be at the garage every day, keep the crew in line and send the money up. Whoever you choose will remember it.',
-    choices: ['shona', 'lee', 'taz', 'dex', 'jaz', 'ricky', 'nadia', 'sully'].map(id => ({
+    choices: (['shona', 'lee', 'taz', 'dex', 'jaz', 'ricky', 'nadia', 'sully'] satisfies NpcId[]).map(id => ({
       l: NPCS[id].sh || NPCS[id].n.split(' ')[0],
       needs: [['crewMember', id]],
       do: [['installArches', id]]
@@ -165,7 +165,7 @@ STORIES.splice(
     when: [['flag', 'ownInstall'], ['bothFirms']],
     title: 'Who runs {ownName} for you?',
     text: "Whoever you choose staffs the rackets with their own people, takes a share and sends the rest up. They'll remember you trusted them with it.",
-    choices: ['jaz', 'ricky', 'nadia', 'sully', 'shona', 'lee', 'taz', 'dex'].map(id => ({
+    choices: (['jaz', 'ricky', 'nadia', 'sully', 'shona', 'lee', 'taz', 'dex'] satisfies NpcId[]).map(id => ({
       l: NPCS[id].sh || NPCS[id].n.split(' ')[0],
       needs: [['crewMember', id]],
       do: [['ownManager', id]]

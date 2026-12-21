@@ -6,7 +6,7 @@ import { remember } from './memory.ts';
 import { present } from './arches.ts';
 import { firmIsYours } from './firm.ts';
 import { isBoss } from './boss.ts';
-import type { Action, NpcId, Said } from '../types.ts';
+import type { Action, NpcId, PlaceId, Said } from '../types.ts';
 
 const carried = () => ({ items: S.goods.length + (S.order && S.order.got ? 1 : 0), deals: S.supply });
 // ---------- Ray's supply: the Thursday van at the Olympia ----------
@@ -49,7 +49,7 @@ function rayLearns(p: number, k: string, w: number, t: number, line: string) {
   return true;
 }
 
-function vanActs(id: NpcId): Action[] {
+function vanActs(id: PlaceId): Action[] {
   if (!vanOpen()) return [];
   const A: Action[] = [],
     T_ = T.van;

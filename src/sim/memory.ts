@@ -9,7 +9,7 @@
 // x.gist, a tally by type; weighty ones stay.
 import { NPCS, RELS } from '../content/people.ts';
 import { MEMS } from '../content/memories.ts';
-import { N, S } from '../state.ts';
+import { N, S, keys } from '../state.ts';
 import { feel, has, locOf } from './people.ts';
 import { present } from './arches.ts';
 import type { FirmId, Memory, MemoryArgs, MemoryOpts, NpcFeel, NpcId, NpcState } from '../types.ts';
@@ -86,7 +86,7 @@ function remember(id: NpcId, k: string, w: number, kind: string, d: Partial<NpcF
   }
   if (!prev.filter(m => !m.src).length && !o.src) e.first = 1;
   if (e.loc && !o.src && !o.chain && kind !== 'talk') {
-    const wit = Object.keys(NPCS)
+    const wit = keys(NPCS)
       .filter(p => p !== id && locOf(p) === e.loc && present(p) && N(p).met !== undefined)
       .slice(0, 3);
     if (wit.length) {

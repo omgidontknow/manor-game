@@ -1,7 +1,7 @@
 import { LOCS } from './content/places.ts';
 import { NPCS } from './content/people.ts';
 import { MEMS } from './content/memories.ts';
-import { N, S, regard, short } from './state.ts';
+import { N, S, keys, regard, short } from './state.ts';
 import { dateShort, dayAgo } from './core.ts';
 import { memTally } from './sim/memory.ts';
 import { present } from './sim/arches.ts';
@@ -161,7 +161,7 @@ function stillTrue(t: string) {
     if (!present(id)) return false;
     if (id === 'ray' ? S.ar.boss !== 'ray' : !(S.ar.boss === id || members().includes(id))) return false;
   }
-  for (const id of Object.keys(NPCS)) {
+  for (const id of keys(NPCS)) {
     if (ARCHES_NAMES[NPCS[id].sh ?? ''] || NPCS[id].police) continue;
     const nm = NPCS[id].sh || NPCS[id].n.split(' ')[0];
     if (new RegExp('\\b' + nm + '\\b').test(t) && !present(id)) return false;

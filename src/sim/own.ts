@@ -5,7 +5,7 @@ import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { FIRMS } from '../content/world.ts';
 import { RACKETS } from '../content/rackets.ts';
-import { N, S, byName, regard, short, isOut } from '../state.ts';
+import { N, S, byName, isOut, keys, npc, regard, short } from '../state.ts';
 import { between, chance, heat, log, money } from '../core.ts';
 import { remember } from './memory.ts';
 import { cornerOf, has } from './people.ts';
@@ -14,7 +14,7 @@ import { firmIsYours } from './firm.ts';
 import { addRep } from './standing.ts';
 import { installArches, isBoss } from './boss.ts';
 import { NEEDS, VERBS, WORDS } from './verbs.ts';
-import type { Action, FirmId, GameState, NpcId, PlaceId, Racket, Said } from '../types.ts';
+import type { Action, BossId, FirmId, GameState, NpcId, PlaceId, Racket, Said } from '../types.ts';
 
 const ownsFirm = () => !!S.own;
 // Saves from before rackets belonged to firms
@@ -33,7 +33,7 @@ const runsAFirm = () => ownsFirm() || isBoss();
 // firm took with it when it stopped answering to you.
 const rkOf = (k: string) => (S.rk || {})[k];
 const racketOf = (id: NpcId) => Object.keys(S.rk || {}).find(k => S.rk![k].worker === id);
-const crewNow = () => Object.keys(NPCS).filter(id => N(id).crew && present(id) && !isOut(N(id)));
+const crewNow = () => keys(NPCS).filter(id => N(id).crew && present(id) && !isOut(N(id)));
 // a racket you could start (you've got the contact and nobody else took it), or one that's already running
 const racketsOpen = () =>
   Object.keys(RACKETS).filter(k => rkOf(k) || (!(S.rkLost || {})[k] && NEEDS[RACKETS[k].open]()));
@@ -43,7 +43,7 @@ const firmLabel = (f: FirmId) => (f === 'own' ? S.own!.n : FIRMS[f].n);
 interface Control {
   f: FirmId;
   direct: boolean;
-  boss: NpcId;
+  boss: BossId;
 }
 function firmsYouControl() {
   const out: Control[] = [];
@@ -99,7 +99,7 @@ function takeOffRacket(id: NpcId, k: string) {
 // Handing a racket to a firm someone runs for you, and taking it back.
 function giveRacket(k: string, c: Control) {
   const R = RACKETS[k],
-    b = c.boss,
+    b = npc(c.boss),
     F = firmLabel(c.f);
   return {
     l: `Give the ${R.n} to ${F} (${short(b)})`,
@@ -119,12 +119,12 @@ function giveRacket(k: string, c: Control) {
 function takeRacketBack(k: string, c: Control) {
   const R = RACKETS[k];
   return {
-    l: `Take the ${R.n} back from ${short(c.boss)}`,
+    l: `Take the ${R.n} back from ${short(npc(c.boss))}`,
     h: "Uses an action. They'll remember it",
     run: () => {
       delete S.rk![k];
-      remember(c.boss, 'took-the-racket-back', 2, 'talk', { t: -2 });
-      log(`${short(c.boss)} hands the ${R.n} back without a word.`);
+      remember(npc(c.boss), 'took-the-racket-back', 2, 'talk', { t: -2 });
+      log(`${short(npc(c.boss))} hands the ${R.n} back without a word.`);
     }
   };
 }
@@ -274,7 +274,7 @@ function racketDay(news: Said[]) {
     } else {
       O.tax = 0;
       S.ar.war = true;
-      remember(S.ar.boss, 'wouldnt-pay-to-operate', 3, 'threat', { t: -2 });
+      remember(npc(S.ar.boss), 'wouldnt-pay-to-operate', 3, 'threat', { t: -2 });
       news.push(['', "You missed the Arches' money. They're coming for you.", { must: 1, channel: 'line' }]);
     }
   }
@@ -378,7 +378,7 @@ function initOwn() {
     },
     installArches: (id: NpcId) => installArches(id),
     ownPromise: () => {
-      const b = S.ar.boss;
+      const b = npc(S.ar.boss);
       if (regard(b) >= 3) {
         remember(b, 'kept-off-our-corners', 2, 'favour', { t: 0.5 });
         return `${short(b)} takes your word. For now.`;

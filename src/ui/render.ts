@@ -5,7 +5,7 @@ import { NPCS } from '../content/people.ts';
 import { CORNERS, FIRMS } from '../content/world.ts';
 import { REPEATS } from '../content/jobs.ts';
 import { RACKETS } from '../content/rackets.ts';
-import { N, S, short, isOut } from '../state.ts';
+import { N, S, isOut, keys, npc, short } from '../state.ts';
 import { ARREST_AT, WARN_AT, bernieRate, dateShort, factText, money, reps, strength } from '../core.ts';
 import { STREET, dayName, famWord, memLine, memPattern, mood, streetLevel } from '../reveal.ts';
 import { fam, searchChance } from '../sim/police.ts';
@@ -23,6 +23,7 @@ import { $, wordList } from './dom.ts';
 import { toon } from './toon.ts';
 import { SAMPLE, esc, outcomeHtml, renderLog } from './voice.ts';
 import { drawMap } from './map.ts';
+import type { NpcId } from '../types.ts';
 
 const DIARY_START = 5;
 let diaryShown = DIARY_START;
@@ -90,7 +91,7 @@ function render() {
     acts = actsFor(S.sel),
     lvl = streetLevel(S.area[S.sel] || 0);
   const left = `<p class="who">${S.slot >= 3 ? `Your own actions are done for today, but your crew can still work. Send them from a job, or end the day.` : `${SLOTS[S.slot]}: ${3 - S.slot} action${3 - S.slot > 1 ? 's' : ''} left today.`} Moving between places is free. ${(() => {
-    const c = Object.keys(NPCS).some(id => N(id).crew),
+    const c = keys(NPCS).some(id => N(id).crew),
       e = `every ${T.money.rentEvery}th night`;
     return home()
       ? `Rent of ${money(home().rent)}${c ? ", and your crew's wages, are" : ' is'} due ${e}.`
@@ -132,9 +133,9 @@ function render() {
   <div class="btns"><button class="end" id="endBtn">End the day</button></div>${left}`;
   } else {
     S.person = null;
-    const here = Object.keys(NPCS).filter(id => locOf(id) === S.sel && present(id) && !isOut(N(id))); // in custody: not about
-    const crew = Object.keys(NPCS).filter(crewFree),
-      mine = Object.keys(NPCS).filter(id => N(id).crew && present(id));
+    const here = keys(NPCS).filter(id => locOf(id) === S.sel && present(id) && !isOut(N(id))); // in custody: not about
+    const crew = keys(NPCS).filter(crewFree),
+      mine = keys(NPCS).filter(id => N(id).crew && present(id));
     const crewLine = !mine.length
       ? ''
       : `<p class="crewline"><b>Your crew:</b> ${mine
@@ -239,7 +240,7 @@ function render() {
         ? `<li>Bernie wants a ${S.order.item} for ${money(S.order.pay)}. ${S.order.got ? 'You have it. Take it to him.' : 'Steal it at the retail park.'}</li>`
         : '') ||
     '<li class="empty">None right now. People pass on tips at the end of the day, and Bernie sometimes has orders.</li>';
-  const cr = Object.keys(NPCS).filter(id => N(id).crew);
+  const cr = keys(NPCS).filter(id => N(id).crew);
   $('crew').innerHTML = cr.length
     ? cr
         .map(id => {
@@ -274,7 +275,7 @@ function render() {
       : 'People speak from the written phrasebank. Tick to have Claude rewrite lines live (experimental).';
   $('dbg').innerHTML = S.debug
     ? `<p>Officers who know your face: ${
-        Object.keys(NPCS)
+        keys(NPCS)
           .filter(id => NPCS[id].police && fam(id) > 0.05)
           .map(id => `${short(id)} ${fam(id).toFixed(1)}`)
           .join(', ') || 'none'
@@ -291,20 +292,20 @@ function render() {
        .join('; ') || 'none'
    }.</p>
    <p>Bernie pays ${Math.round(bernieRate('phone') * 100)}% for phones, ${Math.round(bernieRate('goods') * 100)}% for goods. Stop-and-search chance here: ${Math.round(searchChance(S.sel) * 100)}%.</p><p>Closest to you (0–10): ${
-     Object.keys(NPCS)
-       .map((id): [string, number] => [id, closeness(id)])
+     keys(NPCS)
+       .map((id): [NpcId, number] => [id, closeness(id)])
        .filter(x => x[1] >= 0.5)
        .sort((a, b) => b[1] - a[1])
        .slice(0, 10)
        .map(([id, c]) => `${short(id)} ${c.toFixed(1)}`)
        .join(', ') || 'nobody yet'
    }. News waiting: ${(S.held || []).length}.</p><p>Who knows of you (0–10): ${
-     Object.keys(NPCS)
+     keys(NPCS)
        .filter(id => aw(id) >= 0.5)
        .sort((a, b) => aw(b) - aw(a))
        .map(id => `${short(id)} ${aw(id).toFixed(1)}`)
        .join(', ') || 'nobody yet'
-   } (Ray sees you from 4, Kostas from 6). Arches: boss ${bossName()}, grip ${S.ar.grip.toFixed(1)}, Webb's case on Ray ${S.ar.webbRay!.toFixed(1)}/12${S.ar.backed ? `, you backed ${short(S.ar.backed)}` : ''}${S.ar.war ? ', at war' : ''}.</p><p>People (trust / fear / respect): ${Object.keys(
+   } (Ray sees you from 4, Kostas from 6). Arches: boss ${bossName()}, grip ${S.ar.grip.toFixed(1)}, Webb's case on Ray ${S.ar.webbRay!.toFixed(1)}/12${S.ar.backed ? `, you backed ${short(S.ar.backed)}` : ''}${S.ar.war ? ', at war' : ''}.</p><p>People (trust / fear / respect): ${keys(
      NPCS
    )
      .map(id => {
@@ -318,7 +319,7 @@ function render() {
 // The burner in the status bar: when it runs out, or that you haven't got one (once it matters).
 function burnerStat() {
   const last = (S.burner || 0) - 1,
-    crew = Object.keys(NPCS).some(id => N(id).crew);
+    crew = keys(NPCS).some(id => N(id).crew);
   if (S.burner > S.day)
     return last === S.day ? 'Burner <b class="warn">dies tonight</b>' : `Burner <b>to ${dateShort(last)}</b>`;
   return S.burner || crew ? '<span class="owe">No burner</span>' : '';
@@ -330,7 +331,7 @@ function firmLines() {
     .filter(f => f !== 'arches' && firmIsYours(f))
     .map(f => {
       const F = S.firms[f],
-        b = F.boss!, // a firm that answers to you has a boss
+        b = npc(F.boss!), // a firm other than the Arches that answers to you has a boss who isn't you
         away = S.day - (F.seen || S.day);
       return `<li><b>${FIRMS[f].n.charAt(0).toUpperCase() + FIRMS[f].n.slice(1)}</b>: ${short(b)} runs them for you from ${LOCS[FIRMS[f].base].n}. ${away >= T.firms.neglectDays ? `You haven't been round in ${away} days.` : 'You were round recently.'} <span class="who">${mood(b)}</span></li>`;
     })
@@ -351,7 +352,7 @@ function ownLines() {
           .map(k => {
             const R = RACKETS[k],
               r = rkOf(k);
-            return `<li>${R.n.charAt(0).toUpperCase() + R.n.slice(1)} (${LOCS[R.where].n}): ${r ? `${firmLabel(r.firm)}, ${r.worker ? `${short(r.worker)} works it` : `${short(controls(r.firm)!.boss)}'s people work it`}${fit(k, r.firm) > 1 ? ' (suits them)' : fit(k, r.firm) < 1 ? ' (not their kind of work)' : ''}` : 'nobody on it'}</li>`;
+            return `<li>${R.n.charAt(0).toUpperCase() + R.n.slice(1)} (${LOCS[R.where].n}): ${r ? `${firmLabel(r.firm)}, ${r.worker ? `${short(r.worker)} works it` : `${short(npc(controls(r.firm)!.boss))}'s people work it`}${fit(k, r.firm) > 1 ? ' (suits them)' : fit(k, r.firm) < 1 ? ' (not their kind of work)' : ''}` : 'nobody on it'}</li>`;
           })
           .join('')
       : '')

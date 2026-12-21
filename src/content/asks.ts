@@ -1,7 +1,7 @@
 // Small personal asks people make of the player, with a deadline. Doing one is remembered; so is letting them down,
 // but only if the ask actually reached you. t: what they say; l: the action; done: what happens; cost: cash; days: deadline.
 import type { AskDef, NpcId } from '../types.ts';
-const ASKS: Record<NpcId, AskDef[]> = {
+const ASKS: Partial<Record<NpcId, AskDef[]>> = {
   jaz: [
     {
       k: 'kai-home',

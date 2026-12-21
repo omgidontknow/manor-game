@@ -1,7 +1,7 @@
 // Taking an action. The interface calls these and decides what to show; the rules live here.
 // Returns the log entry worth voicing (if any), or null if the action couldn't be taken.
 import { NPCS } from '../content/people.ts';
-import { S } from '../state.ts';
+import { S, keys } from '../state.ts';
 import { tagGot } from '../core.ts';
 import { setACTING } from './memory.ts';
 import { crewFree } from './people.ts';
@@ -44,7 +44,7 @@ function takeAction(a: Action | undefined) {
 const dayOver = () => S.slot >= 3;
 // The day only ends by itself once nobody is left who could still do something: your own actions are spent and
 // none of your crew are free and reachable. Until then you can still send crew, or end the day yourself.
-const crewCanWork = () => S.burner > S.day && Object.keys(NPCS).some(crewFree);
+const crewCanWork = () => S.burner > S.day && keys(NPCS).some(crewFree);
 const dayDone = () => dayOver() && !crewCanWork();
 // A story event's choice.
 function chooseEvent(i: number) {

@@ -5,7 +5,7 @@ import { T } from '../tuning.ts';
 import { LOCS } from '../content/places.ts';
 import { GOSSIP } from '../content/gossip.ts';
 import { NPCS } from '../content/people.ts';
-import { N, S, short } from '../state.ts';
+import { N, S, keys, short } from '../state.ts';
 import { ARREST_AT, UI, WARN_AT, chance, factText, log, money, pick, soldRecently, strength } from '../core.ts';
 import { trueTalk } from '../reveal.ts';
 import { knowFace } from './police.ts';
@@ -72,7 +72,7 @@ function endDay() {
   S.cash -= costs;
   S.spent += costs;
   if (rentDay)
-    Object.keys(NPCS)
+    keys(NPCS)
       .filter(id => N(id).crew)
       .forEach(id => {
         const wg = wageOf(id);

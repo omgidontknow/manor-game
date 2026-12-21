@@ -19,7 +19,7 @@ import { HOME_ACTS } from '../content/homes.ts';
 import { exRate } from '../content/money.ts';
 import { MEMS } from '../content/memories.ts';
 import { BUYERS } from '../content/boroughs.ts';
-import { N, S, byName, regard, short } from '../state.ts';
+import { N, S, byName, keys, npc, regard, short } from '../state.ts';
 import {
   addFact,
   bernieRate,
@@ -50,7 +50,7 @@ import { catchUp, nearHere } from './news.ts';
 import { isBoss } from './boss.ts';
 import { home, homeRoom, roomWords, stashAtHome } from './home.ts';
 
-const archesCrewMet = () => [S.ar.boss].concat(firmMembers('arches')).filter(id => id && present(id) && N(id).met);
+const archesCrewMet = () => [npc(S.ar.boss)].concat(firmMembers('arches')).filter(id => id && present(id) && N(id).met);
 const archesVouch = () => archesCrewMet().filter(id => regard(id) >= 1);
 // Other modules add their own entries (sim/init.ts), so the table is open.
 const NEEDS: Record<string, (...a: any[]) => boolean> = {
@@ -85,7 +85,7 @@ const NEEDS: Record<string, (...a: any[]) => boolean> = {
   // ...and trust you: several clean runs, and the people who matter rate you.
   archesTrusts: () =>
     (S.ar.runs || 0) >= T.boss.runsForTrust &&
-    (regard(S.ar.boss) >= 2 || firmMembers('arches').some((id: NpcId) => N(id).met && regard(id) >= 3)),
+    (regard(npc(S.ar.boss)) >= 2 || firmMembers('arches').some((id: NpcId) => N(id).met && regard(id) >= 3)),
   rayTrusts: () =>
     !(S.ar.boss === 'ray' && (has_mem('ray', 'backed-dex-against-me') || has_mem('ray', 'promised-dex-your-backing'))),
   bossKnowsYou: (gate: string) => aw(S.ar.boss) >= byName(T.gates)[gate],
@@ -129,7 +129,7 @@ const WORDS: Record<string, (...a: any[]) => string | number> = {
     const m = firmMembers('arches');
     if (m.includes('dex')) return 'Dex';
     const v = archesVouch().find(id => id !== S.ar.boss) || m[0];
-    return v ? short(v) : short(S.ar.boss);
+    return v ? short(v) : short(npc(S.ar.boss));
   }, // whoever hands out the runs now
   order: () => (S.order ? S.order.item : ''),
   orderAt: () => (S.order ? LOCS[S.order.at || 'retail'].n : ''),
@@ -256,7 +256,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
   },
   shakeDescription: () => {
     delete S.facts.hoodie;
-    Object.keys(NPCS)
+    keys(NPCS)
       .filter(id => NPCS[id].police)
       .forEach(id => {
         N(id).fam = (N(id).fam || 0) / 2;
@@ -430,7 +430,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     s.ar.war = true;
     heat('ferndale', 2);
     addRep(1);
-    remember(s.ar.boss, 'took-a-corner-off-us', 4, 'threat', { t: -3, r: 1 });
+    remember(npc(s.ar.boss), 'took-a-corner-off-us', 4, 'threat', { t: -3, r: 1 });
     if (present('taz')) remember('taz', 'pushed-me-off-my-corner', 3, 'threat', { fe: 2, t: -2 });
     log(`You took the ${CORNERS[k]}. The Arches will want it back.`, 'bad');
   },
@@ -564,7 +564,7 @@ const placeFacts = (at: PlaceId) => {
   const j = (ACTS[at] || []).find(a => a.def && a.def.facts);
   return j ? j.def!.facts : ['retailcctv'];
 };
-function orderActs(id: NpcId): Action[] {
+function orderActs(id: PlaceId): Action[] {
   if (!S.order || S.order.got || orderPlace() !== id) return [];
   return [compile({ job: Object.assign({}, ORDER_JOB, { facts: placeFacts(id) }) })];
 }

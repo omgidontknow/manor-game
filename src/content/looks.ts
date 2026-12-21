@@ -1,6 +1,6 @@
 // ---------- Portraits: original flat cartoon faces whose expression follows the NPC's mood ----------
 import type { Look, NpcId } from '../types.ts';
-const LOOK: Record<NpcId, Look> = {
+const LOOK: Partial<Record<NpcId, Look>> = {
   ray: { s: '#e0b49a', h: 'balding', hc: '#bdbdbd', c: '#2b2f3a', x: ['stubble', 'collar'] },
   dex: { s: '#7a4b2f', h: 'fade', hc: '#1b1b1b', c: '#1f1f1f', x: ['chain'] },
   shona: { s: '#f1c7a8', h: 'bun', hc: '#b5532c', c: '#4a4f5c', x: ['glasses', 'collar'] },

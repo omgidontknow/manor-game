@@ -15,7 +15,7 @@ import type { Memory, Npc, NpcId } from '../types.ts';
 import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { AROUND, BANK, CROWDS, OWN, TAGS } from '../content/lines.ts';
-import { N, S, byName, short } from '../state.ts';
+import { N, S, byName, keys, short } from '../state.ts';
 import { dayAgo, rndF, weekdayOf } from '../core.ts';
 import { memText, mood } from '../reveal.ts';
 import { BAD } from './memory.ts';
@@ -51,7 +51,7 @@ function inferCrowd(id: NpcId) {
   return 'estate';
 }
 const crowdOf = (id: NpcId) => (NPCS[id] && CROWDS.includes(NPCS[id].crowd) && NPCS[id].crowd) || inferCrowd(id);
-const CROWD = Object.fromEntries(CROWDS.map(c => [c, Object.keys(NPCS).filter(id => crowdOf(id) === c)]));
+const CROWD = Object.fromEntries(CROWDS.map(c => [c, keys(NPCS).filter(id => crowdOf(id) === c)]));
 function bandOf(id: NpcId) {
   const m = mood(id);
   if (m === 'Scared of you') return 'scared';
@@ -63,7 +63,7 @@ function bandOf(id: NpcId) {
 const PROPER_WORD = (w: string) =>
   w === 'I' ||
   /^I'/.test(w) ||
-  Object.keys(NPCS).some(id => short(id) === w) ||
+  keys(NPCS).some(id => short(id) === w) ||
   [
     'Mum',
     'Kilnfield',
@@ -111,7 +111,7 @@ function addrOf(id: NpcId, band: string) {
 // Facts a line may mention, only when they're true now.
 function around(id: NpcId) {
   const loc = locOf(id) || S.sel,
-    here = Object.keys(NPCS).filter(o => o !== id && present(o) && locOf(o) === loc && N(o).met),
+    here = keys(NPCS).filter(o => o !== id && present(o) && locOf(o) === loc && N(o).met),
     wd = weekdayOf(S.day);
   return {
     other: here.length ? short(here[Math.floor(rndF() * here.length)]) : null,

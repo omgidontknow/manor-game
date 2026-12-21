@@ -64,7 +64,7 @@ const BOROUGHS: Record<string, BoroughDef> = {
   }
 };
 const BEAT = Object.fromEntries(Object.entries(BOROUGHS).map(([k, b]) => [k, b.beat]));
-const COPHE: Record<NpcId, string> = {
+const COPHE: Partial<Record<NpcId, string>> = {
   reid: 'she',
   adeyemi: 'she',
   dunn: 'he',

@@ -4,7 +4,7 @@ import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { CORNERS } from '../content/world.ts';
 import { STORIES } from '../content/events.ts';
-import { N, S, byName, regard, short } from '../state.ts';
+import { N, S, byName, keys, npc, regard, short } from '../state.ts';
 import { addFact, chance, money, pickF, strength } from '../core.ts';
 import { remember } from './memory.ts';
 import { has } from './people.ts';
@@ -14,9 +14,20 @@ import { addRep, aw } from './standing.ts';
 import { isBoss, members, resolvePlot, takeOver } from './boss.ts';
 import { riseCandidate, wageOf } from './money.ts';
 import { CTX, NEEDS, VERBS, WORDS, fill, lintAction, meets, runEffects } from './verbs.ts';
-import type { ActionDef, Clause, EffectCtx, NpcFeel, NpcId, PlaceId, StoryDef, StoryEvent } from '../types.ts';
+import type {
+  ActionDef,
+  BossId,
+  Clause,
+  EffectCtx,
+  NpcFeel,
+  NpcId,
+  PlaceId,
+  StoryDef,
+  StoryEvent,
+  StoryWho
+} from '../types.ts';
 
-const whoIs = (id: NpcId) =>
+const whoIs = (id: StoryWho) =>
   id === '@boss'
     ? S.ar.boss
     : id === '@riser'
@@ -60,7 +71,7 @@ function lintStory(st: StoryDef) {
 
 // What having a corner means, said once when you get it.
 const cornerHowTo = () =>
-  Object.keys(NPCS).some(id => N(id).crew)
+  keys(NPCS).some(id => N(id).crew)
     ? 'Put one of your crew on it (from their person card) and it sells for you every night.'
     : "It earns nothing until someone works it: you'll need crew. Jaz, Ricky, Nadia and Sully might be persuaded.";
 // What this module adds to the shared tables. sim/init.js runs it once all content has loaded.
@@ -128,7 +139,7 @@ function initStories() {
     pension: () => money(T.boss.pension),
     warParty: () => (present('lee') ? 'Lee and two lads' : 'Three lads from the Arches'),
     coupCall: () => (S.ar.backed === 'dex' ? ' Your phone buzzes. Dex: “Now. Arches.”' : ''),
-    taxCollector: () => (present('lee') ? 'Lee' : short(S.ar.boss)),
+    taxCollector: () => (present('lee') ? 'Lee' : short(npc(S.ar.boss))),
     plotter: () => (S.ar.plot ? short(S.ar.plot.who) : ''),
     warner: () => (S.ar.plot && S.ar.plot.by ? short(S.ar.plot.by) : ''),
     runs: () => S.ar.runs,
@@ -176,7 +187,7 @@ function initStories() {
     leaveCrew: (id: NpcId) => {
       (S.outOf = S.outOf || {})[id] = 1;
     },
-    cornerTo: (k: string, who: NpcId) => {
+    cornerTo: (k: string, who: BossId) => {
       S.ar.corners[k] = who;
       if (who !== 'you') delete S.ar.work[k];
     },
@@ -251,7 +262,7 @@ function initStories() {
         S.ar.corners[k] = 'you';
         S.ar.rent = { k, due: S.day + 7 };
       }
-      remember(S.ar.boss, 'rents-a-corner-off-us', 2, 'favour', { t: 1, r: 1 });
+      remember(npc(S.ar.boss), 'rents-a-corner-off-us', 2, 'favour', { t: 1, r: 1 });
       return k
         ? `${bossName()} thinks about it. “The ${CORNERS[k]}. £100 a week. Don't make me regret it.” ${cornerHowTo()}`
         : "There's no corner left to give.";
@@ -263,7 +274,7 @@ function initStories() {
       return takeOver('retire').join(' ');
     },
     takeLieutenant: () => {
-      const b = S.ar.boss;
+      const b = npc(S.ar.boss);
       S.ar.lt = true;
       remember(b, 'took-the-job-when-i', 3, 'favour', { t: 2, r: 2 });
       if (b !== 'dex' && present('dex') && !S.ar.dexOut)

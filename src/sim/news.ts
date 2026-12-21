@@ -6,7 +6,7 @@
 // you're close to, and living in the same borough as you.
 import { T } from '../tuning.ts';
 import { NPCS, RELS } from '../content/people.ts';
-import { N, S, short } from '../state.ts';
+import { N, S, isNpc, keys, short } from '../state.ts';
 import { boroOfLoc, dayAgo, log } from '../core.ts';
 import { stillTrue } from '../reveal.ts';
 import { locOf } from './people.ts';
@@ -38,7 +38,7 @@ function closeness(id: NpcId) {
   if (ties.length) c += Math.max(...ties) * T.news.viaTies;
   return Math.max(0, Math.min(10, c));
 }
-const idOf = (label: string) => (NPCS[label] ? label : Object.keys(NPCS).find(id => short(id) === label) || null);
+const idOf = (label: string) => (isNpc(label) ? label : keys(NPCS).find(id => short(id) === label) || null);
 
 // A piece of news, stored as a fact: who said it, about whom, when it happened, how much it matters, and the words.
 // news.push([speaker, words, {about, must, w}]) anywhere in the night adds one.
@@ -118,7 +118,7 @@ function deliverNews(raw: Said[]): Word[] {
 function told(n: News): Word {
   if (S.day - n.d <= 1) return [n.by, n.t];
   const b = n.about ? boroOfLoc(locOf(n.about)) : null;
-  const who = Object.keys(NPCS)
+  const who = keys(NPCS)
     .filter(
       id =>
         !NPCS[id].police &&
@@ -152,7 +152,7 @@ function heard(n: News) {
 }
 // Going looking for news (a pint, hanging about, asking someone) doesn't use the nightly budget: the action is the cost.
 // It pulls waiting news from that place or person, sooner than it would otherwise have reached you.
-function catchUp(match: (n: News) => unknown, teller: NpcId) {
+function catchUp(match: (n: News) => unknown, teller: string) {
   const held = S.held || [];
   const score = (n: News) =>
     n.w * 2 + (n.you ? 2 : 0) + (n.about ? closeness(n.about) : 0) * 0.5 - (S.day - n.d) * 0.05;

@@ -1,7 +1,7 @@
 // Money pressures: wages, crew who want more, tips that need money up front, returns that may not land.
 import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
-import { N, S, regard, short } from '../state.ts';
+import { N, S, keys, regard, short } from '../state.ts';
 import { between, chance, dateShort, log, money } from '../core.ts';
 import { remember } from './memory.ts';
 import { has } from './people.ts';
@@ -11,7 +11,7 @@ import type { DealOpp, GameState, NpcId, Said } from '../types.ts';
 
 const wageOf = (id: NpcId) => N(id).wage || T.money.crewWage;
 function riseCandidate() {
-  return Object.keys(NPCS).find(id => {
+  return keys(NPCS).find(id => {
     const x = N(id);
     if (!x.crew || !present(id) || S.day - (x.asked || -99) < T.money.askGap) return false;
     const busy = x.jobs.filter(d => S.day - d < 14).length >= 4 || Object.values(S.ar.work).includes(id);
@@ -130,7 +130,7 @@ function lineDay(news: Said[], arrest: unknown) {
 function burnerDay(news: Said[]) {
   if (!S.burner) return;
   const last = S.burner - 1,
-    crew = Object.keys(NPCS).some(id => N(id).crew && present(id));
+    crew = keys(NPCS).some(id => N(id).crew && present(id));
   if (last === S.day + 1)
     news.push([
       '',

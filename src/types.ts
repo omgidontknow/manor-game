@@ -4,7 +4,16 @@
 
 // ---------- Ids ----------
 // Plain strings for now. Step 2 narrows these to unions built from the content, so a mistyped id fails to compile.
-export type NpcId = string;
+import type { NPCS_BASE, NPCS_MORE } from './content/people.ts';
+import type { BOROUGH_NPCS } from './content/boroughs.ts';
+// Ids are the keys of the content tables, so a mistyped id fails to compile.
+export type NpcId = keyof typeof NPCS_BASE | keyof typeof NPCS_MORE | keyof typeof BOROUGH_NPCS;
+// Who runs a firm: a person, or you.
+export type BossId = NpcId | 'you';
+// Who holds an estate corner: a person, you, or the Arches crew as a whole.
+export type CornerHolder = BossId | 'arches';
+// A person named in a story: an id, or a role filled in when the story runs.
+export type StoryWho = BossId | '@boss' | '@riser' | '@plotter' | '@warner';
 export type PlaceId = string;
 export type FirmId = string;
 export type BoroughId = string;
@@ -97,7 +106,7 @@ export interface HomeDef {
   cap: number;
   eyes: number;
   landlord: string;
-  neighbour: string;
+  neighbour: NpcId;
   b: BoroughId;
   into?: string;
   // Someone offers it to you: where, who, what they say, and the action it becomes.
@@ -149,7 +158,7 @@ export interface Opp {
 
 export interface Delivery {
   item: string;
-  to: string;
+  to: NpcId;
   pay: number;
   v: number;
   days: number;
@@ -332,7 +341,7 @@ export interface Memory {
   a?: MemoryArgs;
   act?: number; // which of your actions made it
   sgn?: number;
-  src?: string;
+  src?: NpcId;
   rep?: number;
   tag?: string;
   wk?: number;
@@ -383,14 +392,14 @@ export interface Fact {
 }
 
 export interface Firm {
-  boss: NpcId | null; // null: nobody left to run it
+  boss: BossId | null; // null: nobody left to run it
   grip: number;
   webbRay?: number;
   backed?: NpcId | null;
   dexOut?: boolean;
   war?: boolean;
   taxPaid?: number;
-  corners?: Record<string, string>;
+  corners?: Record<string, CornerHolder>;
   work: Record<string, NpcId>;
   gone: NpcId[];
   roles?: Record<string, NpcId>;
@@ -442,11 +451,11 @@ export interface FirmDef {
 
 // The Arches always have a boss (maybe you): their succession is a story of its own (sim/arches.ts).
 export type ArchesFirm = Firm & {
-  boss: NpcId;
+  boss: BossId;
   backed: NpcId | null; // who Ray's backing
   war: boolean;
   taxPaid: number;
-  corners: Record<string, string>; // who holds each estate corner
+  corners: Record<string, CornerHolder>; // who holds each estate corner
 };
 
 // The firm you set up yourself (sim/own.ts).
@@ -477,7 +486,7 @@ export interface LogLine {
   part?: string;
   tip?: string;
   what?: string;
-  who?: string;
+  who?: NpcId;
   v?: unknown;
 }
 
@@ -523,7 +532,7 @@ export interface NpcFeel {
 export interface MemoryOpts {
   a?: MemoryArgs;
   loc?: PlaceId | null;
-  src?: string;
+  src?: NpcId;
   chain?: boolean | number;
 }
 // Something a person asked you to do (content/asks.ts), once you've heard it.
@@ -554,7 +563,7 @@ export interface NewsMeta {
   direct?: boolean | number;
   until?: number;
   reveal?: string;
-  ask?: string;
+  ask?: NpcId;
   channel?: string;
   note?: string;
   home?: string;
@@ -572,7 +581,7 @@ export interface News {
   direct: boolean;
   until?: number;
   reveal?: string;
-  ask?: string;
+  ask?: NpcId;
   channel?: string;
   note?: string;
   home?: string;
@@ -644,7 +653,7 @@ export interface GameState {
   vanNews?: string[][];
   line?: { c: number; since: number } | null;
   bumped?: { d: number; ids: NpcId[] };
-  outOf?: Record<NpcId, number>;
+  outOf?: Partial<Record<NpcId, number>>;
   lru?: string[];
   memv?: number;
   awInit?: number;
