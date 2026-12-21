@@ -19,7 +19,7 @@ import { isBoss } from '../sim/boss.ts';
 import { home, homeLoad, homeLoc } from '../sim/home.ts';
 import { controls, firmLabel, firmsYouControl, fit, racketsOpen, rkOf } from '../sim/own.ts';
 import { carried } from '../sim/kostas.ts';
-import { $ } from './dom.ts';
+import { $, wordList } from './dom.ts';
 import { toon } from './toon.ts';
 import { SAMPLE, esc, outcomeHtml, renderLog } from './voice.ts';
 import { drawMap } from './map.ts';
@@ -194,7 +194,14 @@ function render() {
       .slice(0, diaryShown)
       .map(
         (d, i) =>
-          `<details class="day"${i === 0 ? '' : ''}><summary>${dateShort(d.day)}: ${d.arrest ? 'arrested. ' : ''}earned ${money(d.earned)}, spent ${money(d.spent)}${d.repaid ? `, paid ${money(d.repaid)} off debt` : ''}, ended with ${money(d.end)}${d.debt ? `, still owing ${money(d.debt)}` : ''}</summary><ul>${d.lines.map(l => `<li class="${l.c}${l.v ? ' voiced' : ''}">${esc(l.t)}</li>`).join('') || '<li class="empty">Nothing much.</li>'}${(Array.isArray(d.word[0]) ? d.word : [d.word]).map(w => `<li class="who">${w[2] === 'line' ? esc(w[1]) : w[2] === 'text' ? `Text from ${esc(w[0])}: ${esc(w[1])}` : `${esc(w[0])}: “${esc(w[1])}”`}</li>`).join('')}</ul></details>`
+          `<details class="day"${i === 0 ? '' : ''}><summary>${dateShort(d.day)}: ${d.arrest ? 'arrested. ' : ''}earned ${money(d.earned)}, spent ${money(d.spent)}${d.repaid ? `, paid ${money(d.repaid)} off debt` : ''}, ended with ${money(d.end)}${d.debt ? `, still owing ${money(d.debt)}` : ''}</summary><ul>${d.lines.map(l => `<li class="${l.c}${l.v ? ' voiced' : ''}">${esc(l.t)}</li>`).join('') || '<li class="empty">Nothing much.</li>'}${wordList(
+            d.word
+          )
+            .map(
+              w =>
+                `<li class="who">${w[2] === 'line' ? esc(w[1]) : w[2] === 'text' ? `Text from ${esc(w[0])}: ${esc(w[1])}` : `${esc(w[0])}: “${esc(w[1])}”`}</li>`
+            )
+            .join('')}</ul></details>`
       )
       .join('') || '<p class="empty">Past days will appear here.</p>';
   if (dl.length > diaryShown)
@@ -351,8 +358,8 @@ function ownLines() {
   );
 }
 // Other modules change these through a setter: an imported binding can't be assigned.
-const setTalkShown = v => (talkShown = v);
-const setDiaryShown = v => (diaryShown = v);
+const setTalkShown = (v: number) => (talkShown = v);
+const setDiaryShown = (v: number) => (diaryShown = v);
 export {
   DIARY_START,
   diaryShown,

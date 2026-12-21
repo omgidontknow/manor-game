@@ -1,7 +1,7 @@
 // What people remember, by type. Memories store a type and its details; the words are built from these when shown.
 // t: the words (a template, {name} filled from the memory's details); kind: money, favour, talk, threat, harm or heard.
 import { short } from '../state.ts';
-import type { MemoryType } from '../types.ts';
+import type { MemoryArgs, MemoryType } from '../types.ts';
 
 const MEMS: Record<string, MemoryType> = {
   'came-through-for-my-buyer': { t: 'Came through for my buyer', kind: 'favour' },
@@ -123,28 +123,28 @@ const MEMS: Record<string, MemoryType> = {
 };
 // Types whose words depend on details.
 Object.assign(MEMS, {
-  'saw-you-lean-on': { t: a => `Saw you lean on ${short(a.who)}`, kind: 'heard' },
-  heard: { t: a => `Heard you ${DEEDS[a.deed](a)}`, kind: 'heard' },
+  'saw-you-lean-on': { t: (a: MemoryArgs) => `Saw you lean on ${short(a.who!)}`, kind: 'heard' },
+  heard: { t: (a: MemoryArgs) => `Heard you ${DEEDS[a.deed!](a)}`, kind: 'heard' },
   'searched-and-found': {
-    t: a =>
+    t: (a: MemoryArgs) =>
       `Searched you and found ${[a.items ? `${a.items} item${a.items > 1 ? 's' : ''}` : '', a.deals ? `${a.deals} deal${a.deals > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ')}`,
     kind: 'talk'
   },
-  'made-me-your-role': { t: a => `Made me your ${a.role}`, kind: 'favour' },
-  'took-role-off-me': { t: a => `Took the ${a.role} job off me`, kind: 'talk' },
+  'made-me-your-role': { t: (a: MemoryArgs) => `Made me your ${a.role}`, kind: 'favour' },
+  'took-role-off-me': { t: (a: MemoryArgs) => `Took the ${a.role} job off me`, kind: 'talk' },
   'dealt-with': { t: 'Spent time with you', kind: 'talk' },
   'came-through-when-i-asked': {
-    t: a => (a.did ? a.did + ' when I asked' : 'Came through when I asked'),
+    t: (a: MemoryArgs) => (a.did ? a.did + ' when I asked' : 'Came through when I asked'),
     kind: 'favour'
   },
   'let-me-down-when-i-asked': { t: 'Let me down when I asked', kind: 'talk' },
   'looked-out-for-someone-i-care': { t: 'Looked out for someone I care about', kind: 'favour' },
-  said: { t: a => a.text, kind: 'talk' } // memories from saves made before memory types existed
+  said: { t: (a: MemoryArgs) => a.text, kind: 'talk' } // memories from saves made before memory types existed
 });
 // What others hear you did, for hearsay.
-const DEEDS = {
-  'robbed-laundrette': a => `robbed ${short(a.who)}'s laundrette`,
-  helped: a => `helped ${short(a.who)}`,
-  threatened: a => `threatened ${short(a.who)}`
+const DEEDS: Record<string, (a: MemoryArgs) => string> = {
+  'robbed-laundrette': a => `robbed ${short(a.who!)}'s laundrette`,
+  helped: a => `helped ${short(a.who!)}`,
+  threatened: a => `threatened ${short(a.who!)}`
 };
 export { MEMS, DEEDS };

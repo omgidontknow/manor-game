@@ -14,7 +14,7 @@ import { MEMS } from './memories.ts';
 import { STORIES } from './events.ts';
 import { VOICES } from './voices.ts';
 import { ASKS } from './asks.ts';
-import type { ActionSrc, Buyer, PlaceId } from '../types.ts';
+import type { ActionSrc, Buyer, NpcId, PlaceId } from '../types.ts';
 
 Object.assign(LOCS, {
   // Harrowgate
@@ -956,7 +956,7 @@ const BUYERS: Record<string, Buyer> = {
 
 // Who to point the player to after a theft, best price first. Only buyers whose place
 // the player has found are named; [person, place, share of full value].
-const SELL_TO = {
+const SELL_TO: Record<string, [NpcId, PlaceId, number][]> = {
   goods: [['bernie', 'pawn', 1]],
   phone: [['bernie', 'pawn', 1]],
   scrap: [
@@ -966,7 +966,7 @@ const SELL_TO = {
   ],
   car: [['gaz', 'chopshop', 0.9]]
 };
-const NO_BUYER = { car: 'Nobody you know takes cars yet. Someone in Harrowgate must.' };
+const NO_BUYER: Record<string, string> = { car: 'Nobody you know takes cars yet. Someone in Harrowgate must.' };
 
 const HARROW_ACTS = {
   wholesale: [

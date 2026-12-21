@@ -16,13 +16,13 @@ import { ownsFirm } from './own.ts';
 import type { Action, NpcId, Said } from '../types.ts';
 
 const ARCHES = CREWS.arches.roster;
-const WEIGHT = { ray: 3, lee: 3, dex: 2, shona: 1.5, taz: 1, kai: 0.5 };
+const WEIGHT: Record<NpcId, number> = { ray: 3, lee: 3, dex: 2, shona: 1.5, taz: 1, kai: 0.5 };
 const isBoss = () => S.ar.boss === 'you';
 const members = () => firmMembers('arches');
 const backsYou = (id: NpcId) => regard(id) >= 3 || N(id).fe >= 5;
 const standsWith = (id: NpcId) =>
   !backsYou(id) && !(id === 'lee' && S.ar.boss !== 'ray') && (regard(id) < 1 || id === 'lee');
-const ROLE_N = { lt: 'lieutenant', money: 'money', muscle: 'muscle' };
+const ROLE_N: Record<string, string> = { lt: 'lieutenant', money: 'money', muscle: 'muscle' };
 const roleOf = (id: NpcId) => Object.keys(S.ar.roles || {}).find(r => S.ar.roles![r] === id);
 const listNames = (ids: NpcId[]) =>
   ids.length < 2
@@ -196,7 +196,7 @@ function resolvePlot() {
 function bossDay(news: Said[]) {
   const a = S.ar;
   if (!isBoss()) return;
-  const say = (id: NpcId, t) => {
+  const say = (id: NpcId, t: string) => {
       if (id && present(id)) aboutYou(news, [short(id), t]);
     },
     voice = a.roles!.lt && present(a.roles!.lt) ? a.roles!.lt : a.roles!.money || members()[0];
@@ -283,12 +283,12 @@ function archesActs(id: NpcId): Action[] {
     }
   ];
 }
-function setRoleFor(id: NpcId, r) {
+function setRoleFor(id: NpcId, r: string) {
   const was = S.ar.roles![r];
   const had = roleOf(id);
   if (had) delete S.ar.roles![had];
   S.ar.roles![r] = id;
-  const label = { lt: 'Your lieutenant', money: 'Runs your money', muscle: 'Your muscle' };
+  const label: Record<string, string> = { lt: 'Your lieutenant', money: 'Runs your money', muscle: 'Your muscle' };
   setRole(id, label[r]);
   remember(id, 'made-me-your-role', 2, 'favour', { t: 1, r: 0.5 }, { a: { role: ROLE_N[r] } });
   if (was && was !== id && present(was)) {

@@ -8,7 +8,7 @@ import { present } from './sim/arches.ts';
 import { idOf } from './sim/news.ts';
 import { members } from './sim/boss.ts';
 import { speak } from './sim/speech.ts';
-import type { FirmId, News, NpcId, Said } from './types.ts';
+import type { FirmId, Memory, NewsMeta, NpcId, Said } from './types.ts';
 
 const STREET = [
   'Quiet.',
@@ -16,7 +16,7 @@ const STREET = [
   'Police about. Shopkeepers are watching people.',
   'Crawling with police.'
 ];
-const streetLevel = a => (a < 2 ? 0 : a < 4 ? 1 : a < 7 ? 2 : 3);
+const streetLevel = (a: number) => (a < 2 ? 0 : a < 4 ? 1 : a < 7 ? 2 : 3);
 
 const famWord = (f: number) =>
   f < 1
@@ -63,7 +63,7 @@ const MOODBG = {
   'Scared of you': '#c9d3e6'
 };
 
-const commWord = c =>
+const commWord = (c: { g: number; fe: number; r: number }) =>
   c.fe >= 4 && c.g < 1
     ? 'Afraid of you'
     : c.g >= 5
@@ -80,10 +80,10 @@ const commWord = c =>
 
 // No meters: standing reaches the player as things people say about them.
 // What people say about you. It joins the night's news and is written to the journal when it reaches you.
-function aboutYou(news: Said[], line: [string, string], o?: Partial<News>) {
+function aboutYou(news: Said[], line: [string, string], o?: NewsMeta) {
   news.push([line[0], line[1], Object.assign({ you: 1, w: 2, about: null }, o)]);
 }
-const COMM_SHORT = {
+const COMM_SHORT: Record<string, string> = {
   'The Arches crew': 'The Arches lot',
   'Ferndale estate': 'People on the estate',
   'The Wharf firm': "Connie's people",
@@ -97,28 +97,28 @@ const COMM_SHORT = {
 };
 
 // ---------- Memories into words ----------
-const ago = n => (n <= 0 ? 'the same day' : n === 1 ? 'a day' : `${n} days`);
+const ago = (n: number) => (n <= 0 ? 'the same day' : n === 1 ? 'a day' : `${n} days`);
 const ORD = ['', 'first', 'second', 'third', 'fourth', 'fifth'];
-const nth = n => ORD[n] || `${n}th`;
-const lc = t => t.charAt(0).toLowerCase() + t.slice(1);
-function memText(m) {
+const nth = (n: number) => ORD[n] || `${n}th`;
+const lc = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+function memText(m: Pick<Memory, 'k' | 'a'>) {
   const d = MEMS[m.k];
   if (!d) return m.k;
   return typeof d.t === 'function' ? d.t(m.a || {}) : d.t;
 }
 // How an entry relates to earlier ones, in words.
-function memNote(m) {
+function memNote(m: Memory) {
   if (m.note) return m.note;
   const n: string[] = [];
-  if (m.rep) n.push(m.rep === 2 ? 'the second time' : `the ${nth(m.rep)} time${m.wk >= 2 ? ' this week' : ''}`);
+  if (m.rep) n.push(m.rep === 2 ? 'the second time' : `the ${nth(m.rep)} time${(m.wk ?? 0) >= 2 ? ' this week' : ''}`);
   if (m.after) n.push(`only ${ago(m.d - m.after.d)} after ${lc(memText(m.after))}`);
   if (m.amends != null) n.push(`after what happened ${dayAgo(m.amends)}`);
   return n.join('; ');
 }
-const dayName = d => (d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : dateShort(d));
+const dayName = (d: number) => (d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : dateShort(d));
 // noDay: the list it goes in already shows the day as a heading.
 // noDay: the list shows the day as a heading. 'spoken': when, as the person would say it ("last Monday").
-function memLine(id: NpcId, m, noDay?) {
+function memLine(id: NpcId, m: Memory, noDay?: boolean | number | 'spoken') {
   const parts: string[] = [];
   if (noDay === 'spoken') parts.push(dayAgo(m.d));
   else if (!noDay) parts.push(dayName(m.d));
@@ -134,7 +134,7 @@ function memLine(id: NpcId, m, noDay?) {
   if (m.soft) t += '. Partly forgiven';
   return t + '.';
 }
-const VERB = { threat: 'threatened them', money: 'paid them', favour: 'done them a favour' };
+const VERB: Record<string, string> = { threat: 'threatened them', money: 'paid them', favour: 'done them a favour' };
 function memPattern(id: NpcId, skipAct?: number) {
   const c = memTally(id, skipAct);
   const t = Object.entries(c)
@@ -146,8 +146,15 @@ function memPattern(id: NpcId, skipAct?: number) {
 // Talk that's still true. Gossip, intel and people's stock lines speak in the present tense, so before one is
 // used, everyone it names must still be around, and anyone it names from the Arches crew must still be in it
 // (Ray only while he runs it). A line that's no longer true is skipped. Memories are past tense and exempt.
-const ARCHES_NAMES = { Ray: 'ray', Dex: 'dex', Shona: 'shona', Lee: 'lee', Taz: 'taz', Kai: 'kai' };
-function stillTrue(t) {
+const ARCHES_NAMES: Record<string, NpcId> = {
+  Ray: 'ray',
+  Dex: 'dex',
+  Shona: 'shona',
+  Lee: 'lee',
+  Taz: 'taz',
+  Kai: 'kai'
+};
+function stillTrue(t: string) {
   if (/\b(was|used to|back on day|gone|left)\b/.test(t)) return true;
   for (const [nm, id] of Object.entries(ARCHES_NAMES)) {
     if (!new RegExp('\\b' + nm + '\\b').test(t)) continue;

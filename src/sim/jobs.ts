@@ -12,9 +12,9 @@ import { present } from './arches.ts';
 import { addRep } from './standing.ts';
 import { isBoss } from './boss.ts';
 import { knowAddress } from './home.ts';
-import type { NpcId } from '../types.ts';
+import type { Job, NpcId } from '../types.ts';
 
-function runJob(j, cid?: NpcId | null) {
+function runJob(j: Job, cid?: NpcId | null) {
   const s = S,
     loc = s.sel,
     n = reps(j.id, loc),
@@ -131,12 +131,13 @@ function runJob(j, cid?: NpcId | null) {
       const v = j.cash * mult;
       s.cash += v;
       s.earned += v;
-      log((cid ? `${who} did the run. You get ${money(v)}${cut}.` : j.win(v)) + wary, 'good');
+      log((cid ? `${who} did the run. You get ${money(v)}${cut}.` : j.win!(v)) + wary, 'good');
     } else {
-      const v = between(j.lo, j.hi) * mult;
-      s.goods.push({ n: j.item, v, k: j.k });
+      // what's left: a job for goods, which names them and their value
+      const v = between(j.lo!, j.hi!) * mult;
+      s.goods.push({ n: j.item!, v, k: j.k! });
       log(
-        `${cid ? who + ' got' : 'Got'} ${j.k === 'phone' ? 'a phone' : j.item.toLowerCase()}. ${whereToSell(j.k, v)}${cut}.${wary}`,
+        `${cid ? who + ' got' : 'Got'} ${j.k === 'phone' ? 'a phone' : j.item!.toLowerCase()}. ${whereToSell(j.k!, v)}${cut}.${wary}`,
         'good'
       );
     }
@@ -154,7 +155,7 @@ function runJob(j, cid?: NpcId | null) {
 }
 
 // "Bernie or Sharon should pay about £60", naming only buyers the player can find.
-function whereToSell(k: string, v) {
+function whereToSell(k: string, v: number) {
   const b = (SELL_TO[k] || SELL_TO.goods).filter(([id, loc]) => S.seen.includes(loc) && present(id));
   if (!b.length) return NO_BUYER[k] || `Worth about ${money(v)}`;
   const full = b.filter(x => x[2] >= 0.9).map(x => short(x[0])),

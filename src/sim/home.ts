@@ -11,7 +11,7 @@ import { knowFace } from './police.ts';
 import { remember } from './memory.ts';
 import { present } from './arches.ts';
 import { placeSaid } from './tips.ts';
-import type { Action, PlaceId, Said } from '../types.ts';
+import type { Action, HomeDef, PlaceId, Said } from '../types.ts';
 
 const home = () => HOMES[S.home] || null;
 const homeLoc = () => (home() ? home().loc : null);
@@ -46,16 +46,17 @@ function stashAtHome() {
     `Left ${n} thing${n === 1 ? '' : 's'} at home.${left ? ` No room for the other ${left}. You're still carrying ${left === 1 ? 'it' : 'them'}.` : ''}`
   );
 }
-function knowAddress(n) {
+function knowAddress(n: number) {
   S.addr = Math.max(0, Math.min(10, (S.addr || 0) + n));
 }
 // Offers to move, shown at the place that offers them.
 // A personal offer (Sully's flat, Kostas's room) only exists once you've actually had dealings with that person and
 // they like you. Being neighbours isn't enough. A business (Ollie's agency) rents to anyone.
-const offerKnown = h => {
-  if (!h.offer.personal) return true;
-  const x = N(h.offer.by);
-  return x.met && (x.mem.length > 0 || Object.keys(x.gist || {}).length > 0) && regard(h.offer.by) >= 2;
+const offerKnown = (h: HomeDef) => {
+  const o = h.offer!; // only asked of homes with an offer
+  if (!o.personal) return true;
+  const x = N(o.by);
+  return x.met && (x.mem.length > 0 || Object.keys(x.gist || {}).length > 0) && regard(o.by) >= 2;
 };
 function homeOffers(loc: PlaceId): Action[] {
   return Object.entries(HOMES)
@@ -105,7 +106,7 @@ function moveTo(k: string) {
 // Each night: comings and goings, neighbours' warnings, raids and evictions.
 // A night with no home of your own: a hostel bed if you booked one, Jaz's sofa while he'll have you, or a stairwell.
 // Returns 'hostel', 'sofa' or 'rough' (or null when you have a home). Whatever won't fit in your pockets is left behind.
-function homelessNight(out, land) {
+function homelessNight(out: boolean, land: Said[]) {
   const H = T.homeless;
   if (!out) {
     S.sofaN = 0;

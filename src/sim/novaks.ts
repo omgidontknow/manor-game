@@ -110,8 +110,8 @@ function firmDay(news: Said[]) {
 // What this module adds to the shared tables. sim/init.js runs it once all content has loaded.
 function initNovaks() {
   Object.assign(NEEDS, {
-    firmRuns: (f: FirmId, n) => (S.firms[f].runs || 0) >= tuned(n),
-    firmCaseAtLeast: (f: FirmId, n) => (S.firms[f].case || 0) >= tuned(n),
+    firmRuns: (f: FirmId, n: number | string) => (S.firms[f].runs || 0) >= tuned(n),
+    firmCaseAtLeast: (f: FirmId, n: number | string) => (S.firms[f].case || 0) >= tuned(n),
     firmBossIs: (f: FirmId, id: NpcId) => S.firms[f].boss === id,
     firmYours: (f: FirmId) => firmIsYours(f),
     crewMember: (id: NpcId) => !!N(id).crew && present(id) && !isOut(N(id)),
@@ -126,7 +126,7 @@ function initNovaks() {
       S.firms[f].runs = (S.firms[f].runs || 0) + 1;
     },
     // work done for a firm builds the police case on its boss, unless the boss is yours: your people keep it tight
-    firmCase: (f: FirmId, n) => {
+    firmCase: (f: FirmId, n: number) => {
       if (n > 0 && firmIsYours(f)) return;
       S.firms[f].case = (S.firms[f].case || 0) + n;
     },
@@ -152,7 +152,7 @@ function initNovaks() {
       if (!S.firms[f].gone.includes(id)) S.firms[f].gone.push(id);
       setRole(id, why);
     },
-    firmMove: (f: FirmId, flagOnWin, why: string) => {
+    firmMove: (f: FirmId, flagOnWin: string, why: string) => {
       const F = S.firms[f],
         crew = Object.keys(NPCS).filter(id => N(id).crew && present(id) && !isOut(N(id))).length;
       const yours =

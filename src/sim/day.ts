@@ -24,13 +24,13 @@ import { firmDay } from './novaks.ts';
 import { racketDay } from './own.ts';
 import { pickEvent } from './stories.ts';
 import { vanDay } from './kostas.ts';
-import type { News, Said } from '../types.ts';
+import type { NewsMeta, Said } from '../types.ts';
 
 function wordOnStreet() {
   const f = S.facts,
     hidden = Object.keys(f).filter(k => !f[k].known),
     str = strength(),
-    said = (who: string, t: string, m?: Partial<News>): [string, string, Partial<News>] => [
+    said = (who: string, t: string, m?: NewsMeta): [string, string, NewsMeta] => [
       who,
       t,
       Object.assign({ direct: 1, w: 0.5, until: S.day, about: null }, m || {})
@@ -180,16 +180,17 @@ function endDay() {
   Object.keys(S.area).forEach(k => {
     S.area[k] = Math.max(0, S.area[k] - 1);
   });
+  const rp = S.report!; // tonight's, made above
   (S.diary = S.diary || []).unshift({
-    day: S.report.day,
-    lines: S.report.lines.map(l => ({ t: l.t, c: l.c, v: l.v })),
-    word: S.report.word,
-    earned: Math.round(S.report.earned),
-    spent: Math.round(S.report.spent),
-    repaid: Math.round(S.report.repaid || 0),
+    day: rp.day,
+    lines: rp.lines.map(l => ({ t: l.t, c: l.c, v: l.v })),
+    word: rp.word,
+    earned: Math.round(rp.earned),
+    spent: Math.round(rp.spent),
+    repaid: Math.round(rp.repaid || 0),
     debt: Math.round(S.debt),
-    end: Math.round(S.report.end),
-    arrest: !!S.report.arrest
+    end: Math.round(rp.end),
+    arrest: !!rp.arrest
   });
   S.diary = S.diary.slice(0, 90);
   S.soldEver = (S.soldEver || 0) + (S.sold || 0);

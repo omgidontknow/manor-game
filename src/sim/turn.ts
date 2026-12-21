@@ -7,8 +7,9 @@ import { setACTING } from './memory.ts';
 import { crewFree } from './people.ts';
 import { isBoss } from './boss.ts';
 import { EVENTS } from './stories.ts';
+import type { Action } from '../types.ts';
 
-function takeAction(a) {
+function takeAction(a: Action | undefined) {
   if (!a || (a.ok && !a.ok(S))) return null;
   if (a.free) {
     S.actFrom = S.logN || 0;

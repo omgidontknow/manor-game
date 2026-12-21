@@ -19,10 +19,10 @@ import { home } from './home.ts';
 import { askActs, callbackFor, callbackLine } from './character.ts';
 import { racketOf, racketPersonActs } from './own.ts';
 import { speak } from './speech.ts';
-import type { Action, NpcId, PlaceId, Said } from '../types.ts';
+import type { Action, NpcFeel, NpcId, PlaceId, Said } from '../types.ts';
 
-const clamp = v => Math.max(-10, Math.min(10, v));
-const has = (id: NpcId, t) => NPCS[id].tr.includes(t);
+const clamp = (v: number) => Math.max(-10, Math.min(10, v));
+const has = (id: NpcId, t: string) => NPCS[id].tr.includes(t);
 const crewOf = (id: NpcId) => firmOf(id);
 // Does this person still belong to their crew? Running the Arches yourself, only those still working for you do.
 function belongs(id: NpcId) {
@@ -59,7 +59,7 @@ const initNpc = () =>
   );
 
 // Traits change how strongly events land.
-function feel(id: NpcId, kind: string, d) {
+function feel(id: NpcId, kind: string, d: Partial<NpcFeel>) {
   const x = N(id);
   let t = d.t || 0,
     fe = d.fe || 0,

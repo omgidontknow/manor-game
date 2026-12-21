@@ -9,9 +9,8 @@
     "module": "es2022",
     "moduleResolution": "bundler",
     "lib": ["es2022", "dom"],
-    // Strict mode, turned on a check at a time (docs/foundations.md step 2). Still off: the one below.
+    // Strict mode in full (docs/foundations.md step 2).
     "strict": true,
-    "noImplicitAny": false,
     "skipLibCheck": true
   },
   "include": ["src/**/*.ts"]

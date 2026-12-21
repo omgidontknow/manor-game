@@ -6,7 +6,7 @@
 //    you right now (who's here, police on the street, the hour, the weekday, what you're carrying);
 //  - memories: when something comes back, the line carries what you did and when, in their words.
 // Live AI voices (ui/voice.js) can still rewrite a line when switched on; this is what everyone gets by default.
-import type { Npc, NpcId } from '../types.ts';
+import type { Memory, Npc, NpcId } from '../types.ts';
 
 // Which crowd's way of talking a person has: their own entry says, or it's worked out from who they are.
 // Police by their flag; violent people and firm muscle talk like the firm; people behind a counter or running a
@@ -15,7 +15,7 @@ import type { Npc, NpcId } from '../types.ts';
 import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { AROUND, BANK, CROWDS, OWN, TAGS } from '../content/lines.ts';
-import { N, S, short } from '../state.ts';
+import { N, S, byName, short } from '../state.ts';
 import { dayAgo, rndF, weekdayOf } from '../core.ts';
 import { memText, mood } from '../reveal.ts';
 import { BAD } from './memory.ts';
@@ -86,9 +86,9 @@ const PROPER_WORD = (w: string) =>
     'My',
     'Yah'
   ].includes(w);
-const capFirst = s => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const capFirst = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 // What you did, as they'd say it to you: "Bought me a pint" -> "you bought me a pint".
-function didSaid(m) {
+function didSaid(m: Memory) {
   const t = memText(m).replace(/\.$/, '');
   return /^You\b/.test(t) ? 'you' + t.slice(3) : 'you ' + t.charAt(0).toLowerCase() + t.slice(1);
 }
@@ -123,7 +123,7 @@ function around(id: NpcId) {
   };
 }
 
-function fillLine(line: string, v) {
+function fillLine(line: string, v: Record<string, string | null | undefined>) {
   return line.replace(/\{(\w+)\}/g, (m, k: string) => {
     const lk = k.charAt(0).toLowerCase() + k.slice(1),
       val = v[lk];
@@ -131,8 +131,9 @@ function fillLine(line: string, v) {
     return k === lk ? val : capFirst(val);
   });
 }
-const fillable = (line: string, v) => !/\{\w+\}/.test(fillLine(line, v).replace(/\{addr\}|\{Addr\}/g, ''));
-function tidyAddr(s, addr) {
+const fillable = (line: string, v: Record<string, string | null | undefined>) =>
+  !/\{\w+\}/.test(fillLine(line, v).replace(/\{addr\}|\{Addr\}/g, ''));
+function tidyAddr(s: string, addr: string) {
   if (addr) return s.replace(/\{addr\}/g, addr).replace(/\{Addr\}/g, capFirst(addr));
   return s
     .replace(/,? \{addr\}/g, '')
@@ -140,7 +141,7 @@ function tidyAddr(s, addr) {
     .replace(/\{Addr\}/g, '');
 }
 
-function speak(id: NpcId, moment, ctx?) {
+function speak(id: NpcId, moment: string, ctx?: { first?: boolean; m?: Memory }) {
   ctx = ctx || {};
   const x = N(id),
     crowd = crowdOf(id);
@@ -171,7 +172,7 @@ function speak(id: NpcId, moment, ctx?) {
   const soft = band === 'warm' || band === 'neutral' || crowd === 'firm' || crowd === 'police'; // openers and sign-offs don't suit a cold or scared line
   if (moment === 'talk' && band !== 'first' && rndF() < T.speech.aroundChance) {
     const a = around(id),
-      kinds = Object.keys(AROUND).filter(k => a[k] && (soft || k === 'other' || k === 'heat'));
+      kinds = Object.keys(AROUND).filter(k => byName(a)[k] && (soft || k === 'other' || k === 'heat'));
     if (kinds.length) {
       const k = kinds[Math.floor(rndF() * kinds.length)],
         l = AROUND[k][Math.floor(rndF() * AROUND[k].length)];
@@ -190,8 +191,8 @@ function speak(id: NpcId, moment, ctx?) {
 }
 
 // A memory brought back, in the words of the person remembering it.
-function recallSaid(id: NpcId, m) {
-  const k = m.src ? 'heard' : BAD.includes(m.kind) || m.tag === 'betrayal' || m.sgn < 0 ? 'bad' : 'good';
+function recallSaid(id: NpcId, m: Memory) {
+  const k = m.src ? 'heard' : BAD.includes(m.kind) || m.tag === 'betrayal' || m.sgn! < 0 ? 'bad' : 'good';
   return speak(id, k, { m });
 }
 export {

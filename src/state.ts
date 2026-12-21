@@ -12,6 +12,8 @@ const regard = (id: NpcId) => {
   const x = N(id);
   return x.t + x.r * 0.5;
 };
+// Content names some state fields directly (a burner's day, the Arches' lt flag): read and write them by name.
+const byName = (o: object) => o as Record<string, any>;
 // Other modules change these through a setter: an imported binding can't be assigned.
-const setS = v => (S = v);
-export { S, N, isOut, short, regard, setS };
+const setS = (v: GameState) => (S = v);
+export { S, N, byName, isOut, short, regard, setS };

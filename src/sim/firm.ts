@@ -7,21 +7,22 @@
 //   corners, work, backed, dexOut, war, taxPaid, webbRay ... (Arches-only details, kept as they were)
 // S.ar is the Arches' state under its old name: the same object as S.firms.arches, never saved twice.
 import { FIRMS } from '../content/world.ts';
-import { S, short } from '../state.ts';
+import { S, byName, short } from '../state.ts';
 import { remember } from './memory.ts';
 import { initAr, present, quitCrew } from './arches.ts';
-import type { FirmId, NpcId } from '../types.ts';
+import type { Firm, FirmId, GameState, NpcId } from '../types.ts';
 
-const initFirm = (f: FirmId) =>
+const initFirm = (f: FirmId): Firm =>
   f === 'arches'
     ? initAr()
     : { boss: FIRMS[f].boss0, installed: null, grip: FIRMS[f].grip0, gone: [], roles: {}, work: {} };
-function setupFirms(s) {
+function setupFirms(s: GameState) {
   if (!s.firms) {
     s.firms = {};
-    if (s.ar) {
-      s.firms.arches = s.ar;
-      delete s.ar;
+    const old = byName(s);
+    if (old.ar) {
+      s.firms.arches = old.ar;
+      delete old.ar;
     }
   } // saves from before firms were data
   for (const f in FIRMS) if (!s.firms[f]) s.firms[f] = initFirm(f);

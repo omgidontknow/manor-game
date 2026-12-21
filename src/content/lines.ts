@@ -9,6 +9,7 @@
 // how they address you as they warm up. A person's own lines are preferred; the crowd's fill the gaps.
 // Bands: first (meeting), warm, neutral, cold, scared. Moments: talk, thanks (you did them a favour), bung (you
 // slipped them money), good/bad/heard (a memory comes back: a kindness, a grudge, something they heard).
+import type { NpcId } from '../types.ts';
 
 // Crowds, for reference: estate (Ferndale and the estates: young, fast, slangy), firm (firm men: few words, weight
 // behind them), trade (shop counters and yards), cool (people who run things quietly), posh (money and manners),
@@ -16,7 +17,7 @@
 // doesn't, the game works one out (inferCrowd in sim/speech.js). CROWD lists who's in each, built from NPCS.
 const CROWDS = ['estate', 'firm', 'trade', 'cool', 'posh', 'local', 'police'];
 
-const BANK = {
+const BANK: Record<string, Record<string, string[]>> = {
   estate: {
     first: [
       'Who are you then?',
@@ -352,7 +353,7 @@ const BANK = {
 };
 
 // Openers and closers a crowd adds now and then. Same chance for everyone, so a line is often just its core.
-const TAGS = {
+const TAGS: Record<string, { open: string[]; close: string[] }> = {
   estate: {
     open: ['Ere,', 'Listen,', 'Yo,', 'Swear down,', 'Bruv,', 'Honestly,'],
     close: [' Innit.', ' Yeah?', ' Trust.']
@@ -366,7 +367,7 @@ const TAGS = {
 };
 
 // What's around. Added after the core line sometimes, only where it's true right now.
-const AROUND = {
+const AROUND: Record<string, string[]> = {
   other: [
     "Don't look now, {other}'s watching.",
     "Keep your voice down, {other}'s about.",
@@ -384,7 +385,7 @@ const AROUND = {
 };
 
 // A person's own touches. addr: how they call you as they warm up (cold, neutral, warm). Lines go first.
-const OWN = {
+const OWN: Record<NpcId, Record<string, string[]>> = {
   ray: {
     addr: ['son', 'son', 'son'],
     warm: [

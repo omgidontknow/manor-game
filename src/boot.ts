@@ -10,8 +10,9 @@ import { save } from './ui/platform.ts';
 import { showEvent } from './ui/events.ts';
 import { showReport } from './ui/report.ts';
 import { render } from './ui/render.ts';
+import type { GameState } from './types.ts';
 
-const start = d => {
+const start = (d: GameState | null) => {
   let saved = null;
   try {
     saved = JSON.parse(localStorage.getItem(KEY) ?? 'null');

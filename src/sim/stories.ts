@@ -4,7 +4,7 @@ import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { CORNERS } from '../content/world.ts';
 import { STORIES } from '../content/events.ts';
-import { N, S, regard, short } from '../state.ts';
+import { N, S, byName, regard, short } from '../state.ts';
 import { addFact, chance, money, pickF, strength } from '../core.ts';
 import { remember } from './memory.ts';
 import { has } from './people.ts';
@@ -14,7 +14,7 @@ import { addRep, aw } from './standing.ts';
 import { isBoss, members, resolvePlot, takeOver } from './boss.ts';
 import { riseCandidate, wageOf } from './money.ts';
 import { CTX, NEEDS, VERBS, WORDS, fill, lintAction, meets, runEffects } from './verbs.ts';
-import type { Clause, NpcId, PlaceId } from '../types.ts';
+import type { ActionDef, Clause, EffectCtx, NpcFeel, NpcId, PlaceId, StoryDef, StoryEvent } from '../types.ts';
 
 const whoIs = (id: NpcId) =>
   id === '@boss'
@@ -26,11 +26,13 @@ const whoIs = (id: NpcId) =>
         : id === '@warner'
           ? S.ar.plot && S.ar.plot.by
           : id;
-const tuned = v => (typeof v === 'string' ? v.split('.').reduce((o, k) => o[k], T) : v);
-const dayOr = v => (v === '{day}' ? S.day : v);
+// A tuning number named by its path, like 'police.arrestAt'.
+const tuned = (v: number | string): number =>
+  typeof v === 'string' ? (v.split('.').reduce((o: object, k) => byName(o)[k], T) as unknown as number) : v;
+const dayOr = (v: number | string) => (v === '{day}' ? S.day : v);
 
 // Compile the story data into the events the night uses.
-const EVENTS = {};
+const EVENTS: Record<string, StoryEvent> = {};
 
 function pickEvent() {
   for (const st of STORIES) {
@@ -44,12 +46,15 @@ function pickEvent() {
   return null;
 }
 // For the content linter.
-function lintStory(st) {
+function lintStory(st: StoryDef) {
   const errs: string[] = [];
-  const chk = (d, where: string) => lintAction(d).forEach(e => errs.push(where + ': ' + e));
+  const chk = (d: Partial<ActionDef> & { win?: string }, where: string) =>
+    lintAction(d).forEach(e => errs.push(where + ': ' + e));
   chk({ needs: st.when, hint: st.text }, 'conditions');
   chk({ hint: st.title }, 'title');
-  st.choices.forEach(ch => chk({ needs: ch.needs, do: ch.do, hint: ch.say, win: ch.l }, `"${ch.l}"`));
+  st.choices.forEach((ch: StoryDef['choices'][number]) =>
+    chk({ needs: ch.needs, do: ch.do, hint: ch.say, win: ch.l }, `"${ch.l}"`)
+  );
   return errs;
 }
 
@@ -61,24 +66,24 @@ const cornerHowTo = () =>
 // What this module adds to the shared tables. sim/init.js runs it once all content has loaded.
 function initStories() {
   Object.assign(NEEDS, {
-    chance: p => chance(p),
+    chance: (p: number) => chance(p),
     present: (id: NpcId) => present(whoIs(id)),
     met: (id: NpcId) => !!N(whoIs(id)).met,
     seen: (loc: PlaceId) => S.seen.includes(loc),
-    ar: (k: string) => !!S.ar[k],
+    ar: (k: string) => !!byName(S.ar)[k],
     bossIs: (id: NpcId) => S.ar.boss === id,
     backed: (id: NpcId) => S.ar.backed === id,
-    gripBelow: v => S.ar.grip < tuned(v),
-    rayCaseAtLeast: v => S.ar.webbRay! >= tuned(v),
-    caseAtLeast: n => strength() >= n,
-    regardAtLeast: (id: NpcId, v) => regard(whoIs(id)) >= tuned(v),
-    regardBelow: (id: NpcId, v) => regard(whoIs(id)) < tuned(v),
+    gripBelow: (v: number | string) => S.ar.grip < tuned(v),
+    rayCaseAtLeast: (v: number | string) => S.ar.webbRay! >= tuned(v),
+    caseAtLeast: (n: number) => strength() >= n,
+    regardAtLeast: (id: NpcId, v: number | string) => regard(whoIs(id)) >= tuned(v),
+    regardBelow: (id: NpcId, v: number | string) => regard(whoIs(id)) < tuned(v),
     cashFor: (path: string) => S.cash >= tuned(path),
-    daysAsBoss: n => S.day - S.ar.mine! >= n,
-    daysSinceFlag: (k: string, n) => S.day - (S.flags[k] || -99) >= n,
-    daysSinceTax: n => S.day - S.ar.taxPaid >= n,
-    dealsThisWeek: n => !!S.ar.corners && S.hist.filter(h => h.a === 'deal' && S.day - h.d < 7).length >= n,
-    ashDealsThisWeek: n =>
+    daysAsBoss: (n: number) => S.day - S.ar.mine! >= n,
+    daysSinceFlag: (k: string, n: number) => S.day - (S.flags[k] || -99) >= n,
+    daysSinceTax: (n: number) => S.day - S.ar.taxPaid >= n,
+    dealsThisWeek: (n: number) => !!S.ar.corners && S.hist.filter(h => h.a === 'deal' && S.day - h.d < 7).length >= n,
+    ashDealsThisWeek: (n: number) =>
       S.hist.filter(h => h.a === 'deal' && ['velvet', 'halls'].includes(h.loc) && S.day - h.d < 7).length >= n,
     dexReady: () => S.ar.backed === 'dex' || N('dex').r >= 5 || chance(0.15),
     dexRatesYou: () => N('dex').r >= 3 || aw('dex') >= T.gates.dexOffer,
@@ -143,27 +148,28 @@ function initStories() {
       ])
   });
   Object.assign(VERBS, {
-    line: t => t,
-    remember: (id: NpcId, k: string, w: number, kind: string, d) => remember(whoIs(id), k, w, kind, d),
-    rememberAll: (ids: NpcId[], k: string, w: number, kind: string, d) =>
+    line: (t: string) => t,
+    remember: (id: NpcId, k: string, w: number, kind: string, d: Partial<NpcFeel>) =>
+      remember(whoIs(id), k, w, kind, d),
+    rememberAll: (ids: NpcId[], k: string, w: number, kind: string, d: Partial<NpcFeel>) =>
       ids.forEach((id: NpcId) => remember(id, k, w, kind, d)),
-    ifPresent: (c, id: NpcId, list: Clause[]) => {
+    ifPresent: (c: EffectCtx, id: NpcId, list: Clause[]) => {
       if (present(whoIs(id))) runEffects(list, c);
     },
-    flagSet: (k: string, v) => {
+    flagSet: (k: string, v: number | string) => {
       S.flags[k] = dayOr(v);
     },
-    ar: (k: string, v) => {
-      S.ar[k] = dayOr(v);
+    ar: (k: string, v: number | string) => {
+      byName(S.ar)[k] = dayOr(v);
     },
-    arAdd: (k: string, n) => {
-      S.ar[k] += n;
+    arAdd: (k: string, n: number) => {
+      byName(S.ar)[k] += n;
     },
     spendFor: (path: string) => {
       S.cash -= tuned(path);
     },
-    rep: (n, loc: PlaceId) => addRep(n, loc),
-    setRole: (id: NpcId, t) => setRole(id, t),
+    rep: (n: number, loc: PlaceId) => addRep(n, loc),
+    setRole: (id: NpcId, t: string) => setRole(id, t),
     moveTo: (id: NpcId, loc: PlaceId) => {
       N(id).loc = loc;
     },
@@ -174,7 +180,7 @@ function initStories() {
       S.ar.corners[k] = who;
       if (who !== 'you') delete S.ar.work[k];
     },
-    noteFact: (k: string, t) => addFact(k, false, t),
+    noteFact: (k: string, t: string) => addFact(k, false, t),
     halveCase: () => {
       Object.keys(S.facts).forEach(k => {
         S.facts[k].w = Math.floor(S.facts[k].w / 2);
@@ -200,7 +206,7 @@ function initStories() {
       return t;
     },
     // A firm's war on you: each hit costs you a morning; enough hits and they've made their point.
-    firmHit: (flag, count) => {
+    firmHit: (flag: string, count: string) => {
       S.slot = Math.min(2, S.slot + 1);
       S.flags[count] = (S.flags[count] || 0) + 1;
       let t = 'You lose tomorrow morning.';

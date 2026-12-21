@@ -1,7 +1,7 @@
 // The boroughs of Thamesford. Each has a beat officer, a local who passes on what people say about you,
 // a gossip pool, where its name sits on the map, and milestones as your name spreads there.
-import type { Community } from '../types.ts';
-const BOROUGHS = {
+import type { BoroughDef, Community, FirmDef, NpcId, PlaceId } from '../types.ts';
+const BOROUGHS: Record<string, BoroughDef> = {
   kf: {
     n: 'Kilnfield',
     label: [600, 470],
@@ -64,7 +64,7 @@ const BOROUGHS = {
   }
 };
 const BEAT = Object.fromEntries(Object.entries(BOROUGHS).map(([k, b]) => [k, b.beat]));
-const COPHE = {
+const COPHE: Record<NpcId, string> = {
   reid: 'she',
   adeyemi: 'she',
   dunn: 'he',
@@ -78,8 +78,12 @@ const COPHE = {
   royle: 'he'
 };
 
-const CORNERS = { north: 'North Tower corner', south: 'South Tower corner', rec: 'Rec ground corner' };
-const CORNER_LOC = { north: 'ferndale', south: 'ferndale', rec: 'rec' }; // where each corner is on the map
+const CORNERS: Record<string, string> = {
+  north: 'North Tower corner',
+  south: 'South Tower corner',
+  rec: 'Rec ground corner'
+};
+const CORNER_LOC: Record<string, PlaceId> = { north: 'ferndale', south: 'ferndale', rec: 'rec' }; // where each corner is on the map
 
 const COMMUNITIES: Community[] = [
   ['The Arches crew', ['ray', 'dex', 'shona', 'lee', 'taz', 'kai']],
@@ -98,7 +102,7 @@ const BORO_N = Object.fromEntries(Object.entries(BOROUGHS).map(([k, b]) => [k, b
 // who belongs, never stored, so it holds for every way of leaving and old saves.
 // Firms: every crew the player can work for, rise in or end up running. One template for all of them
 // (see sim/firm.js). boss0 and grip0 are how each starts; heirs are who'd step up if the boss went, in order.
-const FIRMS = {
+const FIRMS: Record<string, FirmDef> = {
   arches: {
     n: 'the Arches crew',
     base: 'arches',

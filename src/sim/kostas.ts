@@ -16,7 +16,7 @@ const carried = () => ({ items: S.goods.length + (S.order && S.order.got ? 1 : 0
 // None of it applies once the Arches are yours: then it's your own van.
 
 const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const weekday = d => DAYN[dateOf(d || S.day).getUTCDay()];
+const weekday = (d: number) => DAYN[dateOf(d || S.day).getUTCDay()];
 const isThursday = () => weekday(S.day) === 'Thursday';
 const daysToThursday = () => {
   const n = (3 - ((S.day - 1) % 7) + 7) % 7;
@@ -25,7 +25,7 @@ const daysToThursday = () => {
 
 // Hearing the lead: any line, spoken or delivered, that says where Ray's gear comes from.
 const LEAD_RE = /(Ray's gear|Ray's people).*(Thursday|Kostas|Olympia)|Kostas.*(Ray's gear|Thursday)/;
-function noticeLead(t) {
+function noticeLead(t: string) {
   if (!S.flags.kostasLead && LEAD_RE.test(t || '')) {
     S.flags.kostasLead = S.day;
     return true;

@@ -5,7 +5,7 @@
 //   say   the line added to the result    odds/pay  whether repeats lower the odds and the takings (attention always rises)
 // What Bernie asks for, and where it's to be had. An order is stolen at the place it names, never anywhere else,
 // and Bernie only asks for things from places you know.
-import type { Action, ActionSrc, PlaceId } from '../types.ts';
+import type { Action, ActionSrc, JobDef, PlaceId } from '../types.ts';
 const ORDERS = [
   { item: 'games console', at: 'retail' },
   { item: 'power drill', at: 'retail' },
@@ -20,7 +20,7 @@ const ORDERS = [
   { item: 'set of golf clubs', at: 'golf' }
 ];
 // Stealing to order: shown only at the place the current order names. Its police facts are that place's own.
-const ORDER_JOB = {
+const ORDER_JOB: Omit<JobDef, 'facts'> = {
   id: 'order',
   l: 'Steal to order',
   h: 'Bernie wants a {order}. Pays {orderPay}',
@@ -40,7 +40,7 @@ const ORDER_JOB = {
   },
   fail: "Couldn't get near the stockroom today."
 };
-const REPEATS = {
+const REPEATS: Record<string, { say: string; odds: number; pay: number }> = {
   theft: { say: 'The place is warier since last time.', odds: 1, pay: 1 }, // a shop, a person, a car park: the victim learns
   errand: { say: 'Same run as last time. Someone could start noticing the routine.', odds: 0, pay: 0 }, // work for a firm: no victim, just a pattern
   deal: { say: 'These customers have been sold to a lot this week.', odds: 1, pay: 1 }, // customers thin out and haggle

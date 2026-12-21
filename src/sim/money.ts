@@ -7,7 +7,7 @@ import { remember } from './memory.ts';
 import { has } from './people.ts';
 import { present } from './arches.ts';
 import { addRep } from './standing.ts';
-import type { NpcId, Said } from '../types.ts';
+import type { DealOpp, GameState, NpcId, Said } from '../types.ts';
 
 const wageOf = (id: NpcId) => N(id).wage || T.money.crewWage;
 function riseCandidate() {
@@ -21,7 +21,7 @@ function riseCandidate() {
   });
 }
 // A tip that costs money up front.
-function oppDeal(o) {
+function oppDeal(o: DealOpp) {
   const what = o.line
     ? `his phone, about ${o.line} regular customers and ${o.supply} deals. They buy off you every night you've got deals`
     : o.buy
@@ -32,8 +32,8 @@ function oppDeal(o) {
   return {
     l: `★ ${o.l}`,
     h: `Tip from ${short(o.who)}. ${money(o.stake)} up front${o.fund ? `, ${money(o.fund.back)} back in ${o.fund.days} days if it lands` : ''}. Until ${dateShort(o.exp)}`,
-    ok: s => s.cash >= o.stake,
-    run: s => {
+    ok: (s: GameState) => s.cash >= o.stake,
+    run: (s: GameState) => {
       s.cash -= o.stake;
       s.spent += o.stake;
       remember(o.who, 'did-business-with-me', 1, 'money', { t: 0.5, r: 0.5 });
@@ -52,10 +52,11 @@ function oppDeal(o) {
         s.supply += o.supply;
         log(`Paid ${short(o.who)} ${money(o.stake)} for ${what}.`, 'good');
       } else {
+        const fund = o.fund!; // what's left: a stake in someone's venture
         (s.payouts = s.payouts || []).push({
-          d: s.day + o.fund.days,
-          back: o.fund.back,
-          p: o.fund.p,
+          d: s.day + fund.days,
+          back: fund.back,
+          p: fund.p,
           who: o.who,
           k: o.k
         });
@@ -83,7 +84,7 @@ function payoutDay(news: Said[]) {
 
 // A dealer's phone: regular customers who ring every night and buy whatever deals you're carrying.
 // Keep them stocked and word spreads; leave them dry and they drift off. An arrest loses the phone.
-function lineDay(news: Said[], arrest) {
+function lineDay(news: Said[], arrest: unknown) {
   const L = S.line;
   if (!L) return;
   const P = T.money.line;

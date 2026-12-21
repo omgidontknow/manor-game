@@ -9,7 +9,7 @@ import { present } from './arches.ts';
 import type { NpcId, PlaceId } from '../types.ts';
 
 const fam = (id: NpcId) => (S.npc && S.npc[id] && S.npc[id].fam) || 0;
-function knowFace(id: NpcId, n) {
+function knowFace(id: NpcId, n: number) {
   const x = N(id);
   x.fam = Math.min(10, (x.fam || 0) + n);
 }

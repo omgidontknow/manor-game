@@ -11,9 +11,10 @@ import { setupFirms } from './firm.ts';
 import { KF_IDS, targetView } from './city.ts';
 import { oppDay } from './tips.ts';
 import { migrateRackets } from './own.ts';
+import type { GameState } from '../types.ts';
 
-function loadState(d, saved, seed?: number) {
-  const ok = x => x && [1, 2, 3].includes(x.v);
+function loadState(d: GameState | null, saved: GameState | null, seed?: number) {
+  const ok = (x: GameState | null): x is GameState => !!x && [1, 2, 3].includes(x.v);
   const s = ok(d) ? migrate(d) : ok(saved) ? migrate(saved) : fresh(seed);
   setS(setupFirms(s));
   if (!S.seen) S.seen = KF_IDS.slice();
@@ -102,14 +103,14 @@ function loadState(d, saved, seed?: number) {
 
 // Saves from before memory types stored each memory as its sentence. Map them to types; keep any we can't as 'said'.
 function migrateMemories() {
-  const byText = {};
+  const byText: Record<string, string> = {};
   Object.entries(MEMS).forEach(([k, d]) => {
     if (typeof d.t === 'string') byText[d.t] = k;
   });
-  const typed = t => {
+  const typed = (t: string) => {
     if (byText[t]) return { k: byText[t] };
     let m = /^Saw you lean on (.+)$/.exec(t);
-    const who = n => Object.keys(NPCS).find(id => short(id) === n);
+    const who = (n: string) => Object.keys(NPCS).find(id => short(id) === n);
     if (m && who(m[1])) return { k: 'saw-you-lean-on', a: { who: who(m[1]) } };
     return { k: 'said', a: { text: t } };
   };
@@ -121,7 +122,7 @@ function migrateMemories() {
       if (r.a) m.a = r.a;
     });
     if (x.gist) {
-      const g = {};
+      const g: Record<string, number> = {};
       Object.entries(x.gist).forEach(([t, n]) => {
         const r = MEMS[t] ? { k: t } : typed(t),
           s = r.a ? r.k + JSON.stringify(r.a) : r.k;

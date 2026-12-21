@@ -23,12 +23,12 @@ import { vanActs } from './kostas.ts';
 import type { Action, BoroughId, FirmId, NpcId, NpcState, PlaceId, Said } from '../types.ts';
 
 const aw = (id: NpcId) => (S.npc && S.npc[id] && S.npc[id].aw) || 0;
-function hear(id: NpcId, n) {
+function hear(id: NpcId, n: number) {
   const x = N(id);
   x.aw = Math.max(0, Math.min(10, (x.aw || 0) + n));
 }
 const npcsAt = (loc: PlaceId) => Object.keys(NPCS).filter(id => !NPCS[id].police && present(id) && locOf(id) === loc);
-function addRep(n, loc?: PlaceId) {
+function addRep(n: number, loc?: PlaceId) {
   loc = loc || S.sel || 'flat';
   const here = npcsAt(loc);
   if (here.length) here.forEach(id => hear(id, n * T.perception.witnessed));
@@ -60,8 +60,8 @@ function tie(i: NpcId, j: NpcId) {
 }
 function perceptionDay() {
   const ids = Object.keys(NPCS).filter(present),
-    nA = {},
-    nF = {};
+    nA: Record<NpcId, number> = {},
+    nF: Record<NpcId, number> = {};
   ids.forEach(j => {
     let a = 0,
       f = 0;
@@ -127,7 +127,7 @@ function commRemark(news: Said[]) {
   if (!sp.length) return;
   const who = pick(sp),
     C = COMM_SHORT[n];
-  const w = commWord(c),
+  const w = commWord(c!), // the filter kept only communities with a view
     line = {
       'Afraid of you': `${C} are scared of you. Nobody says it, but they are.`,
       'With you': `${C} have got your back. Mostly.`,

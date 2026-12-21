@@ -61,7 +61,7 @@ function tidyCrew() {
       if (!ok(S.ar.roles![r])) delete S.ar.roles![r];
     });
 }
-function setRole(id: NpcId, r) {
+function setRole(id: NpcId, r: string) {
   N(id).role = r;
 }
 function arrestMember(id: NpcId) {

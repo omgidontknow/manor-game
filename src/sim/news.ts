@@ -13,7 +13,7 @@ import { locOf } from './people.ts';
 import { present } from './arches.ts';
 import { home } from './home.ts';
 import { noticeLead } from './kostas.ts';
-import type { News, NpcId, PlaceId } from '../types.ts';
+import type { News, NpcId, PlaceId, Said, Word } from '../types.ts';
 
 function closenessOwn(id: NpcId) {
   if (!S.npc || !S.npc[id] || (NPCS[id].police && !['webb'].includes(id))) return 0;
@@ -42,7 +42,7 @@ const idOf = (label: string) => (NPCS[label] ? label : Object.keys(NPCS).find(id
 
 // A piece of news, stored as a fact: who said it, about whom, when it happened, how much it matters, and the words.
 // news.push([speaker, words, {about, must, w}]) anywhere in the night adds one.
-function newsItem(n) {
+function newsItem(n: Said): News {
   const meta = n[2] || {},
     by = n[0],
     about = meta.about !== undefined ? meta.about : idOf(by);
@@ -68,30 +68,30 @@ function newsItem(n) {
 const delayFor = (about: NpcId | null | undefined, w: number) =>
   about ? Math.round((Math.max(0, T.news.closeEnough - closeness(about)) * T.news.daysPerStep) / (w || 1)) : 0;
 
-function deliverNews(raw) {
+function deliverNews(raw: Said[]): Word[] {
   const S_ = S,
     fresh = raw.map(newsItem);
   S_.held = S_.held || [];
   // Things that happen to you directly always reach you. Everything else waits its turn.
   // Nobody who has left talks to you: drop anything they'd have said that hasn't reached you yet.
-  const gone = n => {
+  const gone = (n: News) => {
     const id = idOf(n.by);
     return (id && !present(id)) || (!n.must && !stillTrue(n.t)) || (n.home && n.home !== S.home);
   }; // or it's about a home you've left  // or what they said is no longer true
-  const must = fresh.filter(n => n.must && !gone(n));
+  const must = fresh.filter((n: News) => n.must && !gone(n));
   // Said to your face (tips, introductions) arrives at once if there's room; the rest travels at the speed of closeness.
   fresh
-    .filter(n => !n.must)
-    .forEach(n => {
+    .filter((n: News) => !n.must)
+    .forEach((n: News) => {
       n.due = n.d! + (n.you || n.direct ? 0 : delayFor(n.about, n.w));
       S_.held!.push(n);
     });
   S_.held = S_.held.filter(n => S.day - n.d! <= T.news.forgetAfter && !(n.until && S.day > n.until) && !gone(n));
-  const due = S_.held.filter(n => n.due <= S.day);
-  const score = n =>
+  const due = S_.held.filter(n => n.due! <= S.day);
+  const score = (n: News) =>
     n.w * 2 + (n.you ? 2 : 0) + (n.direct ? 1 : 0) + (n.about ? closeness(n.about) : 0) * 0.5 - (S.day - n.d) * 0.05;
   // Never the same words twice in one night: a repeat is dropped, not saved for later.
-  const said = new Set(must.map(n => n.t)),
+  const said = new Set(must.map((n: News) => n.t)),
     pickd: News[] = [],
     dup: News[] = [];
   due
@@ -106,8 +106,8 @@ function deliverNews(raw) {
   S_.held = S_.held.filter(n => !pickd.includes(n) && !dup.includes(n));
   const shown = must.concat(pickd);
   shown.forEach(heard);
-  shown.forEach(n => noticeLead(n.t));
-  return shown.map(n => {
+  shown.forEach((n: News) => noticeLead(n.t));
+  return shown.map((n: News) => {
     const r = told(n);
     if (n.channel) r[2] = n.channel;
     if (n.note) r[3] = n.note;
@@ -115,7 +115,7 @@ function deliverNews(raw) {
   });
 }
 // News that arrives late comes secondhand, from someone you're close to who'd plausibly have heard.
-function told(n) {
+function told(n: News): Word {
   if (S.day - n.d <= 1) return [n.by, n.t];
   const b = n.about ? boroOfLoc(locOf(n.about)) : null;
   const who = Object.keys(NPCS)
@@ -142,7 +142,7 @@ function told(n) {
 }
 
 // What hearing a piece of news changes: asks become doable, police knowledge becomes known, gossip about you is recorded.
-function heard(n) {
+function heard(n: News) {
   if (n.ask) (S.asks || []).filter(a => a.id === n.ask).forEach(a => (a.heard = true));
   if (n.reveal && S.facts[n.reveal]) S.facts[n.reveal].known = true;
   if (n.you) {
@@ -152,9 +152,10 @@ function heard(n) {
 }
 // Going looking for news (a pint, hanging about, asking someone) doesn't use the nightly budget: the action is the cost.
 // It pulls waiting news from that place or person, sooner than it would otherwise have reached you.
-function catchUp(match, teller) {
+function catchUp(match: (n: News) => unknown, teller: NpcId) {
   const held = S.held || [];
-  const score = n => n.w * 2 + (n.you ? 2 : 0) + (n.about ? closeness(n.about) : 0) * 0.5 - (S.day - n.d) * 0.05;
+  const score = (n: News) =>
+    n.w * 2 + (n.you ? 2 : 0) + (n.about ? closeness(n.about) : 0) * 0.5 - (S.day - n.d) * 0.05;
   const got = held
     .filter(n => !n.channel && !n.ask && match(n))
     .sort((a, b) => score(b) - score(a))
@@ -171,7 +172,7 @@ function catchUp(match, teller) {
   });
   return got.length;
 }
-const nearHere = (loc: PlaceId) => n => {
+const nearHere = (loc: PlaceId) => (n: News) => {
   const b = boroOfLoc(loc),
     by = idOf(n.by);
   return (
@@ -180,6 +181,6 @@ const nearHere = (loc: PlaceId) => n => {
     (!n.about && !by && b === 'kf')
   );
 };
-const aboutTiesOf = (id: NpcId) => n =>
+const aboutTiesOf = (id: NpcId) => (n: News) =>
   n.about === id || (RELS[id] || []).some(([o]) => o === n.about) || idOf(n.by) === id;
 export { closenessOwn, closeness, idOf, newsItem, delayFor, deliverNews, told, heard, catchUp, nearHere, aboutTiesOf };

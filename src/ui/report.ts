@@ -1,6 +1,6 @@
 import { S } from '../state.ts';
 import { dateLong, money } from '../core.ts';
-import { $ } from './dom.ts';
+import { $, wordList } from './dom.ts';
 import { save } from './platform.ts';
 import { esc } from './voice.ts';
 import { showEvent } from './events.ts';
@@ -21,7 +21,15 @@ function showReport() {
   ${r.debt ? `<tr><td>Owed to the landlord</td><td class="bad">${money(r.debt)}</td></tr>` : ''}</table>
   <h3 style="font-size:22px">What happened</h3>
   <ul>${r.lines.map(l => `<li class="${l.c}">${esc(l.t)}</li>`).join('') || '<li class="empty">Nothing much.</li>'}</ul>
-  <div class="word"><small>Word on the street</small>${(Array.isArray(r.word[0]) ? r.word : [r.word]).map(w => (w[2] === 'line' ? `<p>${esc(w[1])}</p>` : w[2] === 'text' ? `<p><b>Text from ${w[0]}:</b> ${w[1]}${w[3] ? `<span class="tipwhere">★ ${esc(w[3])}</span>` : ''}</p>` : `<p><b>${w[0]}:</b> “${w[1]}”${w[3] ? `<span class="tipwhere">★ ${esc(w[3])}</span>` : ''}</p>`)).join('')}</div>
+  <div class="word"><small>Word on the street</small>${wordList(r.word)
+    .map(w =>
+      w[2] === 'line'
+        ? `<p>${esc(w[1])}</p>`
+        : w[2] === 'text'
+          ? `<p><b>Text from ${w[0]}:</b> ${w[1]}${w[3] ? `<span class="tipwhere">★ ${esc(w[3])}</span>` : ''}</p>`
+          : `<p><b>${w[0]}:</b> “${w[1]}”${w[3] ? `<span class="tipwhere">★ ${esc(w[3])}</span>` : ''}</p>`
+    )
+    .join('')}</div>
   <div class="btns"><button class="go" id="closeR">Next</button></div>`;
   $('modal').classList.add('open');
   $('closeR').focus();

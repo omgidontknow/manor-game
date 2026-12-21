@@ -111,8 +111,18 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
 - **Progress, 21 December 2026 (later):** `tsc` is clean (0 errors) and is now a required check in `npm run check`
   and CI. `src/types.ts` types the game state, a person's state, a memory, a fact, a firm, a place, a person, an
   action, a job, a story and the content tables. Nothing in the game changed: the baseline hashes match. Typing
-  turned up one rules bug, now in the backlog: the firm's `connie` flag is read but never set. Next: strict mode
-  layer by layer, then string-literal id unions.
+  turned up one rules bug, now in the backlog: the firm's `connie` flag is read but never set.
+- **Progress, 21 December 2026 (strict):** full strict mode is on, and `tsc` is clean. Layer by layer: the small
+  strict checks, then null checks, then no implicit `any`. Every function parameter has a type. Content tables
+  are typed: firms, boroughs, corners, buyers, speech, story events. Racket kinds are a union, and a job has two
+  forms, as declared (`JobDef`) and compiled (`Job`). The baseline hashes match: nothing in the game changed.
+  - State that is created lazily (the Arches' roles, your own firm, rackets, tips) is marked `!` ("present
+    here") where the code already relies on it. Step 7 creates all state up front, and the marks go then.
+  - Content names a few state fields directly (a burner's day, the Arches' `lt` flag). `byName()` in
+    `state.ts` is the one place that reads and writes them.
+  - The same `!` marks job and tip fields that only some kinds carry (a game tip's stake, a goods job's item).
+    Unions by kind, as for rackets, would let the checker prove them. Follow-up.
+  - Next: string-literal id unions, so a mistyped `dex` fails to compile.
 
 ### 3. Commands and a pure step
 - Every player input becomes a plain-data command, such as `{type:'act', at:'market', act:'lift-phone'}`,
@@ -149,8 +159,9 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
 - New save format `v4`, holding the command log and a snapshot. Migrations run in order, one function per version,
   each tested against a real saved file in `tests/saves/`.
 - A content check: an id that disappears needs a declared replacement or a removal.
-- **Done when:** old prototype saves either migrate or are refused with a clear "start a new game" message (owner
-  decision below), and migrations have tests.
+- New games create every state field up front, so the type checker can drop the `!` marks added in step 2.
+- **Done when:** old prototype saves are refused once with a clear "start a new game" message (owner decision
+  below), and migrations have tests from then on.
 
 ### 8. Tools for seeing inside
 - A dev panel behind `?dev=1`: every hidden value, set the seed, jump forward N days, export and import a replay,

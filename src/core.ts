@@ -2,13 +2,13 @@
 import { T } from './tuning.ts';
 import { LOCS } from './content/places.ts';
 import { FACTS } from './content/facts.ts';
-import { S, regard } from './state.ts';
+import { S, byName, regard } from './state.ts';
 import { initNpc } from './sim/people.ts';
 import { initAr } from './sim/arches.ts';
 import { knowAddress } from './sim/home.ts';
 import { theItem } from './sim/verbs.ts';
 import { noticeLead } from './sim/kostas.ts';
-import type { Good, LogLine, NpcId, PlaceId } from './types.ts';
+import type { GameState, Good, LogLine, Memory, NpcId, PlaceId } from './types.ts';
 
 const UI = { changed() {}, dayEnded() {} };
 const ARREST_AT = T.police.arrestAt,
@@ -72,16 +72,16 @@ const DEF = {
   payouts: []
 };
 const DEFCOPY = () => JSON.parse(JSON.stringify(DEF));
-const migrate = s => {
+const migrate = (s: GameState) => {
   if (s.v === 1) {
     Object.assign(s, { v: 2, att: 0, area: {}, facts: {}, hist: [], sales: [], low: false, debug: false });
-    s.goods.forEach(g => (g.k = g.n === 'Phone' ? 'phone' : 'goods'));
+    s.goods.forEach((g: Good) => (g.k = g.n === 'Phone' ? 'phone' : 'goods'));
   }
   if (s.v === 2) {
     Object.assign(s, { v: 3, npc: initNpc(), rep: 0, flags: {}, person: null });
   }
   const dc = DEFCOPY();
-  for (const k in dc) if (s[k] === undefined) s[k] = dc[k];
+  for (const k in dc) if (byName(s)[k] === undefined) byName(s)[k] = byName(dc)[k]; // fields added since the save was made
   if (s.npc) {
     const f = initNpc();
     for (const id in f) if (!s.npc[id]) s.npc[id] = f[id];
@@ -94,11 +94,12 @@ const migrate = s => {
     for (const id in s.npc) {
       const x = s.npc[id];
       x.mc = x.mc || 0;
-      x.mem.forEach(m => {
+      x.mem.forEach((m: Memory) => {
         if (m.k === undefined) {
-          m.k = m.t;
+          m.k = m.t!;
           delete m.t;
-          m.id = ++x.mc;
+          x.mc = x.mc! + 1;
+          m.id = x.mc;
           m.kind = /threat|lean|grass/i.test(m.k)
             ? 'threat'
             : /money|paid/i.test(m.k)
@@ -129,7 +130,7 @@ const rndF = () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 const pickF = <T>(a: readonly T[]): T => a[Math.floor(rndF() * a.length)];
-const money = n => '£' + Math.round(n);
+const money = (n: number) => '£' + Math.round(n);
 // The calendar: day 1 is Monday 3 March. Players see dates, never day numbers.
 const CAL_START = Date.UTC(2025, 2, 3),
   DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
@@ -147,26 +148,26 @@ const CAL_START = Date.UTC(2025, 2, 3),
     'November',
     'December'
   ];
-const dateOf = d => new Date(CAL_START + (d - 1) * 864e5);
-const dateShort = d => {
+const dateOf = (d: number) => new Date(CAL_START + (d - 1) * 864e5);
+const dateShort = (d: number) => {
   const t = dateOf(d);
   return `${DAYN[t.getUTCDay()].slice(0, 3)} ${t.getUTCDate()} ${MONN[t.getUTCMonth()].slice(0, 3)}`;
 };
-const dateLong = d => {
+const dateLong = (d: number) => {
   const t = dateOf(d);
   return `${DAYN[t.getUTCDay()]} ${t.getUTCDate()} ${MONN[t.getUTCMonth()]}`;
 };
-const weekdayOf = d => DAYN[dateOf(d).getUTCDay()];
-const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const weekdayOf = (d: number) => DAYN[dateOf(d).getUTCDay()];
+const ordinal = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 // A coming day as people say it: "today", "tomorrow", "Friday" within the week, "the 21st" beyond.
 // from: the day it's said, if not today (overnight news is heard tomorrow).
-const dayAhead = (d, from?: number) => {
+const dayAhead = (d: number, from?: number) => {
   const n = d - (from || S.day);
   return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : n < 7 ? weekdayOf(d) : `the ${ordinal(dateOf(d).getUTCDate())}`;
 };
 // A past day as people say it: "earlier", "yesterday", "on Monday" this week, "last Monday", "a couple of weeks back",
 // "earlier this month", "back in March". Vaguer the further back it is, the way people remember.
-const dayAgo = d => {
+const dayAgo = (d: number) => {
   const n = S.day - d,
     t = dateOf(d),
     now = dateOf(S.day),
@@ -181,16 +182,16 @@ const dayAgo = d => {
   return `back in ${MONN[t.getUTCMonth()]}`;
 };
 // Fill {dueDay}-style slots in what someone says with how they'd name the day.
-const fillDays = (text: string, map, from?: number) =>
+const fillDays = (text: string, map: Record<string, number | null | undefined>, from?: number) =>
   text.replace(/\{(\w+)\}/g, (m, k: string) => (map[k] != null ? dayAhead(map[k], from) : m));
-const log = (t, c?, sp?) => {
+const log = (t: string, c?: string, sp?: NpcId | null) => {
   const e = { t, c: c || '', id: (S.logN = (S.logN || 0) + 1), ...(sp ? { sp } : {}) };
   S.today.push(e);
   if (typeof noticeLead === 'function') noticeLead(t);
   return e;
 };
 // Things picked up by an action are tagged with the line that reported them, so a sale the same day can join that line.
-function tagGot(g0, n0: number) {
+function tagGot(g0: number, n0: number) {
   const e = S.today
     .slice(n0)
     .filter(x => x.c !== 'bad')
@@ -204,11 +205,11 @@ function tagGot(g0, n0: number) {
     });
 }
 // A sale of things you got today is one update with how you got them: "Got a phone. Bernie took the phone for £48."
-function soldLog(sold: Good[], text: string, c) {
+function soldLog(sold: Good[], text: string, c: string) {
   const es = sold.map(g => g.gotDay === S.day && S.today.find(x => x.id === g.gotId)).filter(Boolean) as LogLine[];
   if (!sold.length || es.length !== sold.length) return log(text, c);
   const uniq = [...new Set(es)],
-    first = t => (t.match(/^[^.!?]*[.!?]/) || [t])[0];
+    first = (t: string) => (t.match(/^[^.!?]*[.!?]/) || [t])[0];
   if (sold.length === 1) text = text.replace(theItem(sold[0]), 'it'); // "Got a phone. Bernie took it for £48."
   S.today = S.today.filter(x => !uniq.includes(x));
   return log(uniq.map(x => first(x.t)).join(' ') + ' ' + text, c);
@@ -219,7 +220,7 @@ const factText = (k: string) => S.facts[k].t || FACTS[k].t;
 const soldRecently = (k: string) => S.sales.filter(x => x.k === k && !x.at && S.day - x.d < 7).length;
 const bernieRate = (k: string) =>
   Math.max(0.4, 1 - 0.12 * soldRecently(k)) * (S.npc ? 1 + Math.max(-0.1, Math.min(0.1, regard('bernie') * 0.02)) : 1);
-const bulk = n => Math.max(0.75, 1 - 0.05 * (n - 1));
+const bulk = (n: number) => Math.max(0.75, 1 - 0.05 * (n - 1));
 const glut = () =>
   bernieRate('phone') < 0.7
     ? " “More phones? I can't shift them fast enough.”"
@@ -227,7 +228,7 @@ const glut = () =>
       ? " “I've got a back room full of this stuff already.”"
       : '';
 
-function addFact(k: string, known?, text?: string) {
+function addFact(k: string, known?: boolean, text?: string) {
   const f = S.facts[k];
   if (/^(grass|named)-/.test(k) && !f) knowAddress(2);
   if (f) {
@@ -236,7 +237,7 @@ function addFact(k: string, known?, text?: string) {
   } else S.facts[k] = { w: FACTS[k] ? FACTS[k].w : 3, known: !!known, day: S.day, ...(text ? { t: text } : {}) };
 }
 const boroOfLoc = (loc: PlaceId) => (LOCS[loc] && LOCS[loc].b) || 'kf';
-function heat(loc: PlaceId, amount) {
+function heat(loc: PlaceId, amount: number) {
   S.att = Math.min(20, S.att + amount);
   S.area[loc] = Math.min(20, (S.area[loc] || 0) + amount);
   S.attB = S.attB || {};

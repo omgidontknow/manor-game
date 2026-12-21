@@ -114,6 +114,11 @@ export interface HomeDef {
 }
 
 // A tip someone gives you: a job, a deal, a delivery or a stake.
+// A tip passed on to you, open until exp; a card game has a stake and winnings, a deal a stake.
+export type OpenOpp = Opp & { exp: number };
+export type GameOpp = OpenOpp & { stake: number; win: number; p: number };
+export type DealOpp = OpenOpp & { stake: number };
+
 export interface Opp {
   k: string;
   k2?: string;
@@ -180,16 +185,26 @@ export interface JobDef {
   noun?: string;
   fail?: string;
   sort?: string; // theft, errand, deal, squeeze
-  needs?: Clause[] | (() => boolean);
-  hint?: unknown;
+  needs?: Clause[];
+  hint?: ActionDef['hint'] | ((s: GameState) => string | undefined);
   cash?: number;
   rep?: number;
-  onWin?: Clause[] | ((cid?: NpcId) => void);
+  deliver?: Delivery; // stolen to order: who pays for it, and by when
+  gotIt?: { you: string; crew: string } | ((cid?: NpcId | null) => string); // the line for a prize that isn't goods or cash
+  onWin?: Clause[] | ((cid?: NpcId | null) => void);
   win?: string | ((cash: number) => string);
-  ok?: () => boolean;
+  ok?: (s: GameState) => unknown;
   deal?: number;
   busy?: string;
   price?: number[];
+}
+
+// A job once compiled (sim/verbs.ts job): its words and effects are functions.
+export interface Job extends Omit<JobDef, 'gotIt' | 'onWin' | 'win' | 'hint'> {
+  gotIt?: (cid?: NpcId | null) => string;
+  onWin?: (cid?: NpcId | null) => void;
+  win?: (cash: number) => string;
+  hint?: (s: GameState) => string | undefined;
 }
 
 // Something a person asks of you, with a deadline.
@@ -239,15 +254,33 @@ export interface Action {
   ok?: (s: GameState) => unknown; // callers always pass the state; truthy means you can
   hint?: ((s: GameState) => string | undefined) | string;
   hide?: () => boolean;
-  run: (s?: GameState) => unknown;
+  run: (s: GameState) => unknown; // called with the state (sim/turn.ts)
   free?: number;
   job?: number;
-  def?: JobDef;
+  def?: Job;
   compiled?: number;
   src?: Partial<ActionDef> & { job?: JobDef };
   do?: Clause[];
   opp?: number; // a tip being acted on
   oppK?: string;
+}
+
+// A story event compiled from its StoryDef (sim/stories.ts).
+export interface EventChoice {
+  l: string;
+  h?: string;
+  src: StoryDef['choices'][number];
+  ok?: () => unknown;
+  run: () => string;
+}
+export interface StoryEvent {
+  id: string;
+  repeats: boolean;
+  src: StoryDef;
+  when: () => unknown;
+  title: (() => string) | string;
+  text: () => string;
+  choices: EventChoice[];
 }
 
 export interface StoryDef {
@@ -309,6 +342,8 @@ export interface Memory {
   wit?: NpcId[];
   cb?: number;
   soft?: number;
+  note?: string; // overrides how it relates to earlier ones
+  t?: string; // saves from before memory types: the words themselves
 }
 
 export interface NpcState {
@@ -332,7 +367,7 @@ export interface NpcState {
   used: number;
   jobs: number[]; // days they did a job for you
   lru?: string[];
-  mc: number; // memory counter
+  mc?: number; // memory counter
   mem: Memory[];
   gist?: Record<string, number>;
   said?: { t: string; d?: number }[];
@@ -351,11 +386,11 @@ export interface Firm {
   boss: NpcId | null; // null: nobody left to run it
   grip: number;
   webbRay?: number;
-  backed: NpcId | null;
+  backed?: NpcId | null;
   dexOut?: boolean;
-  war: boolean;
-  taxPaid: number;
-  corners: Record<string, string>;
+  war?: boolean;
+  taxPaid?: number;
+  corners?: Record<string, string>;
   work: Record<string, NpcId>;
   gone: NpcId[];
   roles?: Record<string, NpcId>;
@@ -383,8 +418,36 @@ export interface Firm {
   warnedOn?: number;
 }
 
+// A borough as content declares it (content/world.ts).
+export interface BoroughDef {
+  n: string;
+  label: [number, number]; // where its name sits on the map
+  beat: NpcId; // the police officer whose patch it is
+  local: NpcId;
+  gossip: string;
+  milestones: [number, number, string][];
+}
+
+// A firm as content declares it (content/world.ts); its state is a Firm.
+export interface FirmDef {
+  n: string;
+  base: PlaceId;
+  outTo: PlaceId;
+  roster: NpcId[];
+  boss0: NpcId;
+  grip0: number;
+  heirs: NpcId[];
+  b: BoroughId;
+}
+
 // The Arches always have a boss (maybe you): their succession is a story of its own (sim/arches.ts).
-export type ArchesFirm = Firm & { boss: NpcId };
+export type ArchesFirm = Firm & {
+  boss: NpcId;
+  backed: NpcId | null; // who Ray's backing
+  war: boolean;
+  taxPaid: number;
+  corners: Record<string, string>; // who holds each estate corner
+};
 
 // The firm you set up yourself (sim/own.ts).
 export interface OwnFirm {
@@ -419,7 +482,7 @@ export interface LogLine {
 }
 
 // Word on the street: who, what, and how it reached you.
-export type Word = [string, string, string?];
+export type Word = [who: string, t: string, channel?: string, note?: string]; // note: where a tip is
 
 export interface Report {
   day: number;
@@ -449,24 +512,71 @@ export interface DiaryDay {
   arrest: boolean;
 }
 
-// A line for the night's news: who says it, what, and how it's sent.
-export type Said = [who: string, t: string, m?: Partial<News>];
-
-export interface News {
-  t: string;
-  by?: NpcId;
-  d?: number;
+// How a memory changes what someone feels about you: trust, fear, respect.
+export interface NpcFeel {
+  t: number;
+  fe: number;
+  r: number;
+}
+// How a memory was made (sim/memory.ts remember): its details, where, and whether it's secondhand (src) or a
+// consequence of another memory (chain).
+export interface MemoryOpts {
+  a?: MemoryArgs;
+  loc?: PlaceId | null;
+  src?: string;
+  chain?: boolean | number;
+}
+// Something a person asked you to do (content/asks.ts), once you've heard it.
+export interface Ask {
+  k: string;
+  id: NpcId;
   due: number;
-  until?: number;
-  w?: number;
+  made: number;
+  heard?: boolean;
+}
+// What an effect list runs with (sim/verbs.ts runEffects): who's doing it, what it made, the lines it says.
+export interface EffectCtx {
+  cid?: NpcId | null;
+  cash?: number;
+  lines?: string[];
+}
+
+// A line for the night's news: who says it, what, and how it's sent.
+export type Said = [who: string, t: string, m?: NewsMeta];
+
+// What a line for the night's news can say about itself as it's added: who it's about, how much it matters,
+// whether it must be shown, how it's sent.
+export interface NewsMeta {
   about?: NpcId | null;
-  direct?: boolean | number;
-  channel?: string;
+  w?: number;
   must?: boolean | number;
-  reveal?: string;
   you?: boolean | number;
-  home?: string;
+  direct?: boolean | number;
+  until?: number;
+  reveal?: string;
   ask?: string;
+  channel?: string;
+  note?: string;
+  home?: string;
+}
+
+// A piece of news as it's held until it reaches you (sim/news.ts newsItem).
+export interface News {
+  d: number;
+  by: string;
+  t: string;
+  about: NpcId | null;
+  w: number;
+  must: boolean;
+  you: boolean;
+  direct: boolean;
+  until?: number;
+  reveal?: string;
+  ask?: string;
+  channel?: string;
+  note?: string;
+  home?: string;
+  due?: number; // the day it reaches you
 }
 
 export interface Stash {
@@ -523,13 +633,13 @@ export interface GameState {
   rkLost?: Record<string, FirmId>;
   rkWeek?: number;
   seen: PlaceId[];
-  opps?: (Opp & { exp: number })[];
+  opps?: OpenOpp[];
   oppLast?: Record<string, number>;
   oppSeen?: unknown;
   tipsHeld?: { k: string; who: NpcId; by: number }[];
   tipsOn?: Record<string, number>;
   held?: News[];
-  asks?: { k: string; id: NpcId; due: number; made: number; heard?: boolean }[];
+  asks?: Ask[];
   payouts: { k: string; who: NpcId; p: number; back: number; d: number }[];
   vanNews?: string[][];
   line?: { c: number; since: number } | null;

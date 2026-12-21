@@ -5,7 +5,7 @@ import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { FIRMS } from '../content/world.ts';
 import { RACKETS } from '../content/rackets.ts';
-import { N, S, regard, short, isOut } from '../state.ts';
+import { N, S, byName, regard, short, isOut } from '../state.ts';
 import { between, chance, heat, log, money } from '../core.ts';
 import { remember } from './memory.ts';
 import { cornerOf, has } from './people.ts';
@@ -14,15 +14,16 @@ import { firmIsYours } from './firm.ts';
 import { addRep } from './standing.ts';
 import { installArches, isBoss } from './boss.ts';
 import { NEEDS, VERBS, WORDS } from './verbs.ts';
-import type { Action, FirmId, NpcId, PlaceId, Said } from '../types.ts';
+import type { Action, FirmId, GameState, NpcId, PlaceId, Racket, Said } from '../types.ts';
 
 const ownsFirm = () => !!S.own;
 // Saves from before rackets belonged to firms
-function migrateRackets(s) {
-  if (s.own && s.own.rackets) {
+function migrateRackets(s: GameState) {
+  const old = s.own && byName(s.own);
+  if (old && old.rackets) {
     s.rk = s.rk || {};
-    for (const [k, id] of Object.entries(s.own.rackets)) s.rk[k] = { firm: 'own', worker: id };
-    delete s.own.rackets;
+    for (const [k, id] of Object.entries(old.rackets)) s.rk[k] = { firm: 'own', worker: id } as Racket; // no since: as it was
+    delete old.rackets;
   }
 }
 const runsAFirm = () => ownsFirm() || isBoss();
@@ -96,7 +97,7 @@ function takeOffRacket(id: NpcId, k: string) {
   };
 }
 // Handing a racket to a firm someone runs for you, and taking it back.
-function giveRacket(k: string, c) {
+function giveRacket(k: string, c: Control) {
   const R = RACKETS[k],
     b = c.boss,
     F = firmLabel(c.f);
@@ -115,7 +116,7 @@ function giveRacket(k: string, c) {
     }
   };
 }
-function takeRacketBack(k: string, c) {
+function takeRacketBack(k: string, c: Control) {
   const R = RACKETS[k];
   return {
     l: `Take the ${R.n} back from ${short(c.boss)}`,
@@ -349,7 +350,7 @@ function initOwn() {
       !ownsFirm() && S.lockup > S.day && crewNow().length >= (isBoss() ? 2 : 1) && racketsOpen().length >= 2, // running the Arches too: one more, to put in charge of one of them
     canFound: () => NEEDS.foundReady() && S.day - (S.flags.foundLater || -99) >= 7,
     bothFirms: () => !!S.own && isBoss() && !S.own.runBy,
-    ownDaysAtLeast: n => !!S.own && S.day - S.own.day >= n
+    ownDaysAtLeast: (n: number) => !!S.own && S.day - S.own.day >= n
   });
   Object.assign(WORDS, { ownName: () => (S && S.own ? S.own.n : 'your firm') });
   Object.assign(VERBS, {
@@ -370,7 +371,7 @@ function initOwn() {
       setRole(id, `Runs ${O.n} for you`);
       return `${short(id)} runs ${O.n} for you now.`;
     },
-    ownTax: v => {
+    ownTax: (v: number) => {
       const O = S.own!;
       O.tax = v;
       O.taxDue = S.day + 7;

@@ -121,7 +121,7 @@ function drawMap() {
   wrap.classList.toggle('night', look === 'night');
   svg.classList.toggle('crew', look === 'crew');
   svg.classList.toggle('pan', (S.zoom || 1) > 1.001);
-  const sw = inner => `<svg viewBox="-11 -11 22 22" aria-hidden="true">${inner}</svg>`;
+  const sw = (inner: string) => `<svg viewBox="-11 -11 22 22" aria-hidden="true">${inner}</svg>`;
   $('key').innerHTML = (
     look === 'crew'
       ? [
@@ -154,12 +154,12 @@ function drawMap() {
   const svg = $('map'),
     P = new Map();
   let g: Gesture | null = null;
-  const toWorld = (cx, cy) => {
+  const toWorld = (cx: number, cy: number) => {
     const r = svg.getBoundingClientRect(),
       v = curView();
     return [v[0] + ((cx - r.left) / r.width) * v[2], v[1] + ((cy - r.top) / r.height) * v[3]];
   };
-  const setZoom = (z: number, anchor, screen) => {
+  const setZoom = (z: number, anchor: number[], screen: number[]) => {
     z = Math.min(Math.max(z, 1), maxZoom());
     S.zoom = z;
     if (z <= 1.001) {
@@ -218,7 +218,7 @@ function drawMap() {
       drawMap();
     }
   });
-  const up = e => {
+  const up = (e: PointerEvent) => {
     P.delete(e.pointerId);
     if (P.size === 0) {
       if (g && (g.pinch || g.moved)) save();

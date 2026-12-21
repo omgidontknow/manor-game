@@ -12,7 +12,7 @@ import { MEMS } from '../content/memories.ts';
 import { N, S } from '../state.ts';
 import { feel, has, locOf } from './people.ts';
 import { present } from './arches.ts';
-import type { FirmId, Memory, NpcId } from '../types.ts';
+import type { FirmId, Memory, MemoryArgs, MemoryOpts, NpcFeel, NpcId, NpcState } from '../types.ts';
 
 const GOOD = ['money', 'favour'],
   BAD = ['threat', 'harm'];
@@ -24,8 +24,8 @@ let AUDIT: ((what: string, info: object) => void) | null = null;
 const setAudit = (f: typeof AUDIT) => {
   AUDIT = f;
 };
-const sig = (k: string, a) => (a ? k + JSON.stringify(a) : k);
-function remember(id: NpcId, k: string, w: number, kind: string, d, o?) {
+const sig = (k: string, a?: MemoryArgs) => (a ? k + JSON.stringify(a) : k);
+function remember(id: NpcId, k: string, w: number, kind: string, d: Partial<NpcFeel>, o?: MemoryOpts) {
   o = o || {};
   const x = N(id);
   d = Object.assign({}, d); // a copy: callers and content data must not change
@@ -109,25 +109,25 @@ function remember(id: NpcId, k: string, w: number, kind: string, d, o?) {
     );
   trimMem(x);
 }
-function trimMem(x) {
-  x.gist = x.gist || {};
-  const drop = m => {
+function trimMem(x: NpcState) {
+  const gist = (x.gist = x.gist || {});
+  const drop = (m: Memory) => {
     const s = sig(m.k, m.a);
-    x.gist[s] = (x.gist[s] || 0) + 1;
+    gist[s] = (gist[s] || 0) + 1;
   };
-  x.mem = x.mem.filter(m => {
+  x.mem = x.mem.filter((m: Memory) => {
     if (m.w > 0.2) return true;
     drop(m);
     return false;
   });
   while (x.mem.length > 30) {
-    const i = x.mem.reduce((b, m, j) => (m.w < x.mem[b].w ? j : b), 0);
+    const i = x.mem.reduce((b: number, m: Memory, j: number) => (m.w < x.mem[b].w ? j : b), 0);
     drop(x.mem[i]);
     x.mem.splice(i, 1);
   }
 }
 // Word travels along ties: friends of the person think better or worse of you.
-function spread(id: NpcId, good, deed) {
+function spread(id: NpcId, good: boolean, deed: string) {
   (RELS[id] || []).forEach(([o, sign]) => {
     const v = good ? sign : -sign;
     remember(o, 'heard', 1, 'heard', { t: 0.8 * v }, { src: id, a: { deed, who: id } });
@@ -138,7 +138,7 @@ const has_mem = (id: NpcId, k: string) =>
 // The entries worth showing: weighty, recent, or turning points.
 function memTop(id: NpcId, n: number, skipAct?: number) {
   const x = N(id),
-    score = m => m.w + (m.tag === 'betrayal' ? 2 : 0) + (m.first ? 1 : 0) - (S.day - m.d) * 0.08;
+    score = (m: Memory) => m.w + (m.tag === 'betrayal' ? 2 : 0) + (m.first ? 1 : 0) - (S.day - m.d) * 0.08;
   return x.mem
     .filter(m => m.k !== 'dealt-with' && !(skipAct && m.act === skipAct))
     .sort((a, b) => score(b) - score(a))
@@ -158,5 +158,5 @@ function memTally(id: NpcId, skipAct?: number) {
   return c;
 }
 // Other modules change these through a setter: an imported binding can't be assigned.
-const setACTING = v => (ACTING = v);
+const setACTING = (v: number) => (ACTING = v);
 export { GOOD, BAD, ACTING, AUDIT, setAudit, sig, remember, trimMem, spread, has_mem, memTop, memTally, setACTING };

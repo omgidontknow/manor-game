@@ -5,7 +5,7 @@
 // An action: {l, h, needs:[condition…], hint, do:[effect…]}
 // A job (a crime with risk): {job:{id, …odds and pay…, needs, hint, win, fail, onWin:[effect…]}}
 // A condition is [name, …args]; an effect is [verb, …args]. Text may hold {placeholders} filled from WORDS below.
-import type { Action, Clause, NpcId } from '../types.ts';
+import type { Action, ActionDef, ActionSrc, Clause, EffectCtx, Good, Job, JobDef, NpcId, PlaceId } from '../types.ts';
 
 // Conditions an action can need.
 // Who at the Arches would put you forward for work: the boss or anyone in the crew who's met you and doesn't mind you.
@@ -19,7 +19,7 @@ import { HOME_ACTS } from '../content/homes.ts';
 import { exRate } from '../content/money.ts';
 import { MEMS } from '../content/memories.ts';
 import { BUYERS } from '../content/boroughs.ts';
-import { N, S, regard, short } from '../state.ts';
+import { N, S, byName, regard, short } from '../state.ts';
 import {
   addFact,
   bernieRate,
@@ -67,8 +67,8 @@ const NEEDS: Record<string, (...a: any[]) => boolean> = {
   notWar: () => !S.ar.war,
   war: () => !!S.ar.war,
   flag: k => !!S.flags[k],
-  expired: k => !(S[k] > S.day), // nothing of this kind still running (a burner, a solicitor…)
-  running: k => S[k] > S.day,
+  expired: k => !(byName(S)[k] > S.day), // nothing of this kind still running (a burner, a solicitor…)
+  running: k => byName(S)[k] > S.day,
   noOrder: () => !S.order,
   onDay: d => weekdayOf(S.day) === d,
   // Bernie gives orders only to people he's done business with: you've sold him a few things
@@ -88,7 +88,7 @@ const NEEDS: Record<string, (...a: any[]) => boolean> = {
     (regard(S.ar.boss) >= 2 || firmMembers('arches').some((id: NpcId) => N(id).met && regard(id) >= 3)),
   rayTrusts: () =>
     !(S.ar.boss === 'ray' && (has_mem('ray', 'backed-dex-against-me') || has_mem('ray', 'promised-dex-your-backing'))),
-  bossKnowsYou: gate => aw(S.ar.boss) >= T.gates[gate],
+  bossKnowsYou: (gate: string) => aw(S.ar.boss) >= byName(T.gates)[gate],
   archesCorner: () => Object.values(S.ar.corners).includes('arches'),
   stashHas: () => S.stash.goods.length > 0 || S.stash.supply > 0,
   hoodieKnown: () => !!(S.facts.hoodie && S.facts.hoodie.known),
@@ -98,8 +98,8 @@ const NEEDS: Record<string, (...a: any[]) => boolean> = {
   notLocked: () => !S.locked
 };
 // A condition starting with ! means its opposite.
-const meets = needs =>
-  (needs || []).every(([k, ...a]) => {
+const meets = (needs: Clause[] | undefined) =>
+  (needs || []).every(([k, ...a]: Clause) => {
     const neg = k[0] === '!',
       n = neg ? k.slice(1) : k;
     if (!NEEDS[n]) throw new Error('Unknown condition: ' + n);
@@ -157,10 +157,10 @@ const WORDS: Record<string, (...a: any[]) => string | number> = {
     return `${s.goods.some(forBernie) ? `Includes what his buyer wants, at the agreed ${money(s.goods.filter(forBernie).reduce((a, g) => a + g.pay!, 0))}. ` : ''}Paying about ${Math.round(bernieRate('phone') * 100)}% for phones and ${Math.round(bernieRate('goods') * 100)}% for other goods this week${s.goods.length > 1 ? `, minus ${Math.round((1 - bulk(s.goods.length)) * 100)}% for taking the lot` : ''}`;
   }
 };
-const fill = (t, c?) =>
-  t.replace(/\{(\w+)\}/g, (m, k: string) => {
+const fill = (t: string, c?: Record<string, unknown>) =>
+  t.replace(/\{(\w+)\}/g, (m: string, k: string) => {
     if (!WORDS[k]) throw new Error('Unknown placeholder: ' + k);
-    return WORDS[k](c || {});
+    return String(WORDS[k](c || {})); // as replace() would
   });
 
 // What actions can do.
@@ -181,7 +181,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     S.earned += n;
   },
   add: (k, n) => {
-    S[k] = (S[k] || 0) + n;
+    byName(S)[k] = (byName(S)[k] || 0) + n;
   },
   supply: n => {
     S.supply += n;
@@ -196,7 +196,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
   },
   rep: n => addRep(n),
   until: (k, days) => {
-    S[k] = S.day + days;
+    byName(S)[k] = S.day + days;
   },
   reveal: loc => {
     if (!S.seen.includes(loc)) S.seen.push(loc);
@@ -360,7 +360,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
   // A buyer from BUYERS: takes only the kinds it rates above zero, honours orders promised to it.
   sellTo: k => {
     const b = BUYERS[k],
-      rate = g => b.rates[g.k] || 0,
+      rate = (g: Good) => b.rates[g.k] || 0,
       sold = S.goods.filter(g => rate(g) > 0 || forBuyer(g, b.who)),
       keep = S.goods.filter(g => !sold.includes(g));
     if (!sold.length) {
@@ -469,12 +469,12 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     log(`Paid the landlord ${money(p)}.${s.debt ? ` You still owe ${money(s.debt)}.` : ' All square.'}`);
   },
   set: (k, v) => {
-    S[k] = v;
+    byName(S)[k] = v;
   }
 };
 // Verbs that need the context (who did it, what it paid) take it first.
 const CTX = new Set(['say', 'chance', 'ifSelf', 'seenBy', 'ifHoodieKnown', 'gotOrder']);
-function runEffects(list: Clause[] | undefined, c?) {
+function runEffects(list: Clause[] | undefined, c?: EffectCtx) {
   c = c || {};
   (list || []).forEach(([v, ...a]) => {
     if (!VERBS[v]) throw new Error('Unknown verb: ' + v);
@@ -483,7 +483,7 @@ function runEffects(list: Clause[] | undefined, c?) {
   });
 }
 // Hints: a string (with placeholders), or a list of [condition, text] pairs: the first whose condition holds shows; null always holds.
-function hintFor(h, fallback) {
+function hintFor(h: ActionDef['hint'], fallback?: string) {
   if (!h) return undefined;
   if (typeof h === 'string') return () => fill(h);
   return () => {
@@ -495,12 +495,14 @@ function hintFor(h, fallback) {
 }
 
 // Turning declared actions into the actions the rules and the interface use.
-function compile(def) {
-  if (def.compiled || typeof def.run === 'function') return def;
-  if (def.job) {
-    const j = Object.assign({}, def.job);
+function compile(src: ActionSrc | Action): Action {
+  if (byName(src).compiled || typeof byName(src).run === 'function') return src as Action; // already compiled
+  const s = src as ActionSrc; // not compiled, so it's as content declared it
+  if ('job' in s && s.job) {
+    const j = Object.assign({}, s.job);
     return job(j);
   }
+  const def = src as ActionDef;
   return {
     l: def.l,
     h: def.h || '',
@@ -513,10 +515,10 @@ function compile(def) {
     run: () => runEffects(def.do)
   };
 }
-function job(j) {
-  if (j.gotIt && typeof j.gotIt.you === 'string') {
+function job(j: JobDef) {
+  if (j.gotIt && typeof j.gotIt !== 'function') {
     const g = j.gotIt;
-    j.gotIt = (cid: NpcId) => fill(cid ? g.crew : g.you, { cid });
+    j.gotIt = (cid?: NpcId | null) => fill(cid ? g.crew : g.you, { cid });
   }
   if (Array.isArray(j.needs)) {
     const n = j.needs;
@@ -525,39 +527,40 @@ function job(j) {
   if (j.hint && typeof j.hint !== 'function') j.hint = hintFor(j.hint, j.h);
   if (typeof j.win === 'string') {
     const w = j.win;
-    j.win = c => fill(w, { cash: c });
+    j.win = (c: number) => fill(w, { cash: c });
   }
   if (Array.isArray(j.onWin)) {
     const l = j.onWin;
-    j.onWin = (cid: NpcId) => runEffects(l, { cid });
+    j.onWin = (cid?: NpcId | null) => runEffects(l, { cid });
   }
+  const c = j as Job; // every word and effect is a function now
   return {
     l: j.l,
     h: j.h,
-    ok: j.ok,
-    hint: j.hint,
+    ok: c.ok,
+    hint: c.hint,
     job: 1,
-    id: j.id,
-    def: j,
+    id: c.id,
+    def: c,
     compiled: 1,
     src: { job: j },
-    run: () => runJob(j, null)
+    run: () => runJob(c, null)
   };
 }
 
 // A sale that takes everything a buyer wants reads as selling the one thing when there's only one:
 // "Sell the power drill", not "Sell everything". The label follows what you're actually carrying.
-const SELLS = {
+const SELLS: Record<string, (...a: string[]) => Good[]> = {
   sellAllBernie: () => S.goods.filter(g => g.k !== 'car'),
   sellAllFergal: () => S.goods.filter(g => g.k !== 'car'),
   sellAllExchange: () => S.goods.filter(g => g.k !== 'car'),
   sellTo: (k: string) => S.goods.filter(g => (BUYERS[k].rates[g.k] || 0) > 0 || forBuyer(g, BUYERS[k].who))
 };
-const theItem = g => (g.k === 'phone' ? 'the phone' : `the ${g.n.charAt(0).toLowerCase() + g.n.slice(1)}`);
+const theItem = (g: Good) => (g.k === 'phone' ? 'the phone' : `the ${g.n.charAt(0).toLowerCase() + g.n.slice(1)}`);
 
 // Stealing to order happens where the thing is: the order's own place, with that place's police facts.
 const orderPlace = () => S.order && (S.order.at || 'retail');
-const placeFacts = at => {
+const placeFacts = (at: PlaceId) => {
   const j = (ACTS[at] || []).find(a => a.def && a.def.facts);
   return j ? j.def!.facts : ['retailcctv'];
 };
@@ -567,31 +570,31 @@ function orderActs(id: NpcId): Action[] {
 }
 
 // For the content linter: every condition, verb and placeholder an action uses must exist.
-function lintAction(def) {
+function lintAction(def: Partial<ActionDef> & { job?: JobDef; win?: string }) {
   const errs: string[] = [],
-    need = n => {
+    need = (n: Clause) => {
       const k = n[0][0] === '!' ? n[0].slice(1) : n[0];
       if (!NEEDS[k]) errs.push('unknown condition ' + k);
     };
-  const text = t => {
+  const text = (t: unknown) => {
     if (typeof t === 'string')
       (t.match(/\{(\w+)\}/g) || []).forEach(m => {
         if (!WORDS[m.slice(1, -1)]) errs.push('unknown placeholder ' + m);
       });
   };
-  const eff = l =>
-    (l || []).forEach(([v, ...a]) => {
+  const eff = (l: Clause[] | undefined) =>
+    (l || []).forEach(([v, ...a]: Clause) => {
       if (!VERBS[v]) errs.push('unknown verb ' + v);
       a.forEach(x => {
         if (Array.isArray(x) && Array.isArray(x[0])) eff(x);
         else text(x);
       });
-      if (v === 'remember' && !MEMS[a[1]]) errs.push('unknown memory type ' + a[1]);
+      if (v === 'remember' && !MEMS[a[1] as string]) errs.push('unknown memory type ' + a[1]);
     });
-  const d = def.job || def;
+  const d = (def.job || def) as Partial<ActionDef> & { onWin?: unknown; win?: unknown };
   (d.needs || []).forEach(need);
   if (Array.isArray(d.hint))
-    d.hint.forEach(([n, t]) => {
+    d.hint.forEach(([n, t]: [Clause | null, string]) => {
       if (n) need(n);
       text(t);
     });
@@ -618,7 +621,7 @@ function initVerbs() {
         if (!v || !SELLS[v[0]]) return;
         const base = a.l,
           to = (base.match(/ (to|at|through) .*$/) || [''])[0],
-          sold = () => SELLS[v[0]](...v.slice(1));
+          sold = () => SELLS[v[0]](...(v.slice(1) as string[]));
         Object.defineProperty(a, 'l', {
           get: () => {
             if (typeof S === 'undefined' || !S || !S.goods) return base;

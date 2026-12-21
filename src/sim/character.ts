@@ -1,6 +1,6 @@
 // ---------- Character moments: callbacks, asks and burner texts ----------
 // All of these share the news budget, except callbacks, which only happen when you choose to talk to someone.
-import type { Action, NpcId, Said } from '../types.ts';
+import type { Action, Ask, Memory, NpcId, Said } from '../types.ts';
 
 // Callbacks: when you talk to someone, they may bring up one specific thing from their memory of you.
 import { T } from '../tuning.ts';
@@ -26,10 +26,10 @@ function callbackFor(id: NpcId) {
   x.cbDay = S.day;
   return m;
 }
-function callbackLine(id: NpcId, m) {
+function callbackLine(id: NpcId, m: Memory) {
   return recallSaid(id, m);
 }
-function callbackLineOld(id: NpcId, m) {
+function callbackLineOld(id: NpcId, m: Memory) {
   const w = dayAgo(m.d),
     when = w.charAt(0).toUpperCase() + w.slice(1),
     t = memText(m);
@@ -71,7 +71,7 @@ function askDay(news: Said[]) {
     return;
   }
 }
-const askDef = a => (ASKS[a.id] || []).find(d => d.k === a.k);
+const askDef = (a: Ask) => (ASKS[a.id] || []).find(d => d.k === a.k);
 // The action to do an ask, shown on the person's page once you've heard it.
 function askActs(id: NpcId): Action[] {
   return (S.asks || [])
