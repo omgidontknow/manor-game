@@ -8,7 +8,7 @@ Priority: **Now**, **Next**, **Later**.
 
 | Item | Area | Notes |
 | --- | --- | --- |
-| Foundations: modules, types, pure step, saves | Engineering | Plan in docs/foundations.md, steps 0–9 in order, no new features meanwhile. Steps 0 (baseline) and 1 (modules, esbuild) done. Step 2 (TypeScript) done: full strict mode on and required in checks, and ids are string-literal unions (a typo fails to compile). Step 3 (commands and a pure step) next. TypeScript and old saves (reset once) decided; two owner decisions left at the end of the plan. |
+| Foundations: modules, types, pure step, saves | Engineering | Plan in docs/foundations.md, steps 0–9 in order, no new features meanwhile. Steps 0 (baseline) and 1 (modules, esbuild) done. Step 2 (TypeScript) done: full strict mode on and required in checks, and ids are string-literal unions (a typo fails to compile). Step 3 part 1 done: every input is a command, the save keeps a command log, and games replay exactly (debug panel: show or check the replay). Part 2 next: the rules take state as an argument. TypeScript and old saves (reset once) decided; two owner decisions left at the end of the plan. |
 | Playtest balance: tips, homes, raids and boss mode | Balance | Everything so far is tuned by bots, not by play. Bots are raided in most runs and arrested 4–5 times in 60 days. |
 | Check live NPC voices work end to end | Voices | Opt-in now (Playtest panel). Never seen working in testing: the sandbox can't reach Claude. |
 

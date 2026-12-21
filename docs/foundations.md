@@ -149,6 +149,28 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
 - The save holds the seed, the commands so far and a snapshot. The debug panel can export the commands as a replay.
 - **Done when:** UI code has no writes to state, the game replays from its command log, and the hashes match.
 
+- **Progress, 21 December 2026 (step 3, part 1):** commands, one `step()`, a command log and replays are in.
+  Decided: step 3 is done in two parts. Part 1 is everything above except "the rules stop reading a global
+  `S`": for now `step(state, command)` points `S` at the state it is given. Part 2 passes state in instead, a
+  mechanical change across every rules file, on its own branch. The baseline world matches.
+  - `src/sim/step.ts` has the `Command` type, `step()` and `replay()`. An action is named by its place in the
+    list and its label; a command whose label no longer matches does nothing. Stable ids for every action come
+    with versioned saves (step 7).
+  - The screen sends commands through `dispatch()` (`src/ui/dispatch.ts`), which keeps the log and saves.
+    The rules no longer call the screen (`UI.changed`, `UI.dayEnded` are gone); `step` returns what the screen
+    needs. The rules never read the clock: the screen picks a new game's seed.
+  - Live voices: what Claude writes comes back as a `voiced` command, so it is replayable.
+  - `tests/commands.js` (run by `tests/run.js`): every bot plays through commands and must match the direct
+    path day by day; replaying each log must rebuild the save exactly; crew jobs replay; loading a save must
+    change nothing; and a scan fails any write to game state in `src/ui` or `src/boot.ts`.
+  - Loading a save must change nothing, and two old-save fix-ups broke that. They ran on every load and changed
+    current games: rent started on a corner taken by force, and the dealer's phone came back after an arrest
+    had cost it. They now run once per save (`fixups`). A new game also passes through the load tidy-up, so the
+    save's shape changed: the baseline's state hashes were rerecorded. The world, bot numbers and audit are
+    unchanged.
+  - The `#dev` page handle still lets test tools set up state directly; it is not part of play.
+  - Next: part 2, the rules take state as an argument instead of the global `S`.
+
 ### 4. Separate dice per system (changes the balance on purpose)
 - Split the dice: one seeded stream for each of police, people and perception, jobs, firms, tips, events and words,
   each made from the game seed and a fixed label.

@@ -1,7 +1,7 @@
 import { S } from '../state.ts';
 import { dateLong, money } from '../core.ts';
 import { $, wordList } from './dom.ts';
-import { save } from './platform.ts';
+import { dispatch } from './dispatch.ts';
 import { esc } from './voice.ts';
 import { showEvent } from './events.ts';
 import { render } from './render.ts';
@@ -34,8 +34,7 @@ function showReport() {
   $('modal').classList.add('open');
   $('closeR').focus();
   $('closeR').onclick = () => {
-    S.report = null;
-    save();
+    dispatch({ type: 'dismiss' });
     if (S.event) {
       showEvent();
       return;

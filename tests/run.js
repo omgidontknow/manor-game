@@ -2006,6 +2006,10 @@ function main() {
     w.forEach(m => warn(false, m));
     f.forEach(m => ok(false, m));
   }
+  console.log('Commands and replay (tests/commands.js)');
+  require('./commands.js')
+    .check(module.exports)
+    .forEach(m => ok(false, m));
   console.log(fails ? `\n${fails} failure(s), ${warns} warning(s)` : `\nAll passed, ${warns} warning(s)`);
   process.exit(fails ? 1 : 0);
 }

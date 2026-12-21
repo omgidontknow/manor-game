@@ -172,6 +172,9 @@ svg.map{display:block;width:100%;height:auto}
     <label class="chk"><input type="checkbox" id="voicesChk"> Live voices by Claude (experimental; ✦ marks their lines)</label><p class="who" id="voiceState" style="margin:0"></p>
     <label class="chk"><input type="checkbox" id="debug"> Show the hidden heat numbers</label>
     <div id="dbg" class="dbg"></div>
+    <div id="replayBox" class="dbg" hidden><p id="replayInfo"></p>
+      <div class="btns"><button class="end" id="replayCopy">Show the replay</button> <button class="end" id="replayCheck">Check the replay</button></div>
+      <p id="replayResult"></p><textarea id="replayOut" readonly rows="4" style="width:100%;display:none" aria-label="Replay: the seed and every command so far"></textarea></div>
     <div class="btns" style="margin-top:12px"><button class="end" id="newGame">New game</button></div></div>
 </section>
 

@@ -4,7 +4,7 @@ import { FAVOURS, INTEL, NPCS } from '../content/people.ts';
 import { CORNERS, CORNER_LOC, CREWS, FIRMS } from '../content/world.ts';
 import { RACKETS } from '../content/rackets.ts';
 import { N, S, isOut, keys, regard, short } from '../state.ts';
-import { UI, addFact, chance, dateShort, factText, heat, log, pick, tagGot } from '../core.ts';
+import { addFact, chance, dateShort, factText, heat, log, pick, tagGot } from '../core.ts';
 import { SCARED, aboutYou, memLine, say, stillTrue } from '../reveal.ts';
 import { knowFace } from './police.ts';
 import { has_mem, remember, spread, trimMem } from './memory.ts';
@@ -460,7 +460,6 @@ function sendCrew(cid: NpcId, i: number) {
   c.jobs.push(S.day);
   c.did = { d: S.day, l: job, loc: S.sel };
   if (a.opp) S.opps = S.opps!.filter(o => '★ ' + o.l !== a.l || o.loc !== S.sel); // a tip is one time only, whoever does it
-  UI.changed();
 }
 // What a crew member is up to, in words, for the crew list.
 function crewStatus(id: NpcId) {

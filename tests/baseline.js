@@ -177,4 +177,4 @@ if (require.main === module) {
     process.exit(fails.length ? 1 : 0);
   }
 }
-module.exports = { check, world, hash };
+module.exports = { check, world, hash, bots };

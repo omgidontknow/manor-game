@@ -46,5 +46,6 @@ export * from './own.ts';
 export * from './stories.ts';
 export * from './kostas.ts';
 export * from './speech.ts';
+export * from './step.ts';
 // Last: what the rules add to the shared tables.
 import './init.ts';

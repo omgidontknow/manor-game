@@ -5,8 +5,9 @@ import { S, setS } from './state.ts';
 import { KEY } from './core.ts';
 import { takeOver } from './sim/boss.ts';
 import { endDay } from './sim/day.ts';
-import { loadState } from './sim/save.ts';
-import { save } from './ui/platform.ts';
+import { isSave, loadState } from './sim/save.ts';
+import { loadLog, save, setLog } from './ui/platform.ts';
+import { newSeed } from './ui/dispatch.ts';
 import { showEvent } from './ui/events.ts';
 import { showReport } from './ui/report.ts';
 import { render } from './ui/render.ts';
@@ -17,7 +18,10 @@ const start = (d: GameState | null) => {
   try {
     saved = JSON.parse(localStorage.getItem(KEY) ?? 'null');
   } catch (e) {}
-  loadState(d, saved);
+  const isNew = !isSave(d) && !isSave(saved);
+  loadState(d, saved, newSeed());
+  // The commands that made this game, kept with the save. A save from before they were kept starts a log here.
+  setLog(loadLog(S.seed0!) ?? { seed: S.seed0!, whole: isNew, cmds: [] });
   window.claude?.hot?.snapshot?.(() => S);
   render();
   if (S.report) showReport();

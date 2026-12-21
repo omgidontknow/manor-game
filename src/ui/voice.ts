@@ -7,7 +7,7 @@ import { memLine, memPattern, mood } from '../reveal.ts';
 import { memTop } from '../sim/memory.ts';
 import { role } from '../sim/arches.ts';
 import { foldTips } from '../sim/tips.ts';
-import { save } from './platform.ts';
+import { dispatch } from './dispatch.ts';
 import { render } from './render.ts';
 import type { LogLine, NpcId } from '../types.ts';
 
@@ -50,8 +50,12 @@ ${pat}
 The player just chose: "${action}". What happened: ${entry.t.replace(/“[^”]*”/, '[their line]')}
 ${q ? `Placeholder line to replace: "${q[1]}". Keep every fact in it exactly: names, places, amounts, and anything about what the police know.` : 'Write what they say in reaction.'}
 ${entry.cb ? `Open by bringing up this specific memory, the way a real person would: ${entry.cb}\n` : ''}If a past incident is relevant, refer to it specifically, the way a real person brings up a grudge or a kindness, using only the details in the memory line: say where or who saw it only if the line says so, and never invent anyone being there. Mention when it happened only if it matters to what they're saying, and then in the line's own words ("last Monday", "back in March"); never give a day number or a full date. "With X there" only means X was around; don't make it sound done for X's benefit or in front of a crowd. Describe what the player did as the memory line says it, not as something bigger or different (telling someone a secret is not standing up for them in front of people). The speaker is ${d.n}. They are talking to the player, who has no name: address the player as "you" and never call them by any name. Rules: one or two short sentences in their own voice. British, plain words, the way this person would really talk. No slurs. No graphic violence. Do not invent facts, promises, prices or names. Reply with the spoken words only, without quotation marks.`;
-  entry.wait = 1;
+  const line = entry.id!,
+    who = id;
+  dispatch({ type: 'voiceWait', line });
   renderLog();
+  let said: string | null = null,
+    off = false;
   try {
     const r = await SAMPLE!(prompt, { modelTier: 'quick', cache: false });
     let t = ((r && r.text) || '')
@@ -59,18 +63,11 @@ ${entry.cb ? `Open by bringing up this specific memory, the way a real person wo
       .replace(/^["“'‘]+|["”'’]+$/g, '')
       .replace(/\s+/g, ' ')
       .slice(0, 260);
-    if (t) {
-      entry.t = q ? entry.t.replace(q[0], `“${t}”`) : `${entry.t} ${short(id)}: “${t}”`;
-      entry.v = 1;
-      const x2 = N(id);
-      (x2.said = x2.said || []).unshift({ d: S.day, t });
-      x2.said = x2.said.slice(0, 5);
-    }
+    if (t) said = t;
   } catch (err) {
-    if (err && (err as { code?: string }).code === 'not_granted') S.voices = false;
+    if (err && (err as { code?: string }).code === 'not_granted') off = true;
   } // kept: live voices still work when switched on
-  delete entry.wait;
-  save();
+  dispatch({ type: 'voiced', line, who, t: said, off }); // what Claude wrote is a command too, so a replay has it
   renderLog();
 }
 // What your last action here just did, shown at the top of the panel so you see it without scrolling.

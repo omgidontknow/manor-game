@@ -10,12 +10,11 @@ import { theItem } from './sim/verbs.ts';
 import { noticeLead } from './sim/kostas.ts';
 import type { GameState, Good, LogLine, Memory, NpcId, PlaceId } from './types.ts';
 
-const UI = { changed() {}, dayEnded() {} };
 const ARREST_AT = T.police.arrestAt,
   WARN_AT = T.police.warnAt;
 
 const KEY = 'manor-phase0-v1';
-const fresh = (seed?: number) => ({
+const fresh = (seed: number) => ({
   day: 1,
   slot: 0,
   cash: T.money.startCash,
@@ -24,7 +23,7 @@ const fresh = (seed?: number) => ({
   sel: 'flat',
   goods: [],
   order: null,
-  seed: seed ?? Date.now() % 1000000007,
+  seed, // the screen picks a new game's seed: the rules never read the clock
   today: [],
   start: T.money.startCash,
   earned: 0,
@@ -245,7 +244,6 @@ function heat(loc: PlaceId, amount: number) {
   S.attB[b] = Math.min(20, (S.attB[b] || 0) + amount * 0.6);
 }
 export {
-  UI,
   ARREST_AT,
   WARN_AT,
   KEY,

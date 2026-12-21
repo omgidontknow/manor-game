@@ -1,0 +1,37 @@
+// The screen's only way to change the game: send a command, then draw what comes back.
+import { S, setS } from '../state.ts';
+import { gameText, replay, step, viewOnly } from '../sim/step.ts';
+import { cmdLog, save, setLog } from './platform.ts';
+import type { Command, StepOut } from '../sim/step.ts';
+
+// opts.save false: don't write the save yet (dragging the map sends many; the end of the drag saves).
+function dispatch(c: Command, opts?: { save?: boolean }): StepOut {
+  const { out } = step(S, c);
+  if (c.type === 'new') setLog({ seed: c.seed, whole: true, cmds: [] });
+  else if (!viewOnly(c)) cmdLog.cmds.push(c);
+  if (!opts || opts.save !== false) save();
+  return out;
+}
+// A new game's seed. The screen picks it; the rules never read the clock.
+const newSeed = () => Date.now() % 1000000007;
+export { dispatch, newSeed };
+
+// Replays, from the debug panel: the seed and every command so far, and a check that they rebuild this game.
+// The check plays the game again on the side, then puts the live game back.
+function replayText() {
+  return JSON.stringify(cmdLog);
+}
+function checkReplay(): string {
+  if (!cmdLog.whole) return "This save is older than the command log, so it can't be replayed from the start.";
+  const live = S,
+    want = gameText(live);
+  try {
+    const got = gameText(replay(cmdLog.seed, cmdLog.cmds));
+    return got === want
+      ? `The replay rebuilds this game exactly (${cmdLog.cmds.length} commands).`
+      : 'The replay does NOT rebuild this game. Please send the replay text.';
+  } finally {
+    setS(live);
+  }
+}
+export { replayText, checkReplay };

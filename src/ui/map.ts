@@ -6,6 +6,7 @@ import { locOf } from '../sim/people.ts';
 import { homeLoc } from '../sim/home.ts';
 import { $ } from './dom.ts';
 import { save } from './platform.ts';
+import { dispatch } from './dispatch.ts';
 import type { NpcId, Place, PlaceId } from '../types.ts';
 
 // A pinch in progress, or a one-finger drag.
@@ -162,18 +163,24 @@ function drawMap() {
   };
   const setZoom = (z: number, anchor: number[], screen: number[]) => {
     z = Math.min(Math.max(z, 1), maxZoom());
-    S.zoom = z;
     if (z <= 1.001) {
-      S.pan = null;
+      dispatch({ type: 'view', zoom: z, pan: null }, { save: false });
       return;
     }
     const r = svg.getBoundingClientRect(),
       w = S.vb![2] / z,
       h = S.vb![3] / z;
-    S.pan = [
-      anchor[0] - ((screen[0] - r.left) / r.width - 0.5) * w,
-      anchor[1] - ((screen[1] - r.top) / r.height - 0.5) * h
-    ];
+    dispatch(
+      {
+        type: 'view',
+        zoom: z,
+        pan: [
+          anchor[0] - ((screen[0] - r.left) / r.width - 0.5) * w,
+          anchor[1] - ((screen[1] - r.top) / r.height - 0.5) * h
+        ]
+      },
+      { save: false }
+    );
   };
   const mid = () => {
     const a = [...P.values()];
@@ -215,7 +222,7 @@ function drawMap() {
       g.moved = true;
       window.__dragged = true;
       const sc = curView()[2] / svg.clientWidth;
-      S.pan = [g.c[0] - dx * sc, g.c[1] - dy * sc];
+      dispatch({ type: 'view', pan: [g.c[0] - dx * sc, g.c[1] - dy * sc] }, { save: false });
       drawMap();
     }
   });

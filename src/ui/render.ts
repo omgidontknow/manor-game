@@ -1,4 +1,5 @@
 // History shows the last few days; older ones on request. Not saved: it resets to the short list each visit.
+import { cmdLog } from './platform.ts';
 import { T } from '../tuning.ts';
 import { LOCS, SLOTS } from '../content/places.ts';
 import { NPCS } from '../content/people.ts';
@@ -132,7 +133,7 @@ function render() {
     ${/* Known bug (docs/backlog.md): this finds the page's <ul id="crew">, which has no length, so the hint never shows. */ (window as any).crew.length && !(S.burner > S.day) && acts.some(a => a.def) ? '<p class="who">Your crew can\'t take jobs without a burner phone to reach them. Bernie sells them.</p>' : ''}
   <div class="btns"><button class="end" id="endBtn">End the day</button></div>${left}`;
   } else {
-    S.person = null;
+    // (Someone whose page was open and who has gone: the rules close their page after each command.)
     const here = keys(NPCS).filter(id => locOf(id) === S.sel && present(id) && !isOut(N(id))); // in custody: not about
     const crew = keys(NPCS).filter(crewFree),
       mine = keys(NPCS).filter(id => N(id).crew && present(id));
@@ -273,6 +274,11 @@ function render() {
     : S.voices === true
       ? 'Live voices are on: Claude rewrites what people say. The first conversation asks for your permission.'
       : 'People speak from the written phrasebank. Tick to have Claude rewrite lines live (experimental).';
+  $('replayBox').hidden = !S.debug;
+  if (S.debug)
+    $('replayInfo').textContent = cmdLog.whole
+      ? `Replay: ${cmdLog.cmds.length} commands since this game began.`
+      : `Replay: ${cmdLog.cmds.length} commands since this save started keeping them (it can't be replayed from the start).`;
   $('dbg').innerHTML = S.debug
     ? `<p>Officers who know your face: ${
         keys(NPCS)

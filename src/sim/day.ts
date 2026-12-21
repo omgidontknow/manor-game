@@ -6,7 +6,7 @@ import { LOCS } from '../content/places.ts';
 import { GOSSIP } from '../content/gossip.ts';
 import { NPCS } from '../content/people.ts';
 import { N, S, keys, short } from '../state.ts';
-import { ARREST_AT, UI, WARN_AT, chance, factText, log, money, pick, soldRecently, strength } from '../core.ts';
+import { ARREST_AT, WARN_AT, chance, factText, log, money, pick, soldRecently, strength } from '../core.ts';
 import { trueTalk } from '../reveal.ts';
 import { knowFace } from './police.ts';
 import { remember } from './memory.ts';
@@ -208,6 +208,5 @@ function endDay() {
   S.hist = S.hist.filter(h => S.day - h.d < 7);
   S.sales = S.sales.filter(x => S.day - x.d < 7);
   S.event = pickEvent();
-  UI.dayEnded();
 }
 export { wordOnStreet, endDay };

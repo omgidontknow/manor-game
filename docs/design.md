@@ -682,7 +682,9 @@ The end-of-day report and story events open as a sheet over the page.
 
 ## Save data model
 
-The whole game is one JSON object saved in the player’s browser after every action. Older saves are converted on load. The simulation is deterministic from a stored random seed.
+The whole game is one JSON object saved in the player’s browser after every action. Older saves are converted on load, once: the fix-ups for saves made before a rule existed run a single time per save (marked `fixups`), so reloading never changes a game. The simulation is deterministic from a stored random seed.
+
+**Commands and replays.** Every player input is a command, plain data such as `{type:'go', at:'pawn'}` or `{type:'act', i:2, l:'Sell the phone'}`. They are kept beside the save with the game’s starting seed, so the game can be played again from the start and must come out the same. Screen settings (debug, zoom, pan, voices) are commands too, but aren’t kept: a replay ignores them. What Claude writes for a live voice is a command, so a replay has the same words. The debug panel shows the replay and checks it.
 
 | Area | Fields |
 | --- | --- |

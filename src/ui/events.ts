@@ -1,8 +1,7 @@
 import { S } from '../state.ts';
-import { chooseEvent } from '../sim/turn.ts';
 import { EVENTS } from '../sim/stories.ts';
 import { $ } from './dom.ts';
-import { save } from './platform.ts';
+import { dispatch } from './dispatch.ts';
 import { render } from './render.ts';
 
 function showEvent() {
@@ -16,9 +15,9 @@ function showEvent() {
 $('sheet').addEventListener('click', e => {
   const b = (e.target as HTMLInputElement).closest<HTMLButtonElement>('[data-ev]');
   if (!b || b.disabled) return;
-  const out = chooseEvent(Number(b.dataset.ev));
-  if (out == null) return;
-  save();
+  const r = dispatch({ type: 'choose', i: Number(b.dataset.ev) });
+  if (!r.ok) return;
+  const out = r.told;
   $('sheet').innerHTML =
     `<h2 id="rTitle">What happened</h2><p>${out}</p><div class="btns"><button class="go" id="closeE">Carry on</button></div>`;
   $('closeE').onclick = () => {

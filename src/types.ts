@@ -669,6 +669,7 @@ export interface GameState {
   outOf?: Partial<Record<NpcId, number>>;
   lru?: string[];
   memv?: number;
+  fixups?: number; // old-save fix-ups done (sim/save.ts): they run once per save
   awInit?: number;
   // Home and kit
   home: string;

@@ -1,35 +1,62 @@
-// Player input → rules → screen.
+// Player input → command → screen. The rules decide what happens (sim/step.ts); this only shows it.
 import { S } from '../state.ts';
-import { UI } from '../core.ts';
 import { pacts } from '../sim/people.ts';
 import { actsFor } from '../sim/standing.ts';
-import { endDay } from '../sim/day.ts';
-import { dayDone, takeAction } from '../sim/turn.ts';
 import { setLastOut, voice } from './voice.ts';
 import { showEvent } from './events.ts';
+import { showReport } from './report.ts';
+import { render } from './render.ts';
+import { dispatch } from './dispatch.ts';
+import type { StepOut } from '../sim/step.ts';
+import type { NpcId, PlaceId } from '../types.ts';
 
+// What follows any command that may have used up the day.
+function after(out: StepOut) {
+  render();
+  if (out.dayEnded) showReport();
+  else if (S.event) showEvent(); // some actions open a decision, e.g. setting up your firm
+}
+// An action on someone's page.
 function pact(i: number) {
   const who = S.person!, // a person's page is open
-    a = pacts(who)[i],
-    n0 = S.today.length,
-    r = takeAction(a);
-  if (!r) return;
-  noteOut(n0);
-  if (r.entry) voice(who, a.l, r.entry);
-  if (dayDone()) endDay();
-  else UI.changed();
+    a = pacts(who)[i];
+  if (!a) return;
+  const out = dispatch({ type: 'ask', who, i, l: a.l });
+  if (!out.ok) return;
+  noteOut(out.n0);
+  if (out.entry) voice(who, a.l, out.entry);
+  render();
+  if (out.dayEnded) showReport();
 }
+// An action at the place you're at.
 function act(i: number) {
-  const n0 = S.today.length,
-    r = takeAction(actsFor(S.sel)[i]);
-  if (!r) return;
-  noteOut(n0);
-  if (dayDone()) endDay();
-  else {
-    UI.changed();
-    if (S.event) showEvent();
-  }
-} // some actions open a decision, e.g. setting up your firm
+  const a = actsFor(S.sel)[i];
+  if (!a) return;
+  const out = dispatch({ type: 'act', i, l: a.l });
+  if (!out.ok) return;
+  noteOut(out.n0);
+  after(out);
+}
+// Sending a crew member to do an action here.
+function send(who: NpcId, i: number) {
+  const a = actsFor(S.sel)[i];
+  if (!a) return;
+  const out = dispatch({ type: 'send', who, i, l: a.l });
+  if (S.today.length > out.n0) noteOut(out.n0);
+  render();
+  if (out.dayEnded) showReport();
+}
+function endTheDay() {
+  dispatch({ type: 'endDay' });
+  render();
+  showReport();
+}
+// Choosing a place on the map. Anyone there with a tip for you tells you it straight away.
+function goTo(id: PlaceId) {
+  const out = dispatch({ type: 'go', at: id });
+  if (S.today.length > out.n0) noteOut(out.n0);
+  render();
+}
 // Remember where the last action's lines start, then bring them into view once the panel is redrawn.
 function noteOut(n0: number) {
   setLastOut({ loc: S.sel, person: S.person || null, from: S.actFrom || 0, day: S.day }); // lines are found by id: a sale can fold an earlier line into a new one
@@ -38,4 +65,4 @@ function noteOut(n0: number) {
     if (o && o.getBoundingClientRect().top < 70) o.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, 30);
 }
-export { pact, act, noteOut };
+export { pact, act, send, endTheDay, goTo, noteOut };
