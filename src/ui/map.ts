@@ -6,6 +6,7 @@ import { locOf } from '../sim/people.ts';
 import { homeLoc } from '../sim/home.ts';
 import { $ } from './dom.ts';
 import { save } from './platform.ts';
+import type { NpcId, Place, PlaceId } from '../types.ts';
 
 // A pinch in progress, or a one-finger drag.
 type Gesture =
@@ -22,7 +23,7 @@ interface Spot {
 }
 // Saving the view waits until the wheel has been still for a moment.
 let saveTimer: ReturnType<typeof setTimeout>;
-const boroOf = id => LOCS[id].b || 'kf';
+const boroOf = (id: PlaceId) => LOCS[id].b || 'kf';
 const maxZoom = () => Math.max(1, S.vb![2] / 200);
 function curView() {
   const [x, y, w, h] = S.vb!,
@@ -158,7 +159,7 @@ function drawMap() {
       v = curView();
     return [v[0] + ((cx - r.left) / r.width) * v[2], v[1] + ((cy - r.top) / r.height) * v[3]];
   };
-  const setZoom = (z, anchor, screen) => {
+  const setZoom = (z: number, anchor, screen) => {
     z = Math.min(Math.max(z, 1), maxZoom());
     S.zoom = z;
     if (z <= 1.001) {
@@ -257,23 +258,34 @@ function drawMap() {
 // its dot and taking the first that overlaps nothing already drawn, or else the one that overlaps least. If any name
 // had to overlap, the whole map tries again a size smaller (down to two steps), and keeps the clearest result.
 // Returns {id:{x,y,a,fs}} with each name's anchor point and the size.
-function labelPlan(seen, vx, vy, vw, vh, k, fs, few) {
+function labelPlan(
+  seen: PlaceId[],
+  vx: number,
+  vy: number,
+  vw: number,
+  vh: number,
+  k: number,
+  fs: number,
+  few: boolean
+) {
   const tipLocs = new Set([...(S.opps || []).map(o => o.loc), ...(S.tipsHeld || []).map(h => locOf(h.who))]),
     been = new Set((S.hist || []).map(h => h.loc));
-  const rank = id => (id === S.sel ? 0 : id === homeLoc() ? 1 : tipLocs.has(id) ? 2 : been.has(id) ? 3 : 4);
-  const inView = id => {
+  const rank = (id: PlaceId) => (id === S.sel ? 0 : id === homeLoc() ? 1 : tipLocs.has(id) ? 2 : been.has(id) ? 3 : 4);
+  const inView = (id: PlaceId) => {
     const l = LOCS[id];
     return l.x >= vx && l.x <= vx + vw && l.y >= vy && l.y <= vy + vh;
   };
-  const order = seen.filter(inView).sort((a, b) => rank(a) - rank(b) || (LOCS[a].rv || 0) - (LOCS[b].rv || 0));
-  const dots = seen.map(id => {
+  const order = seen
+    .filter(inView)
+    .sort((a: PlaceId, b: PlaceId) => rank(a) - rank(b) || (LOCS[a].rv || 0) - (LOCS[b].rv || 0));
+  const dots = seen.map((id: PlaceId) => {
     const l = LOCS[id],
       r = 8 * k;
     return { id, b: [l.x - r, l.y - r, l.x + r, l.y + r] };
   });
-  const over = (a, b) =>
+  const over = (a: number[], b: number[]) =>
     Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-  const spots = (l, f): Spot[] => {
+  const spots = (l: Place, f: number): Spot[] => {
     const w = (l.s || l.n).length * f * 0.56,
       h = f * 1.15,
       g = 11 * k,
@@ -301,15 +313,15 @@ function labelPlan(seen, vx, vy, vw, vh, k, fs, few) {
             : [x - w / 2, y - f * 0.9, x + w / 2, y - f * 0.9 + h]
     }));
   };
-  const plan = f => {
+  const plan = (f: number) => {
     const taken: number[][] = [],
       out: Record<string, Spot | 1> = {};
     let clash = 0;
-    const cost = (b, self) =>
+    const cost = (b: number[], self: PlaceId) =>
       dots.reduce((s, o) => s + (o.id === self ? 0 : over(b, o.b)), 0) +
       taken.reduce((s, o) => s + over(b, o), 0) +
       (b[0] < vx || b[2] > vx + vw || b[1] < vy || b[3] > vy + vh ? 1e6 : 0);
-    const place = id => {
+    const place = (id: PlaceId) => {
       let best: Spot | null = null;
       for (const s of spots(LOCS[id], f)) {
         const c = cost(s.b, id);
@@ -328,7 +340,7 @@ function labelPlan(seen, vx, vy, vw, vh, k, fs, few) {
       out[id] = best;
       taken.push(best.b);
     };
-    order.filter(id => rank(id) <= 1).forEach(place);
+    order.filter((id: PlaceId) => rank(id) <= 1).forEach(place);
     // Zoomed out, borough names always show (they sit under the dots); place names keep clear of them.
     if (few)
       Object.entries(BORO).forEach(([b, [n, x, y]]) => {
@@ -337,7 +349,7 @@ function labelPlan(seen, vx, vy, vw, vh, k, fs, few) {
         out['@' + b] = 1;
         taken.push([x - w / 2, y - bf, x + w / 2, y + bf * 0.2]);
       });
-    order.filter(id => rank(id) > 1).forEach(place);
+    order.filter((id: PlaceId) => rank(id) > 1).forEach(place);
     return { out, clash };
   };
   let best: { out: Record<string, Spot | 1>; clash: number } | null = null;

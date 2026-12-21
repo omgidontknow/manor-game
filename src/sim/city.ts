@@ -2,12 +2,13 @@
 import { T } from '../tuning.ts';
 import { LOCS } from '../content/places.ts';
 import { S } from '../state.ts';
+import type { Said } from '../types.ts';
 
 const reach = () =>
   (S.rep || 0) * T.reach.perAwareness +
   (S.day - 1) * T.reach.perDay +
   Object.values(S.npc).filter(x => x.met).length * T.reach.perPersonMet;
-function revealDay(news) {
+function revealDay(news: Said[]) {
   const r = reach();
   const next = Object.keys(LOCS)
     .filter(id => !S.seen.includes(id) && LOCS[id].rv != null && LOCS[id].rv! <= r)

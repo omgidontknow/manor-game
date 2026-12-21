@@ -13,23 +13,24 @@ import { bossName, leave, myCorners, present, quitCrew, setRole } from './arches
 import { firmMembers, installBoss } from './firm.ts';
 import { addRep, aw } from './standing.ts';
 import { ownsFirm } from './own.ts';
-import type { Action } from '../types.ts';
+import type { Action, NpcId, Said } from '../types.ts';
 
 const ARCHES = CREWS.arches.roster;
 const WEIGHT = { ray: 3, lee: 3, dex: 2, shona: 1.5, taz: 1, kai: 0.5 };
 const isBoss = () => S.ar.boss === 'you';
 const members = () => firmMembers('arches');
-const backsYou = id => regard(id) >= 3 || N(id).fe >= 5;
-const standsWith = id => !backsYou(id) && !(id === 'lee' && S.ar.boss !== 'ray') && (regard(id) < 1 || id === 'lee');
+const backsYou = (id: NpcId) => regard(id) >= 3 || N(id).fe >= 5;
+const standsWith = (id: NpcId) =>
+  !backsYou(id) && !(id === 'lee' && S.ar.boss !== 'ray') && (regard(id) < 1 || id === 'lee');
 const ROLE_N = { lt: 'lieutenant', money: 'money', muscle: 'muscle' };
-const roleOf = id => Object.keys(S.ar.roles || {}).find(r => S.ar.roles![r] === id);
-const listNames = ids =>
+const roleOf = (id: NpcId) => Object.keys(S.ar.roles || {}).find(r => S.ar.roles![r] === id);
+const listNames = (ids: NpcId[]) =>
   ids.length < 2
     ? ids.map(short).join('')
     : ids.slice(0, -1).map(short).join(', ') + ' and ' + short(ids[ids.length - 1]);
 
 // Taking over, by any route.
-function takeOver(how) {
+function takeOver(how: string) {
   const a = S.ar,
     lines: string[] = [],
     old = a.boss;
@@ -47,8 +48,8 @@ function takeOver(how) {
     if (a.corners[k] === 'arches') a.corners[k] = 'you';
   });
   members()
-    .filter(id => id !== old)
-    .forEach(id => {
+    .filter((id: NpcId) => id !== old)
+    .forEach((id: NpcId) => {
       const x = N(id);
       if (how === 'coup' && standsWith(id)) {
         leave(id, `Walked out when you took the Arches`);
@@ -93,7 +94,7 @@ function takeOver(how) {
   return lines;
 }
 // Putting someone in charge of the Arches for you. The Arches crew work for them, not you; corners you hold stay yours.
-function installArches(id) {
+function installArches(id: NpcId) {
   const a = S.ar;
   ARCHES.forEach(m => {
     if (m !== id && N(m).crew && present(m)) N(m).crew = false;
@@ -110,14 +111,14 @@ function installArches(id) {
 // The player's own move on the boss.
 function coupOdds() {
   const b = S.ar.boss,
-    with_ = members().filter(id => id !== b && backsYou(id)),
-    against = members().filter(id => id !== b && standsWith(id));
+    with_ = members().filter((id: NpcId) => id !== b && backsYou(id)),
+    against = members().filter((id: NpcId) => id !== b && standsWith(id));
   const crew = Object.keys(NPCS).filter(id => N(id).crew && present(id) && !ARCHES.includes(id)).length;
   return {
     with_,
     against,
-    yours: 2 + (S.ar.lt ? 2 : 0) + with_.reduce((s, id) => s + WEIGHT[id], 0) + crew * 0.5,
-    theirs: S.ar.grip + 2 + against.reduce((s, id) => s + WEIGHT[id], 0) * 0.8
+    yours: 2 + (S.ar.lt ? 2 : 0) + with_.reduce((s, id: NpcId) => s + WEIGHT[id], 0) + crew * 0.5,
+    theirs: S.ar.grip + 2 + against.reduce((s, id: NpcId) => s + WEIGHT[id], 0) * 0.8
   };
 }
 function coupHint() {
@@ -134,8 +135,10 @@ function playerCoup() {
     if (present(b)) {
       leave(b, b === 'ray' ? 'Gone to Spain. Not by choice' : 'Run out of Kilnfield');
     }
-    o.against.forEach(id => present(id) && remember(id, 'took-the-arches-by-force', 4, 'threat', { fe: 3, t: -2 }));
-    o.with_.forEach(id => remember(id, 'made-me-part-of-it', 3, 'favour', { t: 2, r: 2 }));
+    o.against.forEach(
+      (id: NpcId) => present(id) && remember(id, 'took-the-arches-by-force', 4, 'threat', { fe: 3, t: -2 })
+    );
+    o.with_.forEach((id: NpcId) => remember(id, 'made-me-part-of-it', 3, 'favour', { t: 2, r: 2 }));
     log(l.join(' '), 'good');
     return;
   }
@@ -149,7 +152,7 @@ function playerCoup() {
     }
   });
   remember(b, 'tried-to-take-my-firm', 6, 'threat', { t: -8, r: 1 });
-  o.with_.forEach(id => remember(id, 'dragged-me-into-a-move', 2, 'talk', { t: -2 }));
+  o.with_.forEach((id: NpcId) => remember(id, 'dragged-me-into-a-move', 2, 'talk', { t: -2 }));
   log(
     `It went wrong. ${o.against.length ? listNames(o.against) : short(b)} held the garage, and you took a beating getting out. You've lost your corners and the Arches want you finished.`,
     'bad'
@@ -190,10 +193,10 @@ function resolvePlot() {
 }
 
 // Each night, while the Arches are yours.
-function bossDay(news) {
+function bossDay(news: Said[]) {
   const a = S.ar;
   if (!isBoss()) return;
-  const say = (id, t) => {
+  const say = (id: NpcId, t) => {
       if (id && present(id)) aboutYou(news, [short(id), t]);
     },
     voice = a.roles!.lt && present(a.roles!.lt) ? a.roles!.lt : a.roles!.money || members()[0];
@@ -221,8 +224,8 @@ function bossDay(news) {
   if (a.street === S.day) {
     a.grip -= T.boss.streetSlip;
     members()
-      .filter(id => N(id).crew)
-      .forEach(id => remember(id, 'saw-the-boss-working-a', 0.5, 'talk', { r: -0.3 }));
+      .filter((id: NpcId) => N(id).crew)
+      .forEach((id: NpcId) => remember(id, 'saw-the-boss-working-a', 0.5, 'talk', { r: -0.3 }));
   }
   a.grip += (5 - a.grip) * 0.02;
   a.grip = Math.max(0, Math.min(10, a.grip));
@@ -263,7 +266,7 @@ function bossDay(news) {
   }
 }
 
-function archesActs(id): Action[] {
+function archesActs(id: NpcId): Action[] {
   if (id !== 'arches') return [];
   if (isBoss()) return [{ l: 'Check in with the crew', h: 'Show your face. Hear how things really are', run: checkIn }];
   if (!present(S.ar.boss) || S.ar.war || S.day - (S.ar.coupFailed || -99) < T.boss.coupCooldown) return [];
@@ -280,7 +283,7 @@ function archesActs(id): Action[] {
     }
   ];
 }
-function setRoleFor(id, r) {
+function setRoleFor(id: NpcId, r) {
   const was = S.ar.roles![r];
   const had = roleOf(id);
   if (had) delete S.ar.roles![had];
@@ -308,7 +311,7 @@ function checkIn() {
       ? a.roles!.lt
       : a.roles!.money && present(a.roles!.money)
         ? a.roles!.money
-        : members().find(id => N(id).crew);
+        : members().find((id: NpcId) => N(id).crew);
   if (!v) {
     log("The garage is empty. Nobody's waiting for you.");
     return;
@@ -323,7 +326,7 @@ function checkIn() {
             ? "People are doing what they're told. Slowly."
             : "Honestly? People are wondering how long you'll last.";
   const sour = members()
-    .filter(id => N(id).crew && id !== v)
+    .filter((id: NpcId) => N(id).crew && id !== v)
     .sort((x, y) => regard(x) - regard(y))[0];
   const m = a.roles!.money && present(a.roles!.money) ? '' : " And nobody's minding the money.";
   log(`${short(v)}: “${mood}${sour && regard(sour) < 1 ? ` ${short(sour)}'s in a mood with you.` : ''}${m}”`, '', v);

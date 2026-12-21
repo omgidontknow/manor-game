@@ -46,7 +46,7 @@ const dayOver = () => S.slot >= 3;
 const crewCanWork = () => S.burner > S.day && Object.keys(NPCS).some(crewFree);
 const dayDone = () => dayOver() && !crewCanWork();
 // A story event's choice.
-function chooseEvent(i) {
+function chooseEvent(i: number) {
   const e = EVENTS[S.event!],
     c = e && e.choices[i];
   if (!c || (c.ok && !c.ok())) return null;

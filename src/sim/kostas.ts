@@ -6,7 +6,7 @@ import { remember } from './memory.ts';
 import { present } from './arches.ts';
 import { firmIsYours } from './firm.ts';
 import { isBoss } from './boss.ts';
-import type { Action } from '../types.ts';
+import type { Action, NpcId, Said } from '../types.ts';
 
 const carried = () => ({ items: S.goods.length + (S.order && S.order.got ? 1 : 0), deals: S.supply });
 // ---------- Ray's supply: the Thursday van at the Olympia ----------
@@ -37,7 +37,7 @@ const vanOpen = () => S.flags.kostasLead && !isBoss() && !firmIsYours('arches') 
 const whenVan = () => (isThursday() ? "The van's due today" : `The van comes on Thursday. Today's ${weekday(S.day)}`);
 
 // Ray finding out: a memory, word from his side, and war if it's bad enough.
-function rayLearns(p, k, w, t, line) {
+function rayLearns(p: number, k: string, w: number, t: number, line: string) {
   if (!chance(p)) return false;
   remember('ray', k, w, 'threat', { t });
   const by = present('lee') ? 'Lee' : present('shona') ? 'Shona' : 'Ray';
@@ -49,7 +49,7 @@ function rayLearns(p, k, w, t, line) {
   return true;
 }
 
-function vanActs(id): Action[] {
+function vanActs(id: NpcId): Action[] {
   if (!vanOpen()) return [];
   const A: Action[] = [],
     T_ = T.van;
@@ -185,7 +185,7 @@ function halveSmall() {
     if (S.facts[k].w <= 0) delete S.facts[k];
   });
 }
-function vanDay(news) {
+function vanDay(news: Said[]) {
   (S.vanNews || []).forEach(n => news.push([n[0], n[1], { must: 1 }]));
   S.vanNews = [];
 }

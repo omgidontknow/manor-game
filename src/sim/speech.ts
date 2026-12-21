@@ -6,7 +6,7 @@
 //    you right now (who's here, police on the street, the hour, the weekday, what you're carrying);
 //  - memories: when something comes back, the line carries what you did and when, in their words.
 // Live AI voices (ui/voice.js) can still rewrite a line when switched on; this is what everyone gets by default.
-import type { Npc } from '../types.ts';
+import type { Npc, NpcId } from '../types.ts';
 
 // Which crowd's way of talking a person has: their own entry says, or it's worked out from who they are.
 // Police by their flag; violent people and firm muscle talk like the firm; people behind a counter or running a
@@ -22,7 +22,7 @@ import { BAD } from './memory.ts';
 import { locOf } from './people.ts';
 import { present } from './arches.ts';
 
-function inferCrowd(id) {
+function inferCrowd(id: NpcId) {
   const d: Partial<Npc> = NPCS[id] || {},
     tr = d.tr || [],
     role = (d.role || '').toLowerCase();
@@ -50,9 +50,9 @@ function inferCrowd(id) {
   if (tr.includes('cool-headed')) return 'cool';
   return 'estate';
 }
-const crowdOf = id => (NPCS[id] && CROWDS.includes(NPCS[id].crowd) && NPCS[id].crowd) || inferCrowd(id);
+const crowdOf = (id: NpcId) => (NPCS[id] && CROWDS.includes(NPCS[id].crowd) && NPCS[id].crowd) || inferCrowd(id);
 const CROWD = Object.fromEntries(CROWDS.map(c => [c, Object.keys(NPCS).filter(id => crowdOf(id) === c)]));
-function bandOf(id) {
+function bandOf(id: NpcId) {
   const m = mood(id);
   if (m === 'Scared of you') return 'scared';
   if (['Hostile', 'Wary', 'Contemptuous'].includes(m)) return 'cold';
@@ -60,7 +60,7 @@ function bandOf(id) {
   return 'neutral';
 }
 // Words that keep their capital after an opener: names, "I", places.
-const PROPER_WORD = w =>
+const PROPER_WORD = (w: string) =>
   w === 'I' ||
   /^I'/.test(w) ||
   Object.keys(NPCS).some(id => short(id) === w) ||
@@ -92,7 +92,7 @@ function didSaid(m) {
   const t = memText(m).replace(/\.$/, '');
   return /^You\b/.test(t) ? 'you' + t.slice(3) : 'you ' + t.charAt(0).toLowerCase() + t.slice(1);
 }
-function addrOf(id, band) {
+function addrOf(id: NpcId, band: string) {
   const o = OWN[id] && OWN[id].addr,
     i = band === 'warm' ? 2 : band === 'cold' ? 0 : 1;
   if (o) return o[i];
@@ -109,7 +109,7 @@ function addrOf(id, band) {
 }
 
 // Facts a line may mention, only when they're true now.
-function around(id) {
+function around(id: NpcId) {
   const loc = locOf(id) || S.sel,
     here = Object.keys(NPCS).filter(o => o !== id && present(o) && locOf(o) === loc && N(o).met),
     wd = weekdayOf(S.day);
@@ -123,15 +123,15 @@ function around(id) {
   };
 }
 
-function fillLine(line, v) {
-  return line.replace(/\{(\w+)\}/g, (m, k) => {
+function fillLine(line: string, v) {
+  return line.replace(/\{(\w+)\}/g, (m, k: string) => {
     const lk = k.charAt(0).toLowerCase() + k.slice(1),
       val = v[lk];
     if (val == null) return m;
     return k === lk ? val : capFirst(val);
   });
 }
-const fillable = (line, v) => !/\{\w+\}/.test(fillLine(line, v).replace(/\{addr\}|\{Addr\}/g, ''));
+const fillable = (line: string, v) => !/\{\w+\}/.test(fillLine(line, v).replace(/\{addr\}|\{Addr\}/g, ''));
 function tidyAddr(s, addr) {
   if (addr) return s.replace(/\{addr\}/g, addr).replace(/\{Addr\}/g, capFirst(addr));
   return s
@@ -140,7 +140,7 @@ function tidyAddr(s, addr) {
     .replace(/\{Addr\}/g, '');
 }
 
-function speak(id, moment, ctx?) {
+function speak(id: NpcId, moment, ctx?) {
   ctx = ctx || {};
   const x = N(id),
     crowd = crowdOf(id);
@@ -190,7 +190,7 @@ function speak(id, moment, ctx?) {
 }
 
 // A memory brought back, in the words of the person remembering it.
-function recallSaid(id, m) {
+function recallSaid(id: NpcId, m) {
   const k = m.src ? 'heard' : BAD.includes(m.kind) || m.tag === 'betrayal' || m.sgn < 0 ? 'bad' : 'good';
   return speak(id, k, { m });
 }

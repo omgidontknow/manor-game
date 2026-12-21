@@ -8,6 +8,7 @@ import { has_mem, remember } from './memory.ts';
 import { firmIsYours, firmMembers } from './firm.ts';
 import { isBoss, takeOver } from './boss.ts';
 import { NEEDS, archesVouch } from './verbs.ts';
+import type { NpcId, PlaceId, Said } from '../types.ts';
 
 const initAr = () => ({
   boss: 'ray',
@@ -21,18 +22,18 @@ const initAr = () => ({
   work: {},
   gone: []
 });
-const role = id => N(id).role || NPCS[id].role;
-const present = id => !Object.values(S.firms).some(F => (F.gone || []).includes(id)); // gone from any firm: off the map for good
-const canRecruit = id => RECRUIT.includes(id) || (S.ar.free || []).includes(id);
+const role = (id: NpcId) => N(id).role || NPCS[id].role;
+const present = (id: NpcId) => !Object.values(S.firms).some(F => (F.gone || []).includes(id)); // gone from any firm: off the map for good
+const canRecruit = (id: NpcId) => RECRUIT.includes(id) || (S.ar.free || []).includes(id);
 const bossName = () => (S.ar.boss === 'you' ? 'you' : short(S.ar.boss));
 const myCorners = () => Object.keys(CORNERS).filter(k => S.ar.corners[k] === 'you');
-function leave(id, why) {
+function leave(id: NpcId, why: string) {
   if (!S.ar.gone.includes(id)) S.ar.gone.push(id);
   quitCrew(id);
   N(id).role = why;
 }
 // Someone stops working for you, for whatever reason: off your crew, off any corner, out of any role. The one way to do it.
-function quitCrew(id) {
+function quitCrew(id: NpcId) {
   const x = N(id);
   x.crew = false;
   Object.keys(S.rk || {}).forEach(k => {
@@ -47,7 +48,7 @@ function quitCrew(id) {
 }
 // Belt and braces, and old saves: nobody works a corner or holds a role for you unless they're on your crew and still around.
 function tidyCrew() {
-  const ok = id => N(id) && N(id).crew && present(id);
+  const ok = (id: NpcId) => N(id) && N(id).crew && present(id);
   Object.keys(S.rk || {}).forEach(k => {
     const w = S.rk![k].worker;
     if (w && !ok(w)) delete S.rk![k];
@@ -60,16 +61,16 @@ function tidyCrew() {
       if (!ok(S.ar.roles![r])) delete S.ar.roles![r];
     });
 }
-function setRole(id, r) {
+function setRole(id: NpcId, r) {
   N(id).role = r;
 }
-function arrestMember(id) {
+function arrestMember(id: NpcId) {
   S.ar.grip = Math.max(0, S.ar.grip - 1);
   leave(id, 'In prison on remand');
 }
 
 // Who takes over when the boss falls.
-function succession(why) {
+function succession(why: string) {
   const lines = [why];
   const cands = ['dex', 'shona'].filter(id => present(id) && !(id === 'dex' && S.ar.dexOut));
   let next =
@@ -128,7 +129,7 @@ function succession(why) {
   return lines;
 }
 
-function coup(there) {
+function coup(there: PlaceId) {
   const dex = 3 + (S.ar.backed === 'dex' ? 2 : 0) + (there ? 2 : 0) + (regard('shona') < 0 ? 1 : 0),
     ray = S.ar.grip + (present('lee') ? 2 : 0) + (present('shona') && S.ar.backed !== 'dex' ? 1 : 0);
   let out = '';
@@ -165,7 +166,7 @@ function coup(there) {
 }
 
 // Nightly Arches world: Ray's grip slips, Webb's case on Ray grows, corners pay.
-function arDay(news) {
+function arDay(news: Said[]) {
   const a = S.ar;
   tidyCrew();
   if (a.boss === 'ray') {
@@ -213,7 +214,7 @@ function arDay(news) {
   cornerRentDay(news);
 }
 // A corner rented from the Arches costs £100 a week, paid automatically. Can't pay, and they take it back.
-function cornerRentDay(news) {
+function cornerRentDay(news: Said[]) {
   const r = S.ar.rent;
   if (!r) return;
   if (S.ar.corners[r.k] !== 'you' || isBoss()) {
@@ -246,7 +247,7 @@ function cornerRentDay(news) {
 
 // The Arches tell you, through a person, when something opens up: work once they know you, the longer run once
 // they trust you. Said once each, by whoever hands out the work (Dex, or Taz, or Shona if Dex has gone).
-function archesWordDay(news) {
+function archesWordDay(news: Said[]) {
   if (isBoss() || firmIsYours('arches') || S.ar.war) return;
   // The offer comes from whoever hands out the runs, and says why it's coming now: who put in a word for you.
   const v = archesVouch()

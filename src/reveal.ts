@@ -8,6 +8,7 @@ import { present } from './sim/arches.ts';
 import { idOf } from './sim/news.ts';
 import { members } from './sim/boss.ts';
 import { speak } from './sim/speech.ts';
+import type { FirmId, News, NpcId, Said } from './types.ts';
 
 const STREET = [
   'Quiet.',
@@ -17,7 +18,7 @@ const STREET = [
 ];
 const streetLevel = a => (a < 2 ? 0 : a < 4 ? 1 : a < 7 ? 2 : 3);
 
-const famWord = f =>
+const famWord = (f: number) =>
   f < 1
     ? "Doesn't know your face"
     : f < 3
@@ -30,7 +31,7 @@ const WARM = ['Alright? Good to see you.', "Here they are. What's happening?", '
 const COLD = ['What do you want?', 'Make it quick.', 'Not you again.'];
 const SCARED = ["I don't want any trouble.", 'Whatever you want. Just say.', "I didn't say nothing to no one."];
 
-function mood(id) {
+function mood(id: NpcId) {
   const x = N(id),
     g = regard(id);
   if (!x.met) return (x.aw || 0) >= 5 ? 'Knows who you are' : (x.aw || 0) >= 2 ? 'Heard of you' : "Doesn't know you";
@@ -44,7 +45,7 @@ function mood(id) {
 }
 
 // What someone says when you talk to them: the phrasebank (sim/speech.js).
-function say(id) {
+function say(id: NpcId) {
   return speak(id, 'talk', { first: !N(id).met });
 }
 
@@ -79,7 +80,7 @@ const commWord = c =>
 
 // No meters: standing reaches the player as things people say about them.
 // What people say about you. It joins the night's news and is written to the journal when it reaches you.
-function aboutYou(news, line, o?) {
+function aboutYou(news: Said[], line: [string, string], o?: Partial<News>) {
   news.push([line[0], line[1], Object.assign({ you: 1, w: 2, about: null }, o)]);
 }
 const COMM_SHORT = {
@@ -117,7 +118,7 @@ function memNote(m) {
 const dayName = d => (d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : dateShort(d));
 // noDay: the list it goes in already shows the day as a heading.
 // noDay: the list shows the day as a heading. 'spoken': when, as the person would say it ("last Monday").
-function memLine(id, m, noDay?) {
+function memLine(id: NpcId, m, noDay?) {
   const parts: string[] = [];
   if (noDay === 'spoken') parts.push(dayAgo(m.d));
   else if (!noDay) parts.push(dayName(m.d));
@@ -134,7 +135,7 @@ function memLine(id, m, noDay?) {
   return t + '.';
 }
 const VERB = { threat: 'threatened them', money: 'paid them', favour: 'done them a favour' };
-function memPattern(id, skipAct?) {
+function memPattern(id: NpcId, skipAct?: number) {
   const c = memTally(id, skipAct);
   const t = Object.entries(c)
     .filter(([k, n]) => VERB[k] && n > 1)
@@ -161,7 +162,9 @@ function stillTrue(t) {
   return true;
 }
 const trueTalk = <T>(list: T[]): T[] =>
-  list.filter(g => stillTrue(Array.isArray(g) ? g[1] : g) && (!Array.isArray(g) || !idOf(g[0]) || present(idOf(g[0]))));
+  list.filter(
+    g => stillTrue(Array.isArray(g) ? g[1] : g) && (!Array.isArray(g) || !idOf(g[0]) || present(idOf(g[0])!))
+  );
 export {
   STREET,
   streetLevel,

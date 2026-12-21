@@ -15,8 +15,9 @@ import { firmIsYours, firmMembers, firmOf, firmSucceed, installBoss } from './fi
 import { NEEDS, VERBS } from './verbs.ts';
 import { firmTakesRackets } from './own.ts';
 import { tuned } from './stories.ts';
+import type { FirmId, NpcId, Said } from '../types.ts';
 
-function installFrom(f, id) {
+function installFrom(f: FirmId, id: NpcId) {
   const line = installBoss(f, id);
   S.flags.novakTaken = 0;
   const out = [line];
@@ -43,14 +44,14 @@ function installFrom(f, id) {
 //  - if they've turned against you, the warnings come first, through people; then they stop answering to you;
 //  - the police case on them grows, slowly; if it lands, they're lifted and the firm passes on.
 // Plus the slow police case on a boss who isn't yours (Marek's, which can open the door for you).
-function firmDay(news) {
+function firmDay(news: Said[]) {
   for (const f of Object.keys(S.firms)) {
     const F = S.firms[f],
       P = T.firms;
     if (f === 'arches' && !(F.installed && firmIsYours('arches'))) continue; // the Arches has its own rules until someone runs it for you
     if (F.boss && F.boss !== 'you' && !firmIsYours(f)) F.case = (F.case || 0) + P.caseDrift;
     if (!firmIsYours(f) || F.boss === 'you') continue;
-    const b = F.boss,
+    const b = F.boss!, // a firm that answers to you has a boss
       g = regard(b);
     const v = Math.round(between(...P.tribute) * (g >= 2 ? 1 : g >= 0 ? 0.8 : 0.5));
     S.cash += v;
@@ -109,23 +110,23 @@ function firmDay(news) {
 // What this module adds to the shared tables. sim/init.js runs it once all content has loaded.
 function initNovaks() {
   Object.assign(NEEDS, {
-    firmRuns: (f, n) => (S.firms[f].runs || 0) >= tuned(n),
-    firmCaseAtLeast: (f, n) => (S.firms[f].case || 0) >= tuned(n),
-    firmBossIs: (f, id) => S.firms[f].boss === id,
-    firmYours: f => firmIsYours(f),
-    crewMember: id => !!N(id).crew && present(id) && !isOut(N(id)),
+    firmRuns: (f: FirmId, n) => (S.firms[f].runs || 0) >= tuned(n),
+    firmCaseAtLeast: (f: FirmId, n) => (S.firms[f].case || 0) >= tuned(n),
+    firmBossIs: (f: FirmId, id: NpcId) => S.firms[f].boss === id,
+    firmYours: (f: FirmId) => firmIsYours(f),
+    crewMember: (id: NpcId) => !!N(id).crew && present(id) && !isOut(N(id)),
     // someone you could put in charge: one of your crew, or an ally who backed you
-    canInstall: f =>
+    canInstall: (f: FirmId) =>
       Object.keys(NPCS).some(id => N(id).crew && present(id) && !isOut(N(id))) ||
       (f === 'novak' && !!S.flags.ilonaPact && present('ilona')),
-    inFirm: (f, id) => firmMembers(f).includes(id)
+    inFirm: (f: FirmId, id: NpcId) => firmMembers(f).includes(id)
   });
   Object.assign(VERBS, {
-    firmRun: f => {
+    firmRun: (f: FirmId) => {
       S.firms[f].runs = (S.firms[f].runs || 0) + 1;
     },
     // work done for a firm builds the police case on its boss, unless the boss is yours: your people keep it tight
-    firmCase: (f, n) => {
+    firmCase: (f: FirmId, n) => {
       if (n > 0 && firmIsYours(f)) return;
       S.firms[f].case = (S.firms[f].case || 0) + n;
     },
@@ -134,7 +135,7 @@ function initNovaks() {
       return 'You lose tomorrow morning.';
     },
     // a boss leaves for good: off the map and out of the firm
-    bossGoes: (f, why) => {
+    bossGoes: (f: FirmId, why: string) => {
       const F = S.firms[f],
         b = F.boss;
       if (b && b !== 'you') {
@@ -143,15 +144,15 @@ function initNovaks() {
       }
     },
     // the firm passes to its next heir the ordinary way
-    firmPasses: (f, why) => firmSucceed(f, why),
+    firmPasses: (f: FirmId, why: string) => firmSucceed(f, why),
     // a move for the firm, with your people behind it: your support against the boss's grip and their loyal muscle
     // someone leaves for good (run out, gone abroad): off the map
-    goneFor: (id, why) => {
+    goneFor: (id: NpcId, why: string) => {
       const f = firmOf(id) || 'arches';
       if (!S.firms[f].gone.includes(id)) S.firms[f].gone.push(id);
       setRole(id, why);
     },
-    firmMove: (f, flagOnWin, why) => {
+    firmMove: (f: FirmId, flagOnWin, why: string) => {
       const F = S.firms[f],
         crew = Object.keys(NPCS).filter(id => N(id).crew && present(id) && !isOut(N(id))).length;
       const yours =
@@ -159,7 +160,7 @@ function initNovaks() {
         crew +
         (S.flags.ilonaPact && f === 'novak' ? 2 : 0) +
         (S.flags.vinceSidelined ? 2 : 0) +
-        (regard(F.boss) < 0 ? 1 : 0);
+        (regard(F.boss!) < 0 ? 1 : 0);
       const theirs =
         F.grip + (f === 'novak' && firmMembers('novak').includes('vince') && !S.flags.vinceSidelined ? 2 : 0);
       heat(FIRMS[f].base, 3);
@@ -167,17 +168,17 @@ function initNovaks() {
       if (yours + between(-2, 2) >= theirs) {
         if (bossHere) {
           F.gone.push(F.boss!);
-          setRole(F.boss, why);
+          setRole(F.boss!, why);
         }
         S.flags[flagOnWin] = 1;
         return "It's done. The yard is yours to hand to someone.";
       }
       if (!bossHere) return 'It went wrong. ' + firmSucceed(f, '') + ' They know your face now.';
       F.grip = Math.min(10, F.grip + 1);
-      remember(F.boss, 'moved-against-me', 6, 'threat', { t: -6, fe: 2 });
+      remember(F.boss!, 'moved-against-me', 6, 'threat', { t: -6, fe: 2 });
       return 'It went wrong. The old guard held, and now they know your face.';
     },
-    install: (f, id) => installFrom(f, id)
+    install: (f: FirmId, id: NpcId) => installFrom(f, id)
   });
 }
 export { installFrom, firmDay, initNovaks };

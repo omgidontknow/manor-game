@@ -8,14 +8,14 @@ import { initAr } from './sim/arches.ts';
 import { knowAddress } from './sim/home.ts';
 import { theItem } from './sim/verbs.ts';
 import { noticeLead } from './sim/kostas.ts';
-import type { LogLine } from './types.ts';
+import type { Good, LogLine, NpcId, PlaceId } from './types.ts';
 
 const UI = { changed() {}, dayEnded() {} };
 const ARREST_AT = T.police.arrestAt,
   WARN_AT = T.police.warnAt;
 
 const KEY = 'manor-phase0-v1';
-const fresh = seed => ({
+const fresh = (seed?: number) => ({
   day: 1,
   slot: 0,
   cash: T.money.startCash,
@@ -160,7 +160,7 @@ const weekdayOf = d => DAYN[dateOf(d).getUTCDay()];
 const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 // A coming day as people say it: "today", "tomorrow", "Friday" within the week, "the 21st" beyond.
 // from: the day it's said, if not today (overnight news is heard tomorrow).
-const dayAhead = (d, from?) => {
+const dayAhead = (d, from?: number) => {
   const n = d - (from || S.day);
   return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : n < 7 ? weekdayOf(d) : `the ${ordinal(dateOf(d).getUTCDate())}`;
 };
@@ -181,8 +181,8 @@ const dayAgo = d => {
   return `back in ${MONN[t.getUTCMonth()]}`;
 };
 // Fill {dueDay}-style slots in what someone says with how they'd name the day.
-const fillDays = (text, map, from) =>
-  text.replace(/\{(\w+)\}/g, (m, k) => (map[k] != null ? dayAhead(map[k], from) : m));
+const fillDays = (text: string, map, from?: number) =>
+  text.replace(/\{(\w+)\}/g, (m, k: string) => (map[k] != null ? dayAhead(map[k], from) : m));
 const log = (t, c?, sp?) => {
   const e = { t, c: c || '', id: (S.logN = (S.logN || 0) + 1), ...(sp ? { sp } : {}) };
   S.today.push(e);
@@ -190,7 +190,7 @@ const log = (t, c?, sp?) => {
   return e;
 };
 // Things picked up by an action are tagged with the line that reported them, so a sale the same day can join that line.
-function tagGot(g0, n0) {
+function tagGot(g0, n0: number) {
   const e = S.today
     .slice(n0)
     .filter(x => x.c !== 'bad')
@@ -204,7 +204,7 @@ function tagGot(g0, n0) {
     });
 }
 // A sale of things you got today is one update with how you got them: "Got a phone. Bernie took the phone for £48."
-function soldLog(sold, text, c) {
+function soldLog(sold: Good[], text: string, c) {
   const es = sold.map(g => g.gotDay === S.day && S.today.find(x => x.id === g.gotId)).filter(Boolean) as LogLine[];
   if (!sold.length || es.length !== sold.length) return log(text, c);
   const uniq = [...new Set(es)],
@@ -213,11 +213,11 @@ function soldLog(sold, text, c) {
   S.today = S.today.filter(x => !uniq.includes(x));
   return log(uniq.map(x => first(x.t)).join(' ') + ' ' + text, c);
 }
-const reps = (id, loc) => S.hist.filter(h => h.a === id && h.loc === loc && S.day - h.d < 7).length;
+const reps = (id: NpcId, loc: PlaceId) => S.hist.filter(h => h.a === id && h.loc === loc && S.day - h.d < 7).length;
 const strength = () => Object.values(S.facts).reduce((a, f) => a + f.w, 0);
-const factText = k => S.facts[k].t || FACTS[k].t;
-const soldRecently = k => S.sales.filter(x => x.k === k && !x.at && S.day - x.d < 7).length;
-const bernieRate = k =>
+const factText = (k: string) => S.facts[k].t || FACTS[k].t;
+const soldRecently = (k: string) => S.sales.filter(x => x.k === k && !x.at && S.day - x.d < 7).length;
+const bernieRate = (k: string) =>
   Math.max(0.4, 1 - 0.12 * soldRecently(k)) * (S.npc ? 1 + Math.max(-0.1, Math.min(0.1, regard('bernie') * 0.02)) : 1);
 const bulk = n => Math.max(0.75, 1 - 0.05 * (n - 1));
 const glut = () =>
@@ -227,7 +227,7 @@ const glut = () =>
       ? " “I've got a back room full of this stuff already.”"
       : '';
 
-function addFact(k, known?, text?) {
+function addFact(k: string, known?, text?: string) {
   const f = S.facts[k];
   if (/^(grass|named)-/.test(k) && !f) knowAddress(2);
   if (f) {
@@ -235,8 +235,8 @@ function addFact(k, known?, text?) {
     if (known) f.known = true;
   } else S.facts[k] = { w: FACTS[k] ? FACTS[k].w : 3, known: !!known, day: S.day, ...(text ? { t: text } : {}) };
 }
-const boroOfLoc = loc => (LOCS[loc] && LOCS[loc].b) || 'kf';
-function heat(loc, amount) {
+const boroOfLoc = (loc: PlaceId) => (LOCS[loc] && LOCS[loc].b) || 'kf';
+function heat(loc: PlaceId, amount) {
   S.att = Math.min(20, S.att + amount);
   S.area[loc] = Math.min(20, (S.area[loc] || 0) + amount);
   S.attB = S.attB || {};

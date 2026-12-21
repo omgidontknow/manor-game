@@ -14,8 +14,9 @@ import { addRep, aw } from './standing.ts';
 import { isBoss, members, resolvePlot, takeOver } from './boss.ts';
 import { riseCandidate, wageOf } from './money.ts';
 import { CTX, NEEDS, VERBS, WORDS, fill, lintAction, meets, runEffects } from './verbs.ts';
+import type { Clause, NpcId, PlaceId } from '../types.ts';
 
-const whoIs = id =>
+const whoIs = (id: NpcId) =>
   id === '@boss'
     ? S.ar.boss
     : id === '@riser'
@@ -45,7 +46,7 @@ function pickEvent() {
 // For the content linter.
 function lintStory(st) {
   const errs: string[] = [];
-  const chk = (d, where) => lintAction(d).forEach(e => errs.push(where + ': ' + e));
+  const chk = (d, where: string) => lintAction(d).forEach(e => errs.push(where + ': ' + e));
   chk({ needs: st.when, hint: st.text }, 'conditions');
   chk({ hint: st.title }, 'title');
   st.choices.forEach(ch => chk({ needs: ch.needs, do: ch.do, hint: ch.say, win: ch.l }, `"${ch.l}"`));
@@ -61,20 +62,20 @@ const cornerHowTo = () =>
 function initStories() {
   Object.assign(NEEDS, {
     chance: p => chance(p),
-    present: id => present(whoIs(id)),
-    met: id => !!N(whoIs(id)).met,
-    seen: loc => S.seen.includes(loc),
-    ar: k => !!S.ar[k],
-    bossIs: id => S.ar.boss === id,
-    backed: id => S.ar.backed === id,
+    present: (id: NpcId) => present(whoIs(id)),
+    met: (id: NpcId) => !!N(whoIs(id)).met,
+    seen: (loc: PlaceId) => S.seen.includes(loc),
+    ar: (k: string) => !!S.ar[k],
+    bossIs: (id: NpcId) => S.ar.boss === id,
+    backed: (id: NpcId) => S.ar.backed === id,
     gripBelow: v => S.ar.grip < tuned(v),
     rayCaseAtLeast: v => S.ar.webbRay! >= tuned(v),
     caseAtLeast: n => strength() >= n,
-    regardAtLeast: (id, v) => regard(whoIs(id)) >= tuned(v),
-    regardBelow: (id, v) => regard(whoIs(id)) < tuned(v),
-    cashFor: path => S.cash >= tuned(path),
+    regardAtLeast: (id: NpcId, v) => regard(whoIs(id)) >= tuned(v),
+    regardBelow: (id: NpcId, v) => regard(whoIs(id)) < tuned(v),
+    cashFor: (path: string) => S.cash >= tuned(path),
     daysAsBoss: n => S.day - S.ar.mine! >= n,
-    daysSinceFlag: (k, n) => S.day - (S.flags[k] || -99) >= n,
+    daysSinceFlag: (k: string, n) => S.day - (S.flags[k] || -99) >= n,
     daysSinceTax: n => S.day - S.ar.taxPaid >= n,
     dealsThisWeek: n => !!S.ar.corners && S.hist.filter(h => h.a === 'deal' && S.day - h.d < 7).length >= n,
     ashDealsThisWeek: n =>
@@ -97,7 +98,7 @@ function initStories() {
     plotWarning: () => {
       const p = S.ar.plot;
       if (!isBoss() || !p || p.warned || !present(p.who)) return false;
-      const w = members().find(id => id !== p.who && regard(id) >= 5 && N(id).crew);
+      const w = members().find((id: NpcId) => id !== p.who && regard(id) >= 5 && N(id).crew);
       if (w) {
         S.ar.plot!.by = w;
         return true;
@@ -143,36 +144,37 @@ function initStories() {
   });
   Object.assign(VERBS, {
     line: t => t,
-    remember: (id, k, w, kind, d) => remember(whoIs(id), k, w, kind, d),
-    rememberAll: (ids, k, w, kind, d) => ids.forEach(id => remember(id, k, w, kind, d)),
-    ifPresent: (c, id, list) => {
+    remember: (id: NpcId, k: string, w: number, kind: string, d) => remember(whoIs(id), k, w, kind, d),
+    rememberAll: (ids: NpcId[], k: string, w: number, kind: string, d) =>
+      ids.forEach((id: NpcId) => remember(id, k, w, kind, d)),
+    ifPresent: (c, id: NpcId, list: Clause[]) => {
       if (present(whoIs(id))) runEffects(list, c);
     },
-    flagSet: (k, v) => {
+    flagSet: (k: string, v) => {
       S.flags[k] = dayOr(v);
     },
-    ar: (k, v) => {
+    ar: (k: string, v) => {
       S.ar[k] = dayOr(v);
     },
-    arAdd: (k, n) => {
+    arAdd: (k: string, n) => {
       S.ar[k] += n;
     },
-    spendFor: path => {
+    spendFor: (path: string) => {
       S.cash -= tuned(path);
     },
-    rep: (n, loc) => addRep(n, loc),
-    setRole: (id, t) => setRole(id, t),
-    moveTo: (id, loc) => {
+    rep: (n, loc: PlaceId) => addRep(n, loc),
+    setRole: (id: NpcId, t) => setRole(id, t),
+    moveTo: (id: NpcId, loc: PlaceId) => {
       N(id).loc = loc;
     },
-    leaveCrew: id => {
+    leaveCrew: (id: NpcId) => {
       (S.outOf = S.outOf || {})[id] = 1;
     },
-    cornerTo: (k, who) => {
+    cornerTo: (k: string, who: NpcId) => {
       S.ar.corners[k] = who;
       if (who !== 'you') delete S.ar.work[k];
     },
-    noteFact: (k, t) => addFact(k, false, t),
+    noteFact: (k: string, t) => addFact(k, false, t),
     halveCase: () => {
       Object.keys(S.facts).forEach(k => {
         S.facts[k].w = Math.floor(S.facts[k].w / 2);
@@ -234,7 +236,7 @@ function initStories() {
       }
       return t;
     },
-    dexCoup: there => coup(there),
+    dexCoup: (there: PlaceId) => coup(there),
     rentCorner: () => {
       S.cash -= T.arches.cornerRent;
       S.ar.taxPaid = S.day;
@@ -287,7 +289,7 @@ function initStories() {
     },
     ignoreWarning: () => {
       S.ar.plot!.warned = 1;
-      remember(S.ar.plot!.by, 'ignored-my-warning', 1, 'talk', { t: -1 });
+      remember(S.ar.plot!.by!, 'ignored-my-warning', 1, 'talk', { t: -1 });
     },
     resolvePlot: () => resolvePlot(),
     giveRise: () => {

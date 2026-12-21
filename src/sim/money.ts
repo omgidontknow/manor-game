@@ -7,8 +7,9 @@ import { remember } from './memory.ts';
 import { has } from './people.ts';
 import { present } from './arches.ts';
 import { addRep } from './standing.ts';
+import type { NpcId, Said } from '../types.ts';
 
-const wageOf = id => N(id).wage || T.money.crewWage;
+const wageOf = (id: NpcId) => N(id).wage || T.money.crewWage;
 function riseCandidate() {
   return Object.keys(NPCS).find(id => {
     const x = N(id);
@@ -63,7 +64,7 @@ function oppDeal(o) {
     }
   };
 }
-function payoutDay(news) {
+function payoutDay(news: Said[]) {
   S.payouts = (S.payouts || []).filter(p => {
     if (S.day < p.d) return true;
     if (p.k) (S.oppLast = S.oppLast || {})[p.k] = S.day;
@@ -82,7 +83,7 @@ function payoutDay(news) {
 
 // A dealer's phone: regular customers who ring every night and buy whatever deals you're carrying.
 // Keep them stocked and word spreads; leave them dry and they drift off. An arrest loses the phone.
-function lineDay(news, arrest) {
+function lineDay(news: Said[], arrest) {
   const L = S.line;
   if (!L) return;
   const P = T.money.line;
@@ -125,7 +126,7 @@ function lineDay(news, arrest) {
 }
 
 // The burner running out: a warning the night before its last day, and word when it's dead.
-function burnerDay(news) {
+function burnerDay(news: Said[]) {
   if (!S.burner) return;
   const last = S.burner - 1,
     crew = Object.keys(NPCS).some(id => N(id).crew && present(id));

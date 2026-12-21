@@ -12,7 +12,7 @@ import { KF_IDS, targetView } from './city.ts';
 import { oppDay } from './tips.ts';
 import { migrateRackets } from './own.ts';
 
-function loadState(d, saved, seed?) {
+function loadState(d, saved, seed?: number) {
   const ok = x => x && [1, 2, 3].includes(x.v);
   const s = ok(d) ? migrate(d) : ok(saved) ? migrate(saved) : fresh(seed);
   setS(setupFirms(s));

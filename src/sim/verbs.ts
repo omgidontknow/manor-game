@@ -5,7 +5,7 @@
 // An action: {l, h, needs:[condition…], hint, do:[effect…]}
 // A job (a crime with risk): {job:{id, …odds and pay…, needs, hint, win, fail, onWin:[effect…]}}
 // A condition is [name, …args]; an effect is [verb, …args]. Text may hold {placeholders} filled from WORDS below.
-import type { Action } from '../types.ts';
+import type { Action, Clause, NpcId } from '../types.ts';
 
 // Conditions an action can need.
 // Who at the Arches would put you forward for work: the boss or anyone in the crew who's met you and doesn't mind you.
@@ -85,7 +85,7 @@ const NEEDS: Record<string, (...a: any[]) => boolean> = {
   // ...and trust you: several clean runs, and the people who matter rate you.
   archesTrusts: () =>
     (S.ar.runs || 0) >= T.boss.runsForTrust &&
-    (regard(S.ar.boss) >= 2 || firmMembers('arches').some(id => N(id).met && regard(id) >= 3)),
+    (regard(S.ar.boss) >= 2 || firmMembers('arches').some((id: NpcId) => N(id).met && regard(id) >= 3)),
   rayTrusts: () =>
     !(S.ar.boss === 'ray' && (has_mem('ray', 'backed-dex-against-me') || has_mem('ray', 'promised-dex-your-backing'))),
   bossKnowsYou: gate => aw(S.ar.boss) >= T.gates[gate],
@@ -158,7 +158,7 @@ const WORDS: Record<string, (...a: any[]) => string | number> = {
   }
 };
 const fill = (t, c?) =>
-  t.replace(/\{(\w+)\}/g, (m, k) => {
+  t.replace(/\{(\w+)\}/g, (m, k: string) => {
     if (!WORDS[k]) throw new Error('Unknown placeholder: ' + k);
     return WORDS[k](c || {});
   });
@@ -474,7 +474,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
 };
 // Verbs that need the context (who did it, what it paid) take it first.
 const CTX = new Set(['say', 'chance', 'ifSelf', 'seenBy', 'ifHoodieKnown', 'gotOrder']);
-function runEffects(list, c?) {
+function runEffects(list: Clause[] | undefined, c?) {
   c = c || {};
   (list || []).forEach(([v, ...a]) => {
     if (!VERBS[v]) throw new Error('Unknown verb: ' + v);
@@ -516,7 +516,7 @@ function compile(def) {
 function job(j) {
   if (j.gotIt && typeof j.gotIt.you === 'string') {
     const g = j.gotIt;
-    j.gotIt = cid => fill(cid ? g.crew : g.you, { cid });
+    j.gotIt = (cid: NpcId) => fill(cid ? g.crew : g.you, { cid });
   }
   if (Array.isArray(j.needs)) {
     const n = j.needs;
@@ -529,7 +529,7 @@ function job(j) {
   }
   if (Array.isArray(j.onWin)) {
     const l = j.onWin;
-    j.onWin = cid => runEffects(l, { cid });
+    j.onWin = (cid: NpcId) => runEffects(l, { cid });
   }
   return {
     l: j.l,
@@ -551,7 +551,7 @@ const SELLS = {
   sellAllBernie: () => S.goods.filter(g => g.k !== 'car'),
   sellAllFergal: () => S.goods.filter(g => g.k !== 'car'),
   sellAllExchange: () => S.goods.filter(g => g.k !== 'car'),
-  sellTo: k => S.goods.filter(g => (BUYERS[k].rates[g.k] || 0) > 0 || forBuyer(g, BUYERS[k].who))
+  sellTo: (k: string) => S.goods.filter(g => (BUYERS[k].rates[g.k] || 0) > 0 || forBuyer(g, BUYERS[k].who))
 };
 const theItem = g => (g.k === 'phone' ? 'the phone' : `the ${g.n.charAt(0).toLowerCase() + g.n.slice(1)}`);
 
@@ -561,7 +561,7 @@ const placeFacts = at => {
   const j = (ACTS[at] || []).find(a => a.def && a.def.facts);
   return j ? j.def!.facts : ['retailcctv'];
 };
-function orderActs(id): Action[] {
+function orderActs(id: NpcId): Action[] {
   if (!S.order || S.order.got || orderPlace() !== id) return [];
   return [compile({ job: Object.assign({}, ORDER_JOB, { facts: placeFacts(id) }) })];
 }

@@ -19,13 +19,13 @@ import { home } from './home.ts';
 import { askActs, callbackFor, callbackLine } from './character.ts';
 import { racketOf, racketPersonActs } from './own.ts';
 import { speak } from './speech.ts';
-import type { Action, Said } from '../types.ts';
+import type { Action, NpcId, PlaceId, Said } from '../types.ts';
 
 const clamp = v => Math.max(-10, Math.min(10, v));
-const has = (id, t) => NPCS[id].tr.includes(t);
-const crewOf = id => firmOf(id);
+const has = (id: NpcId, t) => NPCS[id].tr.includes(t);
+const crewOf = (id: NpcId) => firmOf(id);
 // Does this person still belong to their crew? Running the Arches yourself, only those still working for you do.
-function belongs(id) {
+function belongs(id: NpcId) {
   const c = crewOf(id);
   if (!c) return true;
   if ((S.outOf || {})[id]) return false;
@@ -38,8 +38,8 @@ function belongs(id) {
 }
 // Where someone is follows from what they're doing: working a corner puts them on it; in custody, nowhere you can visit
 // (they keep their usual place); out of a crew, away from its base.
-const cornerOf = id => S.ar && S.ar.work && Object.keys(S.ar.work).find(k => S.ar.work[k] === id);
-const locOf = id => {
+const cornerOf = (id: NpcId) => S.ar && S.ar.work && Object.keys(S.ar.work).find(k => S.ar.work[k] === id);
+const locOf = (id: NpcId) => {
   const k = cornerOf(id);
   if (k && !isOut(N(id))) return CORNER_LOC[k];
   const rk = racketOf(id);
@@ -59,7 +59,7 @@ const initNpc = () =>
   );
 
 // Traits change how strongly events land.
-function feel(id, kind, d) {
+function feel(id: NpcId, kind: string, d) {
   const x = N(id);
   let t = d.t || 0,
     fe = d.fe || 0,
@@ -75,7 +75,7 @@ function feel(id, kind, d) {
   x.r = clamp(x.r + r);
 }
 
-function talk(id) {
+function talk(id: NpcId) {
   const x = N(id);
   Object.values(S.firms || {}).forEach(F => {
     if (F.installed === id) F.seen = S.day;
@@ -118,7 +118,7 @@ function talk(id) {
   log(`${short(id)}: “${first && stillTrue(NPCS[id].line) ? NPCS[id].line : cb ? callbackLine(id, cb) : say(id)}”`);
   if (cb) S.today[S.today.length - 1].cb = memLine(id, cb);
 }
-function bung(id) {
+function bung(id: NpcId) {
   const x = N(id),
     recent = x.bung && S.day - x.bung < 3;
   S.cash -= 20;
@@ -131,15 +131,15 @@ function bung(id) {
 }
 // People let you help them once they know you: you've dealt with them on a couple of different days, or what they've
 // heard about you is good enough that they don't need to.
-const daysKnown = id =>
+const daysKnown = (id: NpcId) =>
   new Set(
     N(id)
       .mem.filter(m => !m.src)
       .map(m => m.d)
   ).size + (Object.keys(N(id).gist || {}).length ? 1 : 0);
-const letsYouHelp = id =>
+const letsYouHelp = (id: NpcId) =>
   N(id).met && (daysKnown(id) >= T.character.helpAfterDays || regard(id) >= T.character.helpOnRegard);
-function favour(id) {
+function favour(id: NpcId) {
   const f = FAVOURS[id];
   if (f[2]) {
     S.cash -= f[2];
@@ -154,7 +154,7 @@ function favour(id) {
   }
   log(`${f[0]}. ${short(id)}: “${speak(id, 'thanks')}”`, 'good');
 }
-function ask(id) {
+function ask(id: NpcId) {
   const x = N(id),
     g = regard(id);
   if (g < 2 && x.fe < 5) {
@@ -180,7 +180,7 @@ function ask(id) {
   }
   log(`${short(id)}: “${INTEL[id] && stillTrue(INTEL[id]) ? INTEL[id] : 'Nothing worth telling.'}”`);
 }
-function recruit(id) {
+function recruit(id: NpcId) {
   const x = N(id);
   if (id === 'jaz' && has_mem('kai', 'you-threatened-me')) {
     remember('jaz', 'asked-me-in-after-what', 2, 'talk', { t: -1 });
@@ -214,7 +214,7 @@ function recruit(id) {
     );
   }
 }
-function threaten(id) {
+function threaten(id: NpcId) {
   heat(S.sel, 1);
   if (chance(0.15)) addFact('threats');
   const hit = (has(id, 'violent') ? 0.5 : has(id, 'proud') && !has(id, 'scared') ? 0.2 : 0) * (1 - (S.fit || 0) * 0.12);
@@ -256,7 +256,7 @@ function bribePike() {
   } else log('Pike pockets the money. “Nothing on you. Yet. Come back next week.”');
 }
 
-function pacts(id): Action[] {
+function pacts(id: NpcId): Action[] {
   const x = N(id),
     nm = short(id),
     A: Action[] = [];
@@ -441,7 +441,7 @@ function npcDay(): Said[] {
   return news;
 }
 
-function sendCrew(cid, i) {
+function sendCrew(cid: NpcId, i: number) {
   const a = actsFor(S.sel)[i],
     c = N(cid);
   if (!a || !a.def || !crewFree(cid) || (a.ok && !a.ok(S))) return;
@@ -462,7 +462,7 @@ function sendCrew(cid, i) {
   UI.changed();
 }
 // What a crew member is up to, in words, for the crew list.
-function crewStatus(id) {
+function crewStatus(id: NpcId) {
   const x = N(id),
     corner = Object.keys(S.ar.work || {}).find(k => S.ar.work[k] === id),
     role = roleOf(id);
@@ -480,13 +480,13 @@ function crewStatus(id) {
               : 'free';
   return { role: role ? ROLE_N[role] : null, doing, free: crewFree(id) };
 }
-const crewFree = cid => {
+const crewFree = (cid: NpcId) => {
   const c = N(cid);
   return c.crew && !isOut(c) && c.used !== S.day && !Object.values(S.ar.work).includes(cid) && !racketOf(cid);
 };
 
 // Putting crew on your corners and taking them off: from a crew member's card, or at the corner's own place.
-function putOnCorner(id, k) {
+function putOnCorner(id: NpcId, k: string) {
   const nm = short(id),
     x = N(id);
   return {
@@ -500,7 +500,7 @@ function putOnCorner(id, k) {
     }
   };
 }
-function takeOffCorner(id, k) {
+function takeOffCorner(id: NpcId, k: string) {
   const nm = short(id);
   return {
     l: `Take ${nm} off the ${CORNERS[k]}`,
@@ -511,7 +511,7 @@ function takeOffCorner(id, k) {
     }
   };
 }
-function cornerActs(loc): Action[] {
+function cornerActs(loc: PlaceId): Action[] {
   const A: Action[] = [],
     free = Object.keys(NPCS).filter(id => N(id).crew && present(id) && !isOut(N(id)) && !cornerOf(id));
   myCorners()

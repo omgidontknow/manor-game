@@ -9,6 +9,7 @@ import { role } from '../sim/arches.ts';
 import { foldTips } from '../sim/tips.ts';
 import { save } from './platform.ts';
 import { render } from './render.ts';
+import type { NpcId } from '../types.ts';
 
 // The host's live text sampler, when the page runs as a claude.ai artifact.
 let SAMPLE: ((prompt: string, opts: object) => Promise<{ text?: string } | null>) | null = null;
@@ -26,7 +27,7 @@ const esc = t =>
     /[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c as '&']
   );
-async function voice(id, action, entry) {
+async function voice(id: NpcId, action, entry) {
   if (!SAMPLE || S.voices !== true || !entry) return; // live AI voices are opt-in; the phrasebank speaks otherwise
   if (entry.sp) id = entry.sp;
   const x = N(id),

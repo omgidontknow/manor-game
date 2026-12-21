@@ -20,15 +20,15 @@ import { homeLoc, homeOffers } from './home.ts';
 import { orderActs } from './verbs.ts';
 import { racketActs } from './own.ts';
 import { vanActs } from './kostas.ts';
-import type { Action, NpcId, PlaceId } from '../types.ts';
+import type { Action, BoroughId, FirmId, NpcId, NpcState, PlaceId, Said } from '../types.ts';
 
-const aw = id => (S.npc && S.npc[id] && S.npc[id].aw) || 0;
-function hear(id, n) {
+const aw = (id: NpcId) => (S.npc && S.npc[id] && S.npc[id].aw) || 0;
+function hear(id: NpcId, n) {
   const x = N(id);
   x.aw = Math.max(0, Math.min(10, (x.aw || 0) + n));
 }
-const npcsAt = loc => Object.keys(NPCS).filter(id => !NPCS[id].police && present(id) && locOf(id) === loc);
-function addRep(n, loc?) {
+const npcsAt = (loc: PlaceId) => Object.keys(NPCS).filter(id => !NPCS[id].police && present(id) && locOf(id) === loc);
+function addRep(n, loc?: PlaceId) {
   loc = loc || S.sel || 'flat';
   const here = npcsAt(loc);
   if (here.length) here.forEach(id => hear(id, n * T.perception.witnessed));
@@ -39,12 +39,12 @@ function addRep(n, loc?) {
   if (S.person && !NPCS[S.person].police) hear(S.person, n * T.perception.toTheirFace);
   S.rep = Object.keys(NPCS).reduce((a, id) => a + aw(id), 0);
 }
-const repIn = b =>
+const repIn = (b: BoroughId) =>
   Object.keys(NPCS)
     .filter(id => !NPCS[id].police && boroOfLoc(locOf(id)) === b)
     .reduce((a, id) => a + aw(id), 0);
-const linked = (a, b) => (RELS[a] || []).some(([o]) => o === b) || (RELS[b] || []).some(([o]) => o === a);
-function tie(i, j) {
+const linked = (a: NpcId, b: NpcId) => (RELS[a] || []).some(([o]) => o === b) || (RELS[b] || []).some(([o]) => o === a);
+function tie(i: NpcId, j: NpcId) {
   const pi = !!NPCS[i].police,
     pj = !!NPCS[j].police;
   if (pi !== pj) return 0;
@@ -83,14 +83,14 @@ function perceptionDay() {
   S.rep = ids.reduce((a, id) => a + aw(id), 0);
 }
 
-function community(ids) {
-  const m = ids.filter(id => NPCS[id] && N(id).met && present(id));
+function community(ids: NpcId[]) {
+  const m = ids.filter((id: NpcId) => NPCS[id] && N(id).met && present(id));
   if (!m.length) return null;
-  const avg = f => m.reduce((a, id) => a + f(N(id)), 0) / m.length;
+  const avg = (f: (x: NpcState) => number) => m.reduce((a, id: NpcId) => a + f(N(id)), 0) / m.length;
   return { n: m.length, of: ids.length, g: avg(x => x.t * 0.6 + x.r * 0.4), fe: avg(x => x.fe), r: avg(x => x.r) };
 }
 
-function standingDay(news) {
+function standingDay(news: Said[]) {
   perceptionDay();
   for (const b in BOROUGHS) {
     const sp = BOROUGHS[b].local,
@@ -110,7 +110,7 @@ function standingDay(news) {
   copRemark(news);
 }
 
-function commRemark(news) {
+function commRemark(news: Said[]) {
   if (!chance(0.35)) return;
   const said = S.flags.cw || {};
   const opts = COMMUNITIES.map(([n, ids]): [string, NpcId[], ReturnType<typeof community>] => [
@@ -141,7 +141,7 @@ function commRemark(news) {
   (S.flags.cw = S.flags.cw || {})[n] = w;
   aboutYou(news, [short(who), line]);
 }
-function copRemark(news) {
+function copRemark(news: Said[]) {
   Object.keys(NPCS)
     .filter(id => NPCS[id].police)
     .forEach(id => {

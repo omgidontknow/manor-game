@@ -10,8 +10,9 @@ import { FIRMS } from '../content/world.ts';
 import { S, short } from '../state.ts';
 import { remember } from './memory.ts';
 import { initAr, present, quitCrew } from './arches.ts';
+import type { FirmId, NpcId } from '../types.ts';
 
-const initFirm = f =>
+const initFirm = (f: FirmId) =>
   f === 'arches'
     ? initAr()
     : { boss: FIRMS[f].boss0, installed: null, grip: FIRMS[f].grip0, gone: [], roles: {}, work: {} };
@@ -42,10 +43,10 @@ function setupFirms(s) {
   return s;
 }
 // Who's in a firm right now: its roster, still around, not its boss, and not out of it.
-const firmMembers = f => {
+const firmMembers = (f: FirmId) => {
   const F = S.firms[f];
   return FIRMS[f].roster.filter(
-    id =>
+    (id: NpcId) =>
       present(id) &&
       id !== F.boss &&
       !F.gone.includes(id) &&
@@ -53,23 +54,23 @@ const firmMembers = f => {
       !(f === 'arches' && id === 'dex' && F.dexOut)
   );
 };
-const firmOf = id => Object.keys(FIRMS).find(f => FIRMS[f].roster.includes(id));
+const firmOf = (id: NpcId) => Object.keys(FIRMS).find(f => FIRMS[f].roster.includes(id));
 // Does the firm answer to you: you run it, or someone you installed does.
-const firmIsYours = f =>
+const firmIsYours = (f: FirmId) =>
   S.firms[f].boss === 'you' || (!!S.firms[f].installed && S.firms[f].boss === S.firms[f].installed);
-const firmBossName = f => {
+const firmBossName = (f: FirmId) => {
   const b = S.firms[f].boss;
-  return b === 'you' ? 'You' : short(b);
+  return b === 'you' ? 'You' : short(b!);
 };
 
 // When a firm's boss goes (arrested, dead, retired, pushed out), the next heir still in it takes over, a little
 // less sure of their grip. If the boss was someone you installed, the firm stops answering to you.
 // Returns the line for the night report. (The Arches has its own, story-rich succession in sim/arches.js.)
-function firmSucceed(f, why) {
+function firmSucceed(f: FirmId, why: string) {
   const F = S.firms[f],
     old = F.boss;
   if (old && old !== 'you' && !F.gone.includes(old)) F.gone.push(old);
-  const next = FIRMS[f].heirs.find(id => firmMembers(f).includes(id)) || firmMembers(f)[0] || null;
+  const next = FIRMS[f].heirs.find((id: NpcId) => firmMembers(f).includes(id)) || firmMembers(f)[0] || null;
   if (F.installed === old) F.installed = null;
   if (!next) {
     F.boss = null;
@@ -84,7 +85,7 @@ function firmSucceed(f, why) {
 }
 // Putting one of your own people in charge of a firm you've taken. They leave your crew to run it, and remember
 // you trusted them with it. From then on it answers to you through them, for as long as they stay loyal.
-function installBoss(f, id) {
+function installBoss(f: FirmId, id: NpcId) {
   const F = S.firms[f];
   if (F.boss && F.boss !== 'you' && F.boss !== id && !F.gone.includes(F.boss)) F.gone.push(F.boss);
   quitCrew(id);

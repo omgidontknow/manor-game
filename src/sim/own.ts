@@ -14,7 +14,7 @@ import { firmIsYours } from './firm.ts';
 import { addRep } from './standing.ts';
 import { installArches, isBoss } from './boss.ts';
 import { NEEDS, VERBS, WORDS } from './verbs.ts';
-import type { Action, FirmId, NpcId } from '../types.ts';
+import type { Action, FirmId, NpcId, PlaceId, Said } from '../types.ts';
 
 const ownsFirm = () => !!S.own;
 // Saves from before rackets belonged to firms
@@ -30,13 +30,13 @@ const runsAFirm = () => ownsFirm() || isBoss();
 // or the Arches if you're its boss) has you choose who works each racket; a firm someone runs for you has its boss staff
 // it with their own people, and they can turn a racket down if they've a strong reason. S.rkLost[k]=firm: a racket a
 // firm took with it when it stopped answering to you.
-const rkOf = k => (S.rk || {})[k];
-const racketOf = id => Object.keys(S.rk || {}).find(k => S.rk![k].worker === id);
+const rkOf = (k: string) => (S.rk || {})[k];
+const racketOf = (id: NpcId) => Object.keys(S.rk || {}).find(k => S.rk![k].worker === id);
 const crewNow = () => Object.keys(NPCS).filter(id => N(id).crew && present(id) && !isOut(N(id)));
 // a racket you could start (you've got the contact and nobody else took it), or one that's already running
 const racketsOpen = () =>
   Object.keys(RACKETS).filter(k => rkOf(k) || (!(S.rkLost || {})[k] && NEEDS[RACKETS[k].open]()));
-const firmLabel = f => (f === 'own' ? S.own!.n : FIRMS[f].n);
+const firmLabel = (f: FirmId) => (f === 'own' ? S.own!.n : FIRMS[f].n);
 // Firms you control, and how: direct (you choose the workers) or through their boss.
 // Who staffs a firm's rackets: you (direct) or its boss.
 interface Control {
@@ -55,9 +55,9 @@ function firmsYouControl() {
   return out;
 }
 const directFirm = () => firmsYouControl().find(c => c.direct);
-const controls = f => firmsYouControl().find(c => c.f === f);
+const controls = (f: FirmId) => firmsYouControl().find(c => c.f === f);
 // A strong reason to turn a racket down, in the boss's words; or null.
-function refusal(b, f, k) {
+function refusal(b: NpcId, f: FirmId, k: string) {
   const R = RACKETS[k],
     held = Object.values(S.rk || {}).filter(r => r.firm === f).length;
   if (regard(b) < 0) return 'Not while you treat me like this.';
@@ -68,10 +68,10 @@ function refusal(b, f, k) {
   return null;
 }
 // How well a racket suits the firm holding it: more money and less heat where it fits, the reverse where it doesn't.
-const fit = (k, f) => (f === 'own' ? 1 : RACKETS[k].suits.includes(f) ? 1.2 : 0.8);
+const fit = (k: string, f: FirmId) => (f === 'own' ? 1 : RACKETS[k].suits.includes(f) ? 1.2 : 0.8);
 
 // Putting crew on a racket and taking them off (a firm you run yourself), from its place or their card.
-function putOnRacket(id, k, f) {
+function putOnRacket(id: NpcId, k: string, f: FirmId) {
   const R = RACKETS[k],
     nm = short(id);
   return {
@@ -85,7 +85,7 @@ function putOnRacket(id, k, f) {
     }
   };
 }
-function takeOffRacket(id, k) {
+function takeOffRacket(id: NpcId, k: string) {
   return {
     l: `Take ${short(id)} off the ${RACKETS[k].n}`,
     h: 'Uses an action',
@@ -96,7 +96,7 @@ function takeOffRacket(id, k) {
   };
 }
 // Handing a racket to a firm someone runs for you, and taking it back.
-function giveRacket(k, c) {
+function giveRacket(k: string, c) {
   const R = RACKETS[k],
     b = c.boss,
     F = firmLabel(c.f);
@@ -115,7 +115,7 @@ function giveRacket(k, c) {
     }
   };
 }
-function takeRacketBack(k, c) {
+function takeRacketBack(k: string, c) {
   const R = RACKETS[k];
   return {
     l: `Take the ${R.n} back from ${short(c.boss)}`,
@@ -127,7 +127,7 @@ function takeRacketBack(k, c) {
     }
   };
 }
-function racketActs(loc): Action[] {
+function racketActs(loc: PlaceId): Action[] {
   if (!S.own && loc === 'lockup' && NEEDS.foundReady())
     return [
       {
@@ -174,7 +174,7 @@ function racketActs(loc): Action[] {
     });
   return A;
 }
-function racketPersonActs(id): Action[] {
+function racketPersonActs(id: NpcId): Action[] {
   const d = directFirm();
   if (!d || !N(id).crew) return [];
   const on = racketOf(id);
@@ -188,7 +188,7 @@ function racketPersonActs(id): Action[] {
 // Each night: every racket held by a firm you control does its work. Direct: your worker takes the crew cut and the
 // heat. Through a boss: their people do it, the boss keeps a share, and the heat lands on the boss. A racket fits some
 // firms better than others. Weekly: one line for all your rackets. Plus your own firm's dues to the Arches.
-function racketDay(news) {
+function racketDay(news: Said[]) {
   S.rk = S.rk || {};
   let made = 0;
   const notes: string[] = [];
@@ -279,7 +279,7 @@ function racketDay(news) {
   }
 }
 // A firm that stops answering to you takes the rackets it held with it.
-function firmTakesRackets(f) {
+function firmTakesRackets(f: FirmId) {
   Object.keys(S.rk || {}).forEach(k => {
     if (S.rk![k].firm === f) {
       delete S.rk![k];
@@ -291,7 +291,7 @@ function firmTakesRackets(f) {
 // Your own firm, run by someone you put in charge: the same loyalty rules as any installed boss (sim/novaks.js):
 // neglect if you never go round, two warnings before they turn, and if they turn the firm is theirs, not yours.
 // Returns false if the firm has gone.
-function ownManagerDay(news) {
+function ownManagerDay(news: Said[]) {
   const O = S.own!, // only called while someone runs it
     b = O.runBy!,
     P = T.firms;
@@ -353,14 +353,14 @@ function initOwn() {
   });
   Object.assign(WORDS, { ownName: () => (S && S.own ? S.own.n : 'your firm') });
   Object.assign(VERBS, {
-    found: name => {
+    found: (name: string) => {
       S.own = { n: name, day: S.day, tax: 0, runBy: null };
       addRep(2, 'kf');
       if (isBoss()) S.flags.ownSplit = 1;
       return `${name.charAt(0).toUpperCase() + name.slice(1)} it is.${isBoss() ? " You can't run this and the Arches both: one of them needs someone in charge." : " Put your crew on the rackets from the places they're run, or from their cards."}`;
     },
     // someone runs your own firm for you: they staff the rackets and take a share; their loyalty matters like any installed boss
-    ownManager: id => {
+    ownManager: (id: NpcId) => {
       const O = S.own!; // these events only run once the firm exists
       quitCrew(id);
       O.runBy = id;
@@ -375,7 +375,7 @@ function initOwn() {
       O.tax = v;
       O.taxDue = S.day + 7;
     },
-    installArches: id => installArches(id),
+    installArches: (id: NpcId) => installArches(id),
     ownPromise: () => {
       const b = S.ar.boss;
       if (regard(b) >= 3) {

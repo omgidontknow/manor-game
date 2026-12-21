@@ -1,6 +1,6 @@
 // ---------- Character moments: callbacks, asks and burner texts ----------
 // All of these share the news budget, except callbacks, which only happen when you choose to talk to someone.
-import type { Action } from '../types.ts';
+import type { Action, NpcId, Said } from '../types.ts';
 
 // Callbacks: when you talk to someone, they may bring up one specific thing from their memory of you.
 import { T } from '../tuning.ts';
@@ -15,7 +15,7 @@ import { present } from './arches.ts';
 import { closeness } from './news.ts';
 import { recallSaid } from './speech.ts';
 
-function callbackFor(id) {
+function callbackFor(id: NpcId) {
   const x = N(id);
   if (S.day - (x.cbDay || -99) < T.character.callbackGap) return null;
   const m = memTop(id, 8)
@@ -26,10 +26,10 @@ function callbackFor(id) {
   x.cbDay = S.day;
   return m;
 }
-function callbackLine(id, m) {
+function callbackLine(id: NpcId, m) {
   return recallSaid(id, m);
 }
-function callbackLineOld(id, m) {
+function callbackLineOld(id: NpcId, m) {
   const w = dayAgo(m.d),
     when = w.charAt(0).toUpperCase() + w.slice(1),
     t = memText(m);
@@ -40,7 +40,7 @@ function callbackLineOld(id, m) {
 }
 
 // Asks: made overnight by people who are close enough to ask, and who don't already have an ask open.
-function askDay(news) {
+function askDay(news: Said[]) {
   S.asks = S.asks || [];
   // Asks that ran out: only a let-down if it actually reached you.
   S.asks = S.asks.filter(a => {
@@ -73,7 +73,7 @@ function askDay(news) {
 }
 const askDef = a => (ASKS[a.id] || []).find(d => d.k === a.k);
 // The action to do an ask, shown on the person's page once you've heard it.
-function askActs(id): Action[] {
+function askActs(id: NpcId): Action[] {
   return (S.asks || [])
     .filter(a => a.id === id && a.heard)
     .map(a => {
@@ -101,7 +101,7 @@ function askActs(id): Action[] {
 }
 
 // Burner texts: only if you have a burner. From whoever you're closest to, in their mood.
-function textDay(news) {
+function textDay(news: Said[]) {
   if (!(S.burner > S.day)) return;
   const cands = Object.keys(NPCS).filter(
     id =>

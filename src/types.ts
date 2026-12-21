@@ -383,6 +383,9 @@ export interface Firm {
   warnedOn?: number;
 }
 
+// The Arches always have a boss (maybe you): their succession is a story of its own (sim/arches.ts).
+export type ArchesFirm = Firm & { boss: NpcId };
+
 // The firm you set up yourself (sim/own.ts).
 export interface OwnFirm {
   n: string;
@@ -457,11 +460,11 @@ export interface News {
   until?: number;
   w?: number;
   about?: NpcId | null;
-  direct?: boolean;
+  direct?: boolean | number;
   channel?: string;
   must?: boolean | number;
   reveal?: string;
-  you?: boolean;
+  you?: boolean | number;
   home?: string;
   ask?: string;
 }
@@ -514,7 +517,7 @@ export interface GameState {
   repB?: Record<BoroughId, number>;
   flags: Record<string, any>;
   firms: Record<FirmId, Firm>;
-  readonly ar: Firm; // the Arches: firms.arches (a getter set up on load, not saved)
+  readonly ar: ArchesFirm; // the Arches: firms.arches (a getter set up on load, not saved)
   own?: OwnFirm | null; // the firm you set up yourself
   rk?: Record<string, Racket>;
   rkLost?: Record<string, FirmId>;

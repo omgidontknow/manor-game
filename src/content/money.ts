@@ -118,7 +118,7 @@ Object.assign(FACTS, {
   tube: { t: 'A phone thief is working Ashby Rise station', w: 2 },
   jewellers: { t: "Someone smashed the window at Hartley's jewellers", w: 4 }
 });
-const exRate = k =>
+const exRate = (k: string) =>
   Math.max(0.35, 0.85 * (1 - 0.12 * S.sales.filter(x => x.k === k && x.at === 'ex' && S.day - x.d < 7).length));
 Object.assign(ACTS, {
   exchange: [

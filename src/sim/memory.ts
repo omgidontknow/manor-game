@@ -12,7 +12,7 @@ import { MEMS } from '../content/memories.ts';
 import { N, S } from '../state.ts';
 import { feel, has, locOf } from './people.ts';
 import { present } from './arches.ts';
-import type { Memory } from '../types.ts';
+import type { FirmId, Memory, NpcId } from '../types.ts';
 
 const GOOD = ['money', 'favour'],
   BAD = ['threat', 'harm'];
@@ -21,11 +21,11 @@ const GOOD = ['money', 'favour'],
 let ACTING = 0;
 // Test hook: the audit (tests/audit.js) listens for memories as they're made. Never set in the game.
 let AUDIT: ((what: string, info: object) => void) | null = null;
-const setAudit = f => {
+const setAudit = (f: typeof AUDIT) => {
   AUDIT = f;
 };
-const sig = (k, a) => (a ? k + JSON.stringify(a) : k);
-function remember(id, k, w, kind, d, o?) {
+const sig = (k: string, a) => (a ? k + JSON.stringify(a) : k);
+function remember(id: NpcId, k: string, w: number, kind: string, d, o?) {
   o = o || {};
   const x = N(id);
   d = Object.assign({}, d); // a copy: callers and content data must not change
@@ -127,16 +127,16 @@ function trimMem(x) {
   }
 }
 // Word travels along ties: friends of the person think better or worse of you.
-function spread(id, good, deed) {
+function spread(id: NpcId, good, deed) {
   (RELS[id] || []).forEach(([o, sign]) => {
     const v = good ? sign : -sign;
     remember(o, 'heard', 1, 'heard', { t: 0.8 * v }, { src: id, a: { deed, who: id } });
   });
 }
-const has_mem = (id, k) =>
+const has_mem = (id: NpcId, k: string) =>
   N(id).mem.some(m => m.k === k) || Object.keys(N(id).gist || {}).some(s => s === k || s.startsWith(k + '{'));
 // The entries worth showing: weighty, recent, or turning points.
-function memTop(id, n, skipAct?) {
+function memTop(id: NpcId, n: number, skipAct?: number) {
   const x = N(id),
     score = m => m.w + (m.tag === 'betrayal' ? 2 : 0) + (m.first ? 1 : 0) - (S.day - m.d) * 0.08;
   return x.mem
@@ -146,7 +146,7 @@ function memTop(id, n, skipAct?) {
     .sort((a, b) => a.d - b.d || a.id - b.id);
 }
 // A tally of what you've done to them, by kind.
-function memTally(id, skipAct) {
+function memTally(id: NpcId, skipAct?: number) {
   const x = N(id),
     c: Record<string, number> = {};
   x.mem.filter(m => !m.src && !(skipAct && m.act === skipAct)).forEach(m => (c[m.kind] = (c[m.kind] || 0) + 1));

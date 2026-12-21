@@ -30,13 +30,18 @@ let diaryShown = DIARY_START;
 const TALK_START = 4;
 let talkShown = TALK_START;
 // A list where several lines share a day shows that day once, as a small heading, not on every line.
-function byDay(list, dayOf, item, name?) {
-  name = name || dayName;
-  let last = null;
+function byDay<T>(
+  list: T[],
+  dayOf: (x: T) => number | undefined,
+  item: (x: T) => string,
+  name?: (d: number) => string
+) {
+  const nm = name || dayName;
+  let last: number | undefined | null = null;
   return list
     .map(x => {
       const d = dayOf(x),
-        h = d !== last ? `<li class="dayhd">${name(d)}</li>` : '';
+        h = d !== last ? `<li class="dayhd">${nm(d!)}</li>` : '';
       last = d;
       return h + item(x);
     })
@@ -111,9 +116,9 @@ function render() {
     }</ul>${pat ? `<p class="who" style="margin-top:6px">${pat}</p>` : ''}</div>${
       (x.said || []).length
         ? `<div><h3 style="font-size:20px;margin-bottom:4px">What ${short(id)} has said to you</h3><ul class="mem">${byDay(
-            x.said,
-            z => z.d,
-            z => `<li class="voiced">“${esc(z.t)}”</li>`
+            x.said!,
+            (z: { t: string; d?: number }) => z.d,
+            (z: { t: string; d?: number }) => `<li class="voiced">“${esc(z.t)}”</li>`
           )}</ul></div>`
         : ''
     }
@@ -318,7 +323,7 @@ function firmLines() {
     .filter(f => f !== 'arches' && firmIsYours(f))
     .map(f => {
       const F = S.firms[f],
-        b = F.boss,
+        b = F.boss!, // a firm that answers to you has a boss
         away = S.day - (F.seen || S.day);
       return `<li><b>${FIRMS[f].n.charAt(0).toUpperCase() + FIRMS[f].n.slice(1)}</b>: ${short(b)} runs them for you from ${LOCS[FIRMS[f].base].n}. ${away >= T.firms.neglectDays ? `You haven't been round in ${away} days.` : 'You were round recently.'} <span class="who">${mood(b)}</span></li>`;
     })

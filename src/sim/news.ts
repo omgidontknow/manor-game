@@ -13,9 +13,9 @@ import { locOf } from './people.ts';
 import { present } from './arches.ts';
 import { home } from './home.ts';
 import { noticeLead } from './kostas.ts';
-import type { News } from '../types.ts';
+import type { News, NpcId, PlaceId } from '../types.ts';
 
-function closenessOwn(id) {
+function closenessOwn(id: NpcId) {
   if (!S.npc || !S.npc[id] || (NPCS[id].police && !['webb'].includes(id))) return 0;
   const x = N(id);
   let c = 0;
@@ -31,14 +31,14 @@ function closenessOwn(id) {
   if (h && boroOfLoc(locOf(id)) === h.b) c += T.news.neighbour;
   return c;
 }
-function closeness(id) {
+function closeness(id: NpcId) {
   if (!NPCS[id]) return 0;
   let c = closenessOwn(id);
   const ties = (RELS[id] || []).map(([o]) => closenessOwn(o));
   if (ties.length) c += Math.max(...ties) * T.news.viaTies;
   return Math.max(0, Math.min(10, c));
 }
-const idOf = label => (NPCS[label] ? label : Object.keys(NPCS).find(id => short(id) === label) || null);
+const idOf = (label: string) => (NPCS[label] ? label : Object.keys(NPCS).find(id => short(id) === label) || null);
 
 // A piece of news, stored as a fact: who said it, about whom, when it happened, how much it matters, and the words.
 // news.push([speaker, words, {about, must, w}]) anywhere in the night adds one.
@@ -65,7 +65,7 @@ function newsItem(n) {
 }
 // How long news about someone takes to reach you: none for the people closest to you, weeks for strangers.
 // Big news travels faster: the delay is divided by how much it matters.
-const delayFor = (about, w) =>
+const delayFor = (about: NpcId | null | undefined, w: number) =>
   about ? Math.round((Math.max(0, T.news.closeEnough - closeness(about)) * T.news.daysPerStep) / (w || 1)) : 0;
 
 function deliverNews(raw) {
@@ -171,7 +171,7 @@ function catchUp(match, teller) {
   });
   return got.length;
 }
-const nearHere = loc => n => {
+const nearHere = (loc: PlaceId) => n => {
   const b = boroOfLoc(loc),
     by = idOf(n.by);
   return (
@@ -180,5 +180,6 @@ const nearHere = loc => n => {
     (!n.about && !by && b === 'kf')
   );
 };
-const aboutTiesOf = id => n => n.about === id || (RELS[id] || []).some(([o]) => o === n.about) || idOf(n.by) === id;
+const aboutTiesOf = (id: NpcId) => n =>
+  n.about === id || (RELS[id] || []).some(([o]) => o === n.about) || idOf(n.by) === id;
 export { closenessOwn, closeness, idOf, newsItem, delayFor, deliverNews, told, heard, catchUp, nearHere, aboutTiesOf };

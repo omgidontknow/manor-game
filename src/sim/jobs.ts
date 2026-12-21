@@ -12,13 +12,14 @@ import { present } from './arches.ts';
 import { addRep } from './standing.ts';
 import { isBoss } from './boss.ts';
 import { knowAddress } from './home.ts';
+import type { NpcId } from '../types.ts';
 
-function runJob(j, cid) {
+function runJob(j, cid?: NpcId | null) {
   const s = S,
     loc = s.sel,
     n = reps(j.id, loc),
     area = s.area[loc] || 0,
-    c = cid && N(cid),
+    c = cid ? N(cid) : null, // the crew member doing it, if anyone
     who = cid ? short(cid) : '';
   s.hist.push({ a: j.id, loc, d: s.day, c: cid || null });
   if (!cid && isBoss() && !/^opp-/.test(j.id)) s.ar.street = s.day;
@@ -66,13 +67,13 @@ function runJob(j, cid) {
       return;
     }
   }
-  if (cid && chance(Math.min(T.jobs.crewArrestMax, (area + c.h) * T.jobs.crewArrestPer))) {
+  if (c && chance(Math.min(T.jobs.crewArrestMax, (area + c.h) * T.jobs.crewArrestPer))) {
     c.out = s.day + 3;
     c.h = 0;
-    remember(cid, 'got-nicked-doing-a-job', 3, 'talk', { t: -1 });
+    remember(cid!, 'got-nicked-doing-a-job', 3, 'talk', { t: -1 });
     log(`${who} got lifted by the police at ${LOCS[loc].n}. They'll be out of action for three days.`, 'bad');
-    if (regard(cid) < 3 && chance(0.6))
-      addFact(`named-${cid}`, false, `${NPCS[cid].n} named you in a police interview`);
+    if (regard(cid!) < 3 && chance(0.6))
+      addFact(`named-${cid}`, false, `${NPCS[cid!].n} named you in a police interview`);
     return;
   }
   // Repeating a job: what changes depends on the sort of work (REPEATS in content/jobs.js). Robbing the same place
@@ -83,7 +84,7 @@ function runJob(j, cid) {
     hm = j.att * Math.pow(T.jobs.repeatHeat, Math.min(n, T.jobs.repeatHeatCap));
   const nOdds = sort.odds ? n : 0,
     nPay = sort.pay ? n : 0;
-  if (cid) {
+  if (c) {
     heat(loc, hm * 0.3);
     s.area[loc] = Math.min(20, area + hm);
     c.h += hm;
@@ -153,7 +154,7 @@ function runJob(j, cid) {
 }
 
 // "Bernie or Sharon should pay about £60", naming only buyers the player can find.
-function whereToSell(k, v) {
+function whereToSell(k: string, v) {
   const b = (SELL_TO[k] || SELL_TO.goods).filter(([id, loc]) => S.seen.includes(loc) && present(id));
   if (!b.length) return NO_BUYER[k] || `Worth about ${money(v)}`;
   const full = b.filter(x => x[2] >= 0.9).map(x => short(x[0])),
