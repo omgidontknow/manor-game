@@ -945,7 +945,7 @@ The plan for closing the gaps below is in `docs/foundations.md`.
 | Reveal layer | Mostly: a reveal file, plus a test that fails if a hidden number reaches the screen |
 | LLM boundary | Text only, with written fallbacks; no reply checks yet |
 | Saves | One version with ad-hoc migration and defaults for new fields |
-| Tests | Done: content lint, invariants, replay determinism, five bots, and a phone-size interface test |
+| Tests | Done: content lint, invariants, replay determinism, five bots, a phone-size interface test, and replay fixtures against a recorded baseline (`tests/baseline.js`) |
 
 # Part 5: What’s next
 

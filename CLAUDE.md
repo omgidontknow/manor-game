@@ -11,7 +11,8 @@ design is in `docs/design.md`; open work is in `docs/backlog.md`.
     node tests/audit.js 40 4 --strict    # do people's words and memories match what happened?
     python3 tests/ui.py                  # phone-size smoke test (needs Playwright + Chrome or Chromium)
 
-All four must pass before a change is done. CI runs them on every push.
+All four must pass before a change is done. `tests/run.js` includes the replay baseline (`tests/baseline.js`): if a
+change is meant to alter the game, rerecord it with `node tests/baseline.js --record` and say why in the commit. CI runs them on every push.
 
 ## How we work
 

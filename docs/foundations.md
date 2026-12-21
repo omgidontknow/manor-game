@@ -45,11 +45,30 @@ all of this.
 
 Each step lists when it counts as done. Do them in order: later steps rely on earlier ones.
 
-### 0. Baseline and freeze
+### 0. Baseline and freeze (done 21 December 2026)
 - Add a test that saves replay fixtures: about 10 seeds × 60 days of bot play. Each fixture is a seed, the action
   list, and a hash of the final state and log.
 - Record the bot numbers and the audit summary in `tests/baseline.json`.
 - **Done when:** `node tests/run.js` checks the fixtures, and the baseline is committed.
+- **Done:** `tests/baseline.js` plays 8 bots × 3 seeds × 60 days and hashes each day twice: *world* (what happened:
+  money, home, crew, every person's values and memories as words, the night report, police facts, firms) must match
+  exactly; *state* (the whole save) only warns, because the save's shape is meant to change in later steps. The first
+  day that differs is named. A £1 change to the starting cash fails from day 2. Rerecord with
+  `node tests/baseline.js --record`, only when the game is meant to change.
+- Recorded bot numbers (40 days, 32 seeds), the "before" for step 4:
+
+  | Bot | Net | Arrests | Became boss |
+  | --- | --- | --- | --- |
+  | random | −£424 | 1.6 | 0/32 |
+  | grinder | −£544 | 13.1 | 0/32 |
+  | varied | £43 | 3.3 | 0/32 |
+  | planner | £117 | 2.6 | 0/32 |
+  | climber | £33 | 4.0 | 1/32 |
+  | novaks | −£27 | 5.0 | 0/32 |
+  | ownfirm | £9 | 2.3 | 0/32 |
+  | everything | −£251 | 1.5 | 0/32 |
+
+  Audit (40 days × 4 seeds): no real findings; 2 "witnessed by someone who has left" marked for a human to check.
 
 ### 1. Modules and toolchain (no behaviour change)
 - Move to ES modules with explicit `import` and `export`. Use esbuild or Vite to build one self-contained
@@ -123,8 +142,7 @@ After step 9, go back to the backlog, starting with the playtest balance pass an
 
 ## Decisions for the owner
 
-1. **TypeScript:** recommended (steps 1–2). The alternative is plain JS with `checkJs` and JSDoc types: less to
-   change, weaker checks.
+1. **TypeScript:** decided 21 December 2026: yes. Step 1 turns on `checkJs` first, and step 2 converts.
 2. **Where it ships:** GitHub Pages, as a claude.ai artifact, or both. Live AI voices only work in an artifact. This
    decides whether voices are part of the game or an optional extra, and whether the phrasebank must carry the game
    alone (recommended: it must, with voices on top).

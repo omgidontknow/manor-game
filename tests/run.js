@@ -645,10 +645,11 @@ function main() {
   console.log(`  grinder: £${gc.toFixed(0)} net, ${ga.toFixed(1)} arrests   varied+tips: £${tc.toFixed(0)} net, ${ta.toFixed(1)} arrests`);
   ok(tc > gc, 'varied play should end better off than grinding');
   ok(tc > 0, 'varied play should stay solvent');
+  console.log('Baseline for the foundations port (tests/baseline.js)');
+  { const [f, w] = require('./baseline.js').check(module.exports); w.forEach(m => warn(false, m)); f.forEach(m => ok(false, m)) }
   console.log(fails ? `\n${fails} failure(s), ${warns} warning(s)` : `\nAll passed, ${warns} warning(s)`);
   process.exit(fails ? 1 : 0);
 }
-if (require.main === module) main();
 // A player who goes after the Novaks once the yard is on the map: gets to know Marek and Ilona, drives for the yard,
 // recruits a crew to install, and says yes to every step up. Otherwise plays like the varied player.
 const novakBot = Object.assign((M, r) => {
@@ -673,3 +674,5 @@ const ownBot = Object.assign((M, r) => {
   if (S.goods.length >= 3 && (S.rk || {}).fence && S.lockup > S.day) return { loc: 'lockup', pick: o => o.find(x => /Stash everything/.test(x.a.l)) || o[0] };
   return tipper(M, r) }, { events: { ownFirm: 0, ownNoticed: 0 } });
 module.exports = { novakBot, ownBot, load, play, anyPlace, grinder, tipper, planner, climber, rng };
+// Run last, once every bot above is defined and exported.
+if (require.main === module) main();
