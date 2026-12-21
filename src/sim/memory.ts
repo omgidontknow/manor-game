@@ -12,6 +12,7 @@ import { MEMS } from '../content/memories.ts';
 import { N, S } from '../state.ts';
 import { feel, has, locOf } from './people.ts';
 import { present } from './arches.ts';
+import type { Memory } from '../types.ts';
 
 const GOOD = ['money', 'favour'],
   BAD = ['threat', 'harm'];
@@ -34,10 +35,19 @@ function remember(id, k, w, kind, d, o?) {
   if (AUDIT) AUDIT('mem', { id, k, day: S.day, acting: ACTING });
   const s = sig(k, o.a),
     prev = x.mem,
-    e = { id: x.mc, k, kind, d: S.day, loc: o.loc !== undefined ? o.loc : (ACTING && S.sel) || null, w, refs: [] };
+    e: Memory = {
+      id: x.mc,
+      k,
+      kind,
+      d: S.day,
+      loc: o.loc !== undefined ? o.loc : (ACTING && S.sel) || null,
+      w,
+      refs: []
+    };
+  // Which of your actions made it: the voice reacting to that action mustn't treat it as history.
   if (ACTING) e.act = ACTING;
   const fx = (d.t || 0) + (d.r || 0);
-  if (fx) e.sgn = Math.sign(fx); // whether it left them warmer or colder: how they'll bring it up  // which of your actions made it: the voice reacting to that action mustn't treat it as history
+  if (fx) e.sgn = Math.sign(fx); // whether it left them warmer or colder: how they'll bring it up
   if (o.a) e.a = o.a;
   if (o.src) {
     e.src = o.src;
@@ -138,7 +148,7 @@ function memTop(id, n, skipAct?) {
 // A tally of what you've done to them, by kind.
 function memTally(id, skipAct) {
   const x = N(id),
-    c = {};
+    c: Record<string, number> = {};
   x.mem.filter(m => !m.src && !(skipAct && m.act === skipAct)).forEach(m => (c[m.kind] = (c[m.kind] || 0) + 1));
   Object.entries(x.gist || {}).forEach(([s, n]) => {
     const k = s.split('{')[0],

@@ -123,7 +123,7 @@ function render() {
           `<button class="act" data-pa="${i}" ${(a.ok && !a.ok()) || (S.slot >= 3 && !a.free) ? 'disabled' : ''}>${a.l}<small>${a.h}</small></button>`
       )
       .join('')}</div>
-    ${crew.length && !(S.burner > S.day) && acts.some(a => a.def) ? '<p class="who">Your crew can\'t take jobs without a burner phone to reach them. Bernie sells them.</p>' : ''}
+    ${/* Known bug (docs/backlog.md): this finds the page's <ul id="crew">, which has no length, so the hint never shows. */ (window as any).crew.length && !(S.burner > S.day) && acts.some(a => a.def) ? '<p class="who">Your crew can\'t take jobs without a burner phone to reach them. Bernie sells them.</p>' : ''}
   <div class="btns"><button class="end" id="endBtn">End the day</button></div>${left}`;
   } else {
     S.person = null;
@@ -161,7 +161,7 @@ function render() {
                     : ''
                 : '';
             const h =
-              (a.hint ? a.hint(S) : a.h) +
+              (typeof a.hint === 'function' ? a.hint(S) : a.h) +
               (n ? `. You've done this here ${n === 1 ? 'once' : n + ' times'} this week${now}` : '');
             const send =
               a.def && S.burner > S.day
@@ -252,9 +252,9 @@ function render() {
   $('heard').innerHTML =
     known.map(k => `<li>${factText(k)}</li>`).join('') ||
     '<li class="empty">Nothing yet. Ask around at the Crown, or listen to the word on the street.</li>';
-  $('debug').checked = !!S.debug;
-  $('voicesChk').checked = S.voices === true;
-  $('voicesChk').disabled = !SAMPLE;
+  $<HTMLInputElement>('debug').checked = !!S.debug;
+  $<HTMLInputElement>('voicesChk').checked = S.voices === true;
+  $<HTMLInputElement>('voicesChk').disabled = !SAMPLE;
   $('voiceState').textContent = !SAMPLE
     ? "People speak from the written phrasebank. Live voices need Claude, which isn't available on this page."
     : S.voices === true
@@ -280,7 +280,7 @@ function render() {
    }.</p>
    <p>Bernie pays ${Math.round(bernieRate('phone') * 100)}% for phones, ${Math.round(bernieRate('goods') * 100)}% for goods. Stop-and-search chance here: ${Math.round(searchChance(S.sel) * 100)}%.</p><p>Closest to you (0–10): ${
      Object.keys(NPCS)
-       .map(id => [id, closeness(id)])
+       .map((id): [string, number] => [id, closeness(id)])
        .filter(x => x[1] >= 0.5)
        .sort((a, b) => b[1] - a[1])
        .slice(0, 10)

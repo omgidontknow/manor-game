@@ -24,12 +24,17 @@ import { firmDay } from './novaks.ts';
 import { racketDay } from './own.ts';
 import { pickEvent } from './stories.ts';
 import { vanDay } from './kostas.ts';
+import type { News } from '../types.ts';
 
 function wordOnStreet() {
   const f = S.facts,
     hidden = Object.keys(f).filter(k => !f[k].known),
     str = strength(),
-    said = (who, t, m) => [who, t, Object.assign({ direct: 1, w: 0.5, until: S.day, about: null }, m || {})];
+    said = (who: string, t: string, m?: Partial<News>): [string, string, Partial<News>] => [
+      who,
+      t,
+      Object.assign({ direct: 1, w: 0.5, until: S.day, about: null }, m || {})
+    ];
   if (f.hoodie && !f.hoodie.known && chance(0.6))
     return said('Sully', "PC Reid was asking me about someone in a grey hoodie. That's not you, is it?", {
       w: 1.5,
@@ -37,7 +42,7 @@ function wordOnStreet() {
     });
   if (str >= WARN_AT && chance(0.7))
     return said(
-      ...pick([
+      ...pick<[string, string]>([
         ['Jaz', 'Someone in a suit was asking about you on the estate today. Be careful.'],
         ['Taz', "Pike reckons CID have got a name. Didn't say whose. Didn't have to."]
       ]),

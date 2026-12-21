@@ -20,6 +20,7 @@ import { homeLoc, homeOffers } from './home.ts';
 import { orderActs } from './verbs.ts';
 import { racketActs } from './own.ts';
 import { vanActs } from './kostas.ts';
+import type { Action, NpcId, PlaceId } from '../types.ts';
 
 const aw = id => (S.npc && S.npc[id] && S.npc[id].aw) || 0;
 function hear(id, n) {
@@ -112,7 +113,11 @@ function standingDay(news) {
 function commRemark(news) {
   if (!chance(0.35)) return;
   const said = S.flags.cw || {};
-  const opts = COMMUNITIES.map(([n, ids]) => [n, ids, community(ids)]).filter(
+  const opts = COMMUNITIES.map(([n, ids]): [string, NpcId[], ReturnType<typeof community>] => [
+    n,
+    ids,
+    community(ids)
+  ]).filter(
     ([n, , c]) =>
       c && c.n >= 2 && S.day - ((S.flags.cr || {})[n] || -99) >= 4 && commWord(c) !== (said[n] || 'Undecided about you')
   );
@@ -157,7 +162,7 @@ function copRemark(news) {
     });
 }
 
-const actsFor = id =>
+const actsFor = (id: PlaceId): Action[] =>
   oppActs(id)
     .concat(
       orderActs(id),

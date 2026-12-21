@@ -19,6 +19,7 @@ import { home } from './home.ts';
 import { askActs, callbackFor, callbackLine } from './character.ts';
 import { racketOf, racketPersonActs } from './own.ts';
 import { speak } from './speech.ts';
+import type { Action } from '../types.ts';
 
 const clamp = v => Math.max(-10, Math.min(10, v));
 const has = (id, t) => NPCS[id].tr.includes(t);
@@ -255,7 +256,7 @@ function bribePike() {
   } else log('Pike pockets the money. “Nothing on you. Yet. Come back next week.”');
 }
 
-function pacts(id) {
+function pacts(id): Action[] {
   const x = N(id),
     nm = short(id),
     A = [];
@@ -511,7 +512,7 @@ function takeOffCorner(id, k) {
     }
   };
 }
-function cornerActs(loc) {
+function cornerActs(loc): Action[] {
   const A = [],
     free = Object.keys(NPCS).filter(id => N(id).crew && present(id) && !(N(id).out > S.day) && !cornerOf(id));
   myCorners()

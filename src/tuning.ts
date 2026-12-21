@@ -1,5 +1,7 @@
 // Every number that shapes balance, grouped by system. Rules read these by name.
 // Change a value here and run the bots (node tests/run.js) to see the effect.
+import type { Range } from './types.ts';
+
 const T = {
   police: {
     arrestAt: 15, // case strength at which Webb arrests you
@@ -9,7 +11,7 @@ const T = {
     searchPerFamiliarity: 0.035 // per point of the patrolling officer's familiarity with your face
   },
   jobs: {
-    orderPay: [90, 150],
+    orderPay: [90, 150] as Range,
     ordersAfter: 2,
     busyOdds: 0.1,
     busyPay: 1.4,
@@ -59,7 +61,7 @@ const T = {
   gates: { rayAwareness: 4, kostasAwareness: 6, kostasWithTrust: 3, cornerByForce: 4, cornerRent: 5, dexOffer: 4 },
   // Firms other than the Arches: running them through someone you install (sim/novaks.js)
   firms: {
-    tribute: [50, 90], // what an installed boss sends up each night (less if they're cooling on you)
+    tribute: [50, 90] as Range, // what an installed boss sends up each night (less if they're cooling on you)
     neglectDays: 14, // leave them this long without a visit and they start to feel it
     warnBelow: 0,
     turnBelow: -3, // how they feel about you before warnings start, and before they stop answering to you
@@ -76,7 +78,7 @@ const T = {
     crewWage: 40,
     rise: 20,
     askGap: 14,
-    line: { buy: 0.5, price: [40, 50], grow: 0.1, max: 8 }
+    line: { buy: 0.5, price: [40, 50] as Range, grow: 0.1, max: 8 }
   }, // a dealer's phone: each customer's nightly chance to buy, what they pay, chance of a new number on a good night, most customers   // rent is per home, in content/homes.js
   home: {
     perCrewVisitor: 0.06,
@@ -117,7 +119,7 @@ const T = {
     gripSlip: 0.15,
     webbCaseGrowth: 0.2,
     webbArrestsRay: 12,
-    cornerTake: [30, 55],
+    cornerTake: [30, 55] as Range,
     tax: 60,
     cornerRent: 100,
     peace: 150,

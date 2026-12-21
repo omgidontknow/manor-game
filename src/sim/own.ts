@@ -14,6 +14,7 @@ import { firmIsYours } from './firm.ts';
 import { addRep } from './standing.ts';
 import { installArches, isBoss } from './boss.ts';
 import { NEEDS, VERBS, WORDS } from './verbs.ts';
+import type { Action } from '../types.ts';
 
 const ownsFirm = () => !!S.own;
 // Saves from before rackets belonged to firms
@@ -120,7 +121,7 @@ function takeRacketBack(k, c) {
     }
   };
 }
-function racketActs(loc) {
+function racketActs(loc): Action[] {
   if (!S.own && loc === 'lockup' && NEEDS.foundReady())
     return [
       {
@@ -167,7 +168,7 @@ function racketActs(loc) {
     });
   return A;
 }
-function racketPersonActs(id) {
+function racketPersonActs(id): Action[] {
   const d = directFirm();
   if (!d || !N(id).crew) return [];
   const on = racketOf(id);

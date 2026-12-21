@@ -1,7 +1,8 @@
 // ---------- Tips: one-off opportunities people put your way ----------
 // Each is a fresh job, so the repetition penalty never applies. They pay well, last two days,
 // and build your reputation. More appear as you know more people and your name grows.
-const OPPS = [
+import type { Opp } from '../types.ts';
+const OPPS: Opp[] = [
   {
     k: 'van',
     loc: 'retail',

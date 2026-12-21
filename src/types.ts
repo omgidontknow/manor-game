@@ -1,0 +1,575 @@
+// The shapes of the game's data: the saved state and the content tables.
+// Taken from what the game actually stores (sampled across bot games) and what the content declares.
+// Fields marked ? are added later in a game, by a migration, or only by some content.
+
+// ---------- Ids ----------
+// Plain strings for now. Step 2 narrows these to unions built from the content, so a mistyped id fails to compile.
+export type NpcId = string;
+export type PlaceId = string;
+export type FirmId = string;
+export type BoroughId = string;
+// A low and high value: a dice roll between them.
+export type Range = [number, number];
+
+// ---------- Content ----------
+
+export interface Place {
+  n: string; // name
+  s?: string; // short name for the map
+  x: number;
+  y: number;
+  b?: BoroughId;
+  who?: string; // who you find there
+  d: string; // description
+  dYou?: string; // description once it's yours
+  hidden?: number; // not on the map until revealed
+  home?: number; // you can live here
+  rv?: number; // how much a theft here is worth
+  intro?: [string, string]; // who first mentions it, and what they say
+}
+
+export interface Npc {
+  n: string; // full name
+  sh?: string; // short name, if not the first name
+  crowd: string; // estate, firm, trade, cool, posh, local, police
+  role: string;
+  loc: PlaceId;
+  tr: string[]; // traits
+  t: number; // starting trust
+  r: number; // starting respect
+  line: string; // signature line
+  outTo?: PlaceId; // where they go when they leave a crew
+  met?: number; // known from the start
+  police?: number;
+}
+
+export interface Look {
+  s: string; // skin
+  h: string; // hair
+  hc: string; // hair colour
+  c: string; // clothes
+  x: string[]; // extras
+  cap?: string;
+}
+
+export interface Voice {
+  speech: string;
+  never: string;
+  cares: string;
+}
+
+export interface FactDef {
+  t: string;
+  w: number; // weight as evidence
+  look?: number;
+}
+
+export interface MemoryType {
+  t: string | ((a: MemoryArgs) => string);
+  kind: string;
+  pub?: number;
+}
+
+export interface Crew {
+  n: string;
+  base: PlaceId;
+  outTo: PlaceId;
+  roster: NpcId[];
+  boss0: NpcId;
+  grip0: number;
+  heirs: NpcId[];
+  b: BoroughId;
+}
+
+export interface Buyer {
+  who: NpcId;
+  rates: Record<string, number>;
+  memory: string;
+  line: string;
+  leaves: string;
+  none: string;
+}
+
+export interface HomeDef {
+  n: string;
+  loc: PlaceId;
+  rent: number;
+  cap: number;
+  eyes: number;
+  landlord: string;
+  neighbour: string;
+  b: BoroughId;
+  into?: string;
+  // Someone offers it to you: where, who, what they say, and the action it becomes.
+  offer?: {
+    at: PlaceId;
+    by: NpcId;
+    personal?: number;
+    tell?: string;
+    l: string;
+    h: string;
+    ok?: () => boolean;
+    no?: string;
+  };
+}
+
+// A tip someone gives you: a job, a deal, a delivery or a stake.
+export interface Opp {
+  k: string;
+  k2?: string;
+  loc: PlaceId;
+  who: NpcId;
+  l: string;
+  tip: string;
+  item?: string;
+  lo?: number;
+  hi?: number;
+  p?: number;
+  att?: number;
+  ev?: number;
+  facts?: string[];
+  cash?: number;
+  rep?: number;
+  open?: number;
+  game?: number;
+  stake?: number;
+  win?: number;
+  deliver?: Delivery;
+  needSupply?: number;
+  buy?: { item: string; n: number; lo: number; hi: number };
+  supply?: number;
+  fund?: { p: number; back: number; days: number };
+  line?: number;
+}
+
+export interface Delivery {
+  item: string;
+  to: string;
+  pay: number;
+  v: number;
+  days: number;
+  k?: string;
+}
+
+// The words actions and stories are written in (see sim/verbs.ts): a condition or an effect is a name and its arguments.
+export type Clause = [string, ...unknown[]];
+
+export interface ActionDef {
+  l: string;
+  h?: string;
+  needs?: Clause[];
+  hint?: string | [Clause | null, string][]; // the first hint whose condition holds (null: always)
+  free?: number;
+  do?: Clause[];
+  say?: string;
+  hideUnless?: Clause[];
+}
+
+export interface JobDef {
+  id: string;
+  l: string;
+  h?: string;
+  k?: string; // kind of goods
+  item?: string;
+  lo?: number;
+  hi?: number;
+  p: number; // chance
+  att: number; // attention drawn
+  ev: number; // chance of evidence
+  facts: string[];
+  noun?: string;
+  fail?: string;
+  sort?: string; // theft, errand, deal, squeeze
+  needs?: Clause[] | (() => boolean);
+  hint?: unknown;
+  cash?: number;
+  rep?: number;
+  onWin?: Clause[] | ((cid?: NpcId) => void);
+  win?: string | ((cash: number) => string);
+  ok?: () => boolean;
+  deal?: number;
+  busy?: string;
+  price?: number[];
+}
+
+// Something a person asks of you, with a deadline.
+export interface AskDef {
+  k: string;
+  mem: string; // what they'll remember you did
+  t: string; // how they ask
+  l: string; // the action
+  done: string;
+  days: number;
+  also?: [NpcId, number][]; // others it matters to
+  cost?: number;
+}
+
+// A favour you can do someone: the action, its hint, what it costs, what they'll remember.
+export type FavourDef = [string, string, number, string];
+
+// A racket your firm runs every night.
+export interface RacketDef {
+  n: string;
+  open: string; // the condition that opens it
+  where: PlaceId;
+  role: string;
+  kind: string; // sellSupply, sellStash, job, supply, …
+  suits: FirmId[];
+  refuse?: Record<FirmId, string>;
+  h: string;
+  heat: number;
+  crewHeat: number;
+  per?: Range;
+  price?: Range;
+  cash?: Range;
+  mark?: number;
+  p?: number;
+  every?: number;
+  qty?: number;
+  cost?: number;
+}
+
+// What content declares: an action, or a job (a crime with odds).
+export type ActionSrc = ActionDef | { job: JobDef };
+
+// An action as the game offers it, compiled from an ActionDef or a JobDef.
+export interface Action {
+  l: string;
+  h?: string;
+  id?: string;
+  ok?: (s?: GameState) => boolean;
+  hint?: ((s?: GameState) => string) | string;
+  hide?: () => boolean;
+  run: (s?: GameState) => unknown;
+  free?: number;
+  job?: number;
+  def?: JobDef;
+  compiled?: number;
+  src?: Partial<ActionDef> & { job?: JobDef };
+  do?: Clause[];
+  opp?: number; // a tip being acted on
+  oppK?: string;
+}
+
+export interface StoryDef {
+  id: string;
+  repeats?: number;
+  when: Clause[];
+  title: string;
+  text: string;
+  choices: { l: string; h?: string; needs?: Clause[]; do?: Clause[]; say?: string }[];
+}
+
+// Street talk: who says it, and what.
+export type Gossip = [string, string];
+
+// A community and its people.
+export type Community = [string, NpcId[]];
+
+// ---------- State ----------
+
+export interface Good {
+  n: string;
+  v: number; // what it's worth
+  k: string; // goods, phone, car, …
+  gotId?: number;
+  gotDay?: number;
+  for?: NpcId;
+  by?: number;
+  pay?: number;
+}
+
+export interface MemoryArgs {
+  who?: NpcId;
+  did?: string;
+  role?: string;
+  deed?: string;
+  deals?: number;
+  items?: number;
+  [k: string]: unknown;
+}
+
+export interface Memory {
+  id: number;
+  k: string; // memory type, a key of MEMS
+  kind: string;
+  d: number; // day
+  loc: PlaceId | null;
+  w: number;
+  refs: number[];
+  a?: MemoryArgs;
+  act?: number; // which of your actions made it
+  sgn?: number;
+  src?: string;
+  rep?: number;
+  tag?: string;
+  wk?: number;
+  after?: { k: string; d: number; a?: MemoryArgs };
+  amends?: number;
+  first?: number;
+  wit?: NpcId[];
+  cb?: number;
+  soft?: number;
+}
+
+export interface NpcState {
+  t: number; // trust
+  fe: number; // fear
+  r: number; // respect
+  aw?: number; // awareness of you
+  fam?: number; // familiarity (police)
+  h?: number;
+  met?: boolean;
+  crew?: boolean;
+  loc?: PlaceId;
+  out?: number; // in custody until
+  role?: string;
+  wage?: number;
+  asked?: number;
+  askDay?: number;
+  bung?: number;
+  cbDay?: number;
+  talked?: number;
+  used?: number;
+  jobs?: number[]; // days they did a job for you
+  lru?: string[];
+  mc: number; // memory counter
+  mem: Memory[];
+  gist?: Record<string, number>;
+  said?: { t: string; d?: number }[];
+  bribed?: boolean;
+  did?: { d: number; l: string; loc: PlaceId }; // the job a crew member did today
+}
+
+export interface Fact {
+  w: number;
+  known: boolean;
+  day: number;
+  t?: string;
+}
+
+export interface Firm {
+  boss: NpcId;
+  grip: number;
+  webbRay?: number;
+  backed: NpcId | null;
+  dexOut?: boolean;
+  war: boolean;
+  taxPaid: number;
+  corners: Record<string, string>;
+  work: Record<string, NpcId>;
+  gone: NpcId[];
+  roles?: Record<string, NpcId>;
+  free?: NpcId[];
+  case?: number;
+  caseWarned?: number;
+  checked?: number;
+  coupFailed?: number;
+  flags?: Record<string, number>;
+  hits?: number;
+  installed?: NpcId | null;
+  lt?: boolean;
+  mine?: number;
+  plot?: { who: NpcId; d: number; by?: NpcId; warned?: number } | null; // a crew member plotting against you
+  runs?: number;
+  seen?: number;
+  since?: number;
+  street?: number;
+  visit?: number;
+  week?: number;
+  rent?: { k: string; due: number } | null; // a corner you rent from them
+  pension?: number; // what you pay a retired boss
+  connie?: boolean; // cheaper supply through Connie: read but never set (backlog)
+  warned?: number;
+  warnedOn?: number;
+}
+
+export interface Racket {
+  firm: FirmId;
+  since: number;
+  worker?: NpcId;
+}
+
+export interface LogLine {
+  t: string;
+  c: string;
+  id?: number;
+  sp?: NpcId;
+  cb?: string;
+  part?: string;
+  tip?: string;
+  what?: string;
+  who?: string;
+  v?: unknown;
+}
+
+// Word on the street: who, what, and how it reached you.
+export type Word = [string, string, string?];
+
+export interface Report {
+  day: number;
+  start: number;
+  end: number;
+  earned: number;
+  spent: number;
+  repaid: number;
+  rent: number;
+  debt: number;
+  lines: LogLine[];
+  word: Word[] | Word;
+  goods: number;
+  worth?: number;
+  arrest: { seized: number; items: number; sol: boolean } | null;
+}
+
+export interface DiaryDay {
+  day: number;
+  lines: { t: string; c: string; v?: unknown }[];
+  word: Word[] | Word;
+  earned: number;
+  spent: number;
+  repaid: number;
+  debt: number;
+  end: number;
+  arrest: boolean;
+}
+
+export interface News {
+  t: string;
+  by?: NpcId;
+  d?: number;
+  due: number;
+  until?: number;
+  w?: number;
+  about?: NpcId | null;
+  direct?: boolean;
+  channel?: string;
+  must?: boolean;
+  reveal?: string;
+  you?: boolean;
+  home?: string;
+  ask?: string;
+}
+
+export interface Stash {
+  goods: Good[];
+  supply: number;
+}
+
+export interface GameState {
+  v: number; // save version
+  seed: number;
+  seed0?: number;
+  fseed?: number; // dice for words only
+  day: number;
+  slot: number; // actions used today
+  loc: PlaceId;
+  sel: PlaceId; // place on screen
+  person: NpcId | null; // person on screen
+  cash: number;
+  debt: number;
+  start: number;
+  earned: number;
+  spent: number;
+  sold: number;
+  repaid?: number;
+  soldEver?: number;
+  goods: Good[];
+  supply: number;
+  order: { item: string; at: string; pay: number; got?: boolean; by?: NpcId } | null; // Bernie's order
+  lastOrder?: string;
+  lastSold?: string | null;
+  today: LogLine[];
+  logN?: number;
+  actN?: number;
+  actFrom?: number;
+  report: Report | null;
+  diary?: DiaryDay[];
+  journal?: { d: number; w: string; t: string }[];
+  att: number; // police attention
+  area: Record<PlaceId, number>;
+  attB?: Record<BoroughId, number>;
+  facts: Record<string, Fact>;
+  hist: { a: string; loc: PlaceId; d: number; c?: unknown }[];
+  sales: { k: string; d: number; at?: string }[];
+  low: boolean;
+  debug: boolean;
+  npc: Record<NpcId, NpcState>;
+  rep: number;
+  repB?: Record<BoroughId, number>;
+  flags: Record<string, any>;
+  firms: Record<FirmId, Firm>;
+  readonly ar: Firm; // the Arches: firms.arches (a getter set up on load, not saved)
+  own?: {
+    n: string;
+    day: number;
+    tax: number;
+    taxDue?: number;
+    runBy: NpcId | null;
+    seen?: number;
+    warned?: number;
+    warnedOn?: number;
+  };
+  rk?: Record<string, Racket>;
+  rkLost?: Record<string, FirmId>;
+  rkWeek?: number;
+  seen: PlaceId[];
+  opps?: (Opp & { exp: number })[];
+  oppLast?: Record<string, number>;
+  oppSeen?: unknown;
+  tipsHeld?: { k: string; who: NpcId; by: number }[];
+  tipsOn?: Record<string, number>;
+  held?: News[];
+  asks?: { k: string; id: NpcId; due: number; made: number; heard?: boolean }[];
+  payouts: { k: string; who: NpcId; p: number; back: number; d: number }[];
+  vanNews?: string[][];
+  line?: { c: number; since: number } | null;
+  bumped?: { d: number; ids: NpcId[] };
+  outOf?: Record<NpcId, number>;
+  lru?: string[];
+  memv?: number;
+  awInit?: number;
+  // Home and kit
+  home: string;
+  hs: Stash; // stash at home
+  stash: Stash; // stash at the lock-up
+  addr: number; // how well the police know where you live
+  locked: boolean;
+  arrears: number;
+  evict?: number;
+  hostel?: number;
+  rough?: number;
+  sofaBan?: number;
+  sofaN?: number;
+  raided?: number;
+  lockup: number;
+  burner: number;
+  driver: number;
+  solicitor: number;
+  fakeId: number;
+  gate: number;
+  fit: number;
+  clean: number;
+  cased?: number;
+  alarmCode?: number;
+  toBernie?: number;
+  event: string | null;
+  // The screen
+  mapStyle: string;
+  voices: boolean;
+  zoomIn: boolean;
+  zoom?: number;
+  pan: [number, number] | null;
+  vb: number[] | null;
+  vbv?: number;
+}
+
+// ---------- The page ----------
+// What the page itself carries: the claude.ai artifact runtime (voices, hot reload), the dev handle and a drag flag.
+declare global {
+  interface Window {
+    claude?: any;
+    __manor?: any;
+    __dragged?: boolean;
+  }
+}

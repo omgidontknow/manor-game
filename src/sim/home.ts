@@ -11,6 +11,7 @@ import { knowFace } from './police.ts';
 import { remember } from './memory.ts';
 import { present } from './arches.ts';
 import { placeSaid } from './tips.ts';
+import type { Action } from '../types.ts';
 
 const home = () => HOMES[S.home] || null;
 const homeLoc = () => (home() ? home().loc : null);
@@ -56,7 +57,7 @@ const offerKnown = h => {
   const x = N(h.offer.by);
   return x.met && (x.mem.length > 0 || Object.keys(x.gist || {}).length > 0) && regard(h.offer.by) >= 2;
 };
-function homeOffers(loc) {
+function homeOffers(loc): Action[] {
   return Object.entries(HOMES)
     .filter(([k, h]) => h.offer && h.offer.at === loc && S.home !== k && present(h.offer.by) && offerKnown(h))
     .map(([k, h]) => {

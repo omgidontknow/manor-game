@@ -160,7 +160,7 @@ function stillTrue(t) {
   }
   return true;
 }
-const trueTalk = list =>
+const trueTalk = <T>(list: T[]): T[] =>
   list.filter(g => stillTrue(Array.isArray(g) ? g[1] : g) && (!Array.isArray(g) || !idOf(g[0]) || present(idOf(g[0]))));
 export {
   STREET,

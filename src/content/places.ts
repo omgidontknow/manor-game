@@ -1,5 +1,6 @@
+import type { Place, PlaceId } from '../types.ts';
 const SLOTS = ['Morning', 'Afternoon', 'Evening'];
-const LOCS = {
+const LOCS: Record<PlaceId, Place> = {
   flat: {
     n: 'Your flat',
     x: 500,

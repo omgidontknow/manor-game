@@ -8,8 +8,9 @@
 import { NPCS } from './people.ts';
 import { MEMS } from './memories.ts';
 import { STORIES } from './events.ts';
+import type { RacketDef } from '../types.ts';
 
-const RACKETS = {
+const RACKETS: Record<string, RacketDef> = {
   round: {
     n: 'dealing round',
     open: 'hasPhoneLine',

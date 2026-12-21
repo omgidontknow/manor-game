@@ -1,8 +1,9 @@
 // The game state, and the few ways of reading a person that content needs. Content may use these
 // without importing the rules.
 import { NPCS } from './content/people.ts';
+import type { GameState } from './types.ts';
 
-let S;
+let S: GameState;
 const N = id => S.npc[id];
 const short = id => NPCS[id].sh || NPCS[id].n.replace(/^(PC|PCSO|DS) /, '').split(' ')[0];
 const regard = id => {

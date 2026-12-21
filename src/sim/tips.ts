@@ -12,6 +12,7 @@ import { addRep, aw } from './standing.ts';
 import { closeness } from './news.ts';
 import { oppDeal } from './money.ts';
 import { job } from './verbs.ts';
+import type { Action } from '../types.ts';
 
 function oppJob(o) {
   return job({
@@ -67,11 +68,11 @@ function oppGame(o) {
     }
   };
 }
-function oppActs(loc) {
+function oppActs(loc): Action[] {
   return (S.opps || [])
     .filter(o => o.loc === loc && o.exp >= S.day)
     .map(o => {
-      const a = o.game ? oppGame(o) : o.stake ? oppDeal(o) : oppJob(o);
+      const a: Action = o.game ? oppGame(o) : o.stake ? oppDeal(o) : oppJob(o);
       const run = a.run;
       a.run = s => {
         const n0 = S.today.length;
@@ -79,7 +80,7 @@ function oppActs(loc) {
         tagTip(n0, o, 'done');
         S.opps = S.opps.filter(x => x !== o);
       };
-      a.opp = 1;
+      a.opp = 1; // a tip being acted on
       a.oppK = o.k;
       return a;
     });

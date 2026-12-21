@@ -1,5 +1,6 @@
 // Facts the police can hold about you. w = how much it adds to the case.
-const FACTS = {
+import type { FactDef } from '../types.ts';
+const FACTS: Record<string, FactDef> = {
   hoodie: { t: 'Someone in a grey hoodie is behind the thefts', w: 2, look: 1 },
   highst: { t: 'A regular face hanging round the High Street shops', w: 1 },
   snatch: { t: 'Phone snatches by someone on foot, running towards Ferndale', w: 2 },

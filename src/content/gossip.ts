@@ -1,4 +1,5 @@
-const GOSSIP = [
+import type { Gossip } from '../types.ts';
+const GOSSIP: Gossip[] = [
   ['Taz', "Dex thinks he should be running things. Don't say I said that."],
   ['Sully', 'Pike was at the Arches again. Envelope job, I reckon.'],
   ['Ricky', "Ray's getting old. Everyone can smell it."],
@@ -12,14 +13,14 @@ const GOSSIP = [
   ]
 ];
 
-const SALTGOSSIP = [
+const SALTGOSSIP: Gossip[] = [
   ['Billy', "Forty years I gave those docks. Now it's all Connie's."],
   ['Dawn', "Mick drinks in here when his mum isn't looking."],
   ['Aisha', "Port police only search the vans they're told to search."],
   ['Yusuf', 'You can move anything on the river if you know the tide.']
 ];
-const GOSSIPS = {};
-const ASHGOSSIP = [
+const GOSSIPS: Record<string, Gossip[]> = {};
+const ASHGOSSIP: Gossip[] = [
   ['Kwame', "Velvet's queue was round the corner again. Julian's printing money."],
   ['Freddie', "Literally everyone at the Vine is on something. It's the economy."],
   ['Mira', "Rocco broke a lad's wrist on the door. Julian paid it away."],

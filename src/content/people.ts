@@ -1,6 +1,7 @@
 // ---------- Phase 2: people ----------
 // Starting feelings towards the player: t = trust, fe = fear, r = respect (each -10..10).
-const NPCS = {
+import type { FavourDef, Npc, NpcId } from '../types.ts';
+const NPCS: Record<NpcId, Npc> = {
   ray: {
     n: 'Ray Coyle',
     crowd: 'firm',
@@ -176,7 +177,7 @@ const NPCS = {
 };
 const RECRUIT = ['jaz', 'ricky', 'nadia', 'sully'];
 // Who hears about what you do to whom. 1 = friend (shares the feeling), -1 = rival (feels the opposite).
-const RELS = {
+const RELS: Record<NpcId, [NpcId, number][]> = {
   maureen: [
     ['jaz', 1],
     ['sully', 1],
@@ -207,7 +208,7 @@ const RELS = {
   bernie: [['taz', 1]],
   nadia: [['ricky', 1]]
 };
-const FAVOURS = {
+const FAVOURS: Record<NpcId, FavourDef> = {
   jaz: [
     "Help Jaz shift his mum's furniture",
     "Takes your afternoon. He won't forget it",
@@ -237,7 +238,7 @@ const FAVOURS = {
     'Helped me count a bag of cash'
   ]
 };
-const INTEL = {
+const INTEL: Record<NpcId, string> = {
   ray: "Dex thinks I don't see him. I see everything.",
   dex: "Shona's got Ray's ear. For now.",
   shona: "Dex skims off the top. I can't prove it yet.",

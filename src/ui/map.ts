@@ -7,6 +7,8 @@ import { homeLoc } from '../sim/home.ts';
 import { $ } from './dom.ts';
 import { save } from './platform.ts';
 
+// Saving the view waits until the wheel has been still for a moment.
+let saveTimer: ReturnType<typeof setTimeout>;
 const boroOf = id => LOCS[id].b || 'kf';
 const maxZoom = () => Math.max(1, S.vb[2] / 200);
 function curView() {
@@ -60,7 +62,7 @@ function drawMap() {
     : '';
   let extra = '';
   if (look === 'crew') {
-    const NOTES = {
+    const NOTES: Record<string, [string, number, number, string]> = {
       police: ['Old Bill. Avoid', 1, 19, 'end'],
       arches: ["Ray's lot", 0, 19, 'start'],
       station: ['phones!', 0, 19, 'end'],
@@ -228,8 +230,8 @@ function drawMap() {
       e.preventDefault();
       setZoom((S.zoom || 1) * Math.exp(-e.deltaY * 0.0015), toWorld(e.clientX, e.clientY), [e.clientX, e.clientY]);
       drawMap();
-      clearTimeout(svg._t);
-      svg._t = setTimeout(save, 300);
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(save, 300);
     },
     { passive: false }
   );

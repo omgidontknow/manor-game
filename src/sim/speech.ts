@@ -6,6 +6,7 @@
 //    you right now (who's here, police on the street, the hour, the weekday, what you're carrying);
 //  - memories: when something comes back, the line carries what you did and when, in their words.
 // Live AI voices (ui/voice.js) can still rewrite a line when switched on; this is what everyone gets by default.
+import type { Npc } from '../types.ts';
 
 // Which crowd's way of talking a person has: their own entry says, or it's worked out from who they are.
 // Police by their flag; violent people and firm muscle talk like the firm; people behind a counter or running a
@@ -22,7 +23,7 @@ import { locOf } from './people.ts';
 import { present } from './arches.ts';
 
 function inferCrowd(id) {
-  const d = NPCS[id] || {},
+  const d: Partial<Npc> = NPCS[id] || {},
     tr = d.tr || [],
     role = (d.role || '').toLowerCase();
   if (d.police) return 'police';

@@ -13,6 +13,7 @@ import { bossName, leave, myCorners, present, quitCrew, setRole } from './arches
 import { firmMembers, installBoss } from './firm.ts';
 import { addRep, aw } from './standing.ts';
 import { ownsFirm } from './own.ts';
+import type { Action } from '../types.ts';
 
 const ARCHES = CREWS.arches.roster;
 const WEIGHT = { ray: 3, lee: 3, dex: 2, shona: 1.5, taz: 1, kai: 0.5 };
@@ -225,7 +226,7 @@ function bossDay(news) {
   a.grip += (5 - a.grip) * 0.02;
   a.grip = Math.max(0, Math.min(10, a.grip));
   // Grip shows through people, never as a number.
-  const lines = [
+  const lines: [number, 'up' | 'down', string][] = [
     [7, 'up', "The lads would walk through walls for you right now. Don't waste it."],
     [4, 'down', 'Orders are taking longer to get done. People are checking with each other first.'],
     [2.5, 'down', 'People are talking at the Arches. Not to you.']
@@ -261,7 +262,7 @@ function bossDay(news) {
   }
 }
 
-function archesActs(id) {
+function archesActs(id): Action[] {
   if (id !== 'arches') return [];
   if (isBoss()) return [{ l: 'Check in with the crew', h: 'Show your face. Hear how things really are', run: checkIn }];
   if (!present(S.ar.boss) || S.ar.war || S.day - (S.ar.coupFailed || -99) < T.boss.coupCooldown) return [];

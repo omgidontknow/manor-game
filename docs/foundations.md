@@ -107,8 +107,12 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
 - **Progress, 21 December 2026:** every file is `.ts` (imports name `.ts`; only erasable type syntax, so Node runs
   the rules without a compile step). 17 functions were called with fewer arguments than they declare, which JS
   allows; their trailing parameters are now marked optional (220 errors). 139 errors remain, nearly all content
-  tables of mixed shape and objects built up field by field. Next: types for the game state, a person's state, a
-  memory, a place, a person, an action, a job and a story, then strict mode layer by layer.
+  tables of mixed shape and objects built up field by field.
+- **Progress, 21 December 2026 (later):** `tsc` is clean (0 errors) and is now a required check in `npm run check`
+  and CI. `src/types.ts` types the game state, a person's state, a memory, a fact, a firm, a place, a person, an
+  action, a job, a story and the content tables. Nothing in the game changed: the baseline hashes match. Typing
+  turned up one rules bug, now in the backlog: the firm's `connie` flag is read but never set. Next: strict mode
+  layer by layer, then string-literal id unions.
 
 ### 3. Commands and a pure step
 - Every player input becomes a plain-data command, such as `{type:'act', at:'market', act:'lift-phone'}`,
@@ -170,8 +174,8 @@ After step 9, go back to the backlog, starting with the playtest balance pass an
 2. **Where it ships:** GitHub Pages, as a claude.ai artifact, or both. Live AI voices only work in an artifact. This
    decides whether voices are part of the game or an optional extra, and whether the phrasebank must carry the game
    alone (recommended: it must, with voices on top).
-3. **Old saves:** migrate prototype saves into `v4`, or reset them once (recommended: one reset, since only playtest
-   saves exist).
+3. **Old saves:** decided 21 December 2026: reset them once in step 7. Protecting saves may become a requirement
+   later, so step 7's versioned saves must allow migration from then on.
 4. **UI approach for step 9:** a small library (recommended) or plain DOM.
 
 ## Risks

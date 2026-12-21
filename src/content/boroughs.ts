@@ -14,6 +14,7 @@ import { MEMS } from './memories.ts';
 import { STORIES } from './events.ts';
 import { VOICES } from './voices.ts';
 import { ASKS } from './asks.ts';
+import type { ActionSrc, Buyer, PlaceId } from '../types.ts';
 
 Object.assign(LOCS, {
   // Harrowgate
@@ -918,7 +919,7 @@ Object.assign(FACTS, {
 });
 
 // Who buys what. rates by kind of goods (0 = won't touch it). See the sellTo verb.
-const BUYERS = {
+const BUYERS: Record<string, Buyer> = {
   gaz: {
     who: 'gaz',
     rates: { car: 0.9, scrap: 0.75 },
@@ -1137,7 +1138,7 @@ const HARROW_ACTS = {
       }
     }
   ]
-};
+} satisfies Record<PlaceId, ActionSrc[]>;
 const HOLLINS_ACTS = {
   parade: [
     {
@@ -1364,7 +1365,7 @@ const HOLLINS_ACTS = {
       }
     }
   ]
-};
+} satisfies Record<PlaceId, ActionSrc[]>;
 Object.assign(ACTS, HARROW_ACTS, HOLLINS_ACTS);
 
 OPPS.push(

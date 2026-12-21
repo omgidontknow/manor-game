@@ -5,6 +5,7 @@
 // An action: {l, h, needs:[condition…], hint, do:[effect…]}
 // A job (a crime with risk): {job:{id, …odds and pay…, needs, hint, win, fail, onWin:[effect…]}}
 // A condition is [name, …args]; an effect is [verb, …args]. Text may hold {placeholders} filled from WORDS below.
+import type { Action } from '../types.ts';
 
 // Conditions an action can need.
 // Who at the Arches would put you forward for work: the boss or anyone in the crew who's met you and doesn't mind you.
@@ -51,7 +52,8 @@ import { home, homeRoom, roomWords, stashAtHome } from './home.ts';
 
 const archesCrewMet = () => [S.ar.boss].concat(firmMembers('arches')).filter(id => id && present(id) && N(id).met);
 const archesVouch = () => archesCrewMet().filter(id => regard(id) >= 1);
-const NEEDS = {
+// Other modules add their own entries (sim/init.ts), so the table is open.
+const NEEDS: Record<string, (...a: any[]) => boolean> = {
   cash: n => S.cash >= n,
   goods: (n = 1) => S.goods.length >= n,
   sellableTo: k => S.goods.some(g => (BUYERS[k].rates[g.k] || 0) > 0 || forBuyer(g, BUYERS[k].who)),
@@ -113,7 +115,8 @@ const WEEKDAY_WORDS = {
     return dayAhead(d) === 'tomorrow' ? 'tomorrow' : dateShort(d);
   }
 };
-const WORDS = {
+// Other modules add their own entries (sim/init.ts), so the table is open.
+const WORDS: Record<string, (...a: any[]) => string | number> = {
   ...WEEKDAY_WORDS,
   cash: c => money(c.cash),
   archesNoVouch: () => {
@@ -161,7 +164,8 @@ const fill = (t, c?) =>
   });
 
 // What actions can do.
-const VERBS = {
+// Other modules add their own entries (sim/init.ts), so the table is open.
+const VERBS: Record<string, (...a: any[]) => unknown> = {
   hostel: () => {
     S.cash -= T.homeless.hostel;
     S.spent += T.homeless.hostel;
@@ -388,7 +392,7 @@ const VERBS = {
       sold,
       (sold.length === 1
         ? b.line.replace(/\{n\} \w+\{s\}/, theItem(sold[0]))
-        : b.line.replace('{n}', sold.length).replace('{s}', sold.length > 1 ? 's' : '')
+        : b.line.replace('{n}', String(sold.length)).replace('{s}', sold.length > 1 ? 's' : '')
       ).replace('{cash}', money(t)) + (keep.length ? ` ${b.leaves}` : ''),
       'good'
     );
@@ -557,7 +561,7 @@ const placeFacts = at => {
   const j = (ACTS[at] || []).find(a => a.def && a.def.facts);
   return j ? j.def.facts : ['retailcctv'];
 };
-function orderActs(id) {
+function orderActs(id): Action[] {
   if (!S.order || S.order.got || orderPlace() !== id) return [];
   return [compile({ job: Object.assign({}, ORDER_JOB, { facts: placeFacts(id) }) })];
 }

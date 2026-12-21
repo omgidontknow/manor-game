@@ -6,6 +6,7 @@ import { remember } from './memory.ts';
 import { present } from './arches.ts';
 import { firmIsYours } from './firm.ts';
 import { isBoss } from './boss.ts';
+import type { Action } from '../types.ts';
 
 const carried = () => ({ items: S.goods.length + (S.order && S.order.got ? 1 : 0), deals: S.supply });
 // ---------- Ray's supply: the Thursday van at the Olympia ----------
@@ -48,7 +49,7 @@ function rayLearns(p, k, w, t, line) {
   return true;
 }
 
-function vanActs(id) {
+function vanActs(id): Action[] {
   if (!vanOpen()) return [];
   const A = [],
     T_ = T.van;

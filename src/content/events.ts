@@ -2,7 +2,8 @@
 // when: conditions (vocabulary in sim/verbs.js and sim/stories.js); repeats: can happen more than once.
 // A choice: l (label), h (hint), needs, do (effects), say (words shown after; effects may add their own).
 // Ids written @boss, @riser, @plotter, @warner mean whoever holds that place in the story right now.
-const STORIES = [
+import type { StoryDef } from '../types.ts';
+const STORIES: StoryDef[] = [
   {
     id: 'war',
     repeats: 1,

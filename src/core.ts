@@ -8,6 +8,7 @@ import { initAr } from './sim/arches.ts';
 import { knowAddress } from './sim/home.ts';
 import { theItem } from './sim/verbs.ts';
 import { noticeLead } from './sim/kostas.ts';
+import type { LogLine } from './types.ts';
 
 const UI = { changed() {}, dayEnded() {} };
 const ARREST_AT = T.police.arrestAt,
@@ -117,9 +118,9 @@ const rnd = () => {
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const between = (a, b) => Math.round(a + rnd() * (b - a));
-const chance = p => rnd() < p;
-const pick = a => a[Math.floor(rnd() * a.length)];
+const between = (a: number, b: number) => Math.round(a + rnd() * (b - a));
+const chance = (p: number) => rnd() < p;
+const pick = <T>(a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
 // Separate dice for words only (which line someone says), so showing text never changes what happens in the world.
 const rndF = () => {
   let t = (S.fseed = ((S.fseed ?? S.seed ^ 0x5bd1e995) + 0x6d2b79f5) | 0);
@@ -127,7 +128,7 @@ const rndF = () => {
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const pickF = a => a[Math.floor(rndF() * a.length)];
+const pickF = <T>(a: readonly T[]): T => a[Math.floor(rndF() * a.length)];
 const money = n => '£' + Math.round(n);
 // The calendar: day 1 is Monday 3 March. Players see dates, never day numbers.
 const CAL_START = Date.UTC(2025, 2, 3),
@@ -204,7 +205,7 @@ function tagGot(g0, n0) {
 }
 // A sale of things you got today is one update with how you got them: "Got a phone. Bernie took the phone for £48."
 function soldLog(sold, text, c) {
-  const es = sold.map(g => g.gotDay === S.day && S.today.find(x => x.id === g.gotId)).filter(Boolean);
+  const es = sold.map(g => g.gotDay === S.day && S.today.find(x => x.id === g.gotId)).filter(Boolean) as LogLine[];
   if (!sold.length || es.length !== sold.length) return log(text, c);
   const uniq = [...new Set(es)],
     first = t => (t.match(/^[^.!?]*[.!?]/) || [t])[0];

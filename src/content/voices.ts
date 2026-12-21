@@ -1,6 +1,7 @@
 // Voice sheets: how each person talks, what they'd never say, and what they care about.
 // The LLM gets these with every line it writes, along with lines the person has said before, so they stay consistent.
-const VOICES = {
+import type { Voice, NpcId } from '../types.ts';
+const VOICES: Record<NpcId, Voice> = {
   ray: {
     speech: 'Few words, slow, never raises his voice. Calls people "son" or "love" whatever their age',
     never: 'Swears at the player, explains himself, says sorry',

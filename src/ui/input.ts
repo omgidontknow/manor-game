@@ -21,32 +21,32 @@ import { act, noteOut, pact } from './controller.ts';
 
 $('map').addEventListener('click', e => {
   if (window.__dragged) return;
-  const g = e.target.closest('.loc');
+  const g = (e.target as HTMLInputElement).closest<HTMLButtonElement>('.loc');
   if (g) goTo(g.dataset.id);
 });
 $('map').addEventListener('keydown', e => {
-  const g = e.target.closest('.loc');
+  const g = (e.target as HTMLInputElement).closest<HTMLButtonElement>('.loc');
   if (g && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
     goTo(g.dataset.id);
-    document.querySelector(`.loc[data-id="${S.sel}"]`)?.focus();
+    (document.querySelector(`.loc[data-id="${S.sel}"]`) as HTMLElement | null)?.focus();
   }
 });
 $('panel').addEventListener('click', e => {
-  const p = e.target.closest('.pchip');
+  const p = (e.target as HTMLInputElement).closest<HTMLButtonElement>('.pchip');
   if (p) {
     S.person = p.dataset.p;
     save();
     render();
     return;
   }
-  if (e.target.closest('#backBtn')) {
+  if ((e.target as HTMLInputElement).closest<HTMLButtonElement>('#backBtn')) {
     S.person = null;
     save();
     render();
     return;
   }
-  const b = e.target.closest('.act');
+  const b = (e.target as HTMLInputElement).closest<HTMLButtonElement>('.act');
   if (b && !b.disabled) {
     if (b.dataset.c) {
       const n0 = S.today.length;
@@ -59,16 +59,16 @@ $('panel').addEventListener('click', e => {
     } else if (b.dataset.pa != null) pact(+b.dataset.pa);
     else act(+b.dataset.i);
   }
-  if (e.target.id === 'endBtn') endDay();
+  if ((e.target as HTMLInputElement).id === 'endBtn') endDay();
 });
 
 $('debug').addEventListener('change', e => {
-  S.debug = e.target.checked;
+  S.debug = (e.target as HTMLInputElement).checked;
   save();
   render();
 });
 $('voicesChk').addEventListener('change', e => {
-  S.voices = e.target.checked;
+  S.voices = (e.target as HTMLInputElement).checked;
   save();
 });
 const newGame = $('newGame'),
@@ -85,7 +85,7 @@ newGame.addEventListener('click', () => {
     newGame.textContent = 'New game';
     confirmNew();
   } else {
-    newGame.dataset.armed = 1;
+    newGame.dataset.armed = '1';
     newGame.textContent = 'Tap again to wipe your save';
     setTimeout(() => {
       delete newGame.dataset.armed;
@@ -108,17 +108,17 @@ function goTo(id) {
 
 // History: show older days a week at a time, or fold back to the last few.
 document.addEventListener('click', e => {
-  if (e.target.id === 'talkMore') {
+  if ((e.target as HTMLInputElement).id === 'talkMore') {
     setTalkShown(talkShown + 6);
     renderStanding();
-  } else if (e.target.id === 'talkLess') {
+  } else if ((e.target as HTMLInputElement).id === 'talkLess') {
     setTalkShown(TALK_START);
     renderStanding();
     $('talkabout').scrollIntoView({ block: 'start' });
-  } else if (e.target.id === 'diaryMore') {
+  } else if ((e.target as HTMLInputElement).id === 'diaryMore') {
     setDiaryShown(diaryShown + 7);
     render();
-  } else if (e.target.id === 'diaryLess') {
+  } else if ((e.target as HTMLInputElement).id === 'diaryLess') {
     setDiaryShown(DIARY_START);
     render();
     $('diary').scrollIntoView({ block: 'start' });

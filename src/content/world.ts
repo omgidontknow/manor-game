@@ -1,5 +1,6 @@
 // The boroughs of Thamesford. Each has a beat officer, a local who passes on what people say about you,
 // a gossip pool, where its name sits on the map, and milestones as your name spreads there.
+import type { Community } from '../types.ts';
 const BOROUGHS = {
   kf: {
     n: 'Kilnfield',
@@ -80,7 +81,7 @@ const COPHE = {
 const CORNERS = { north: 'North Tower corner', south: 'South Tower corner', rec: 'Rec ground corner' };
 const CORNER_LOC = { north: 'ferndale', south: 'ferndale', rec: 'rec' }; // where each corner is on the map
 
-const COMMUNITIES = [
+const COMMUNITIES: Community[] = [
   ['The Arches crew', ['ray', 'dex', 'shona', 'lee', 'taz', 'kai']],
   ['Ferndale estate', ['jaz', 'maureen', 'sully', 'kai', 'taz']],
   ['The Wharf firm', ['connie', 'mick', 'tuan', 'deano', 'barlow']],

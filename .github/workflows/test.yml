@@ -12,6 +12,8 @@ jobs:
       - run: npm ci
       - name: Formatting (npm run format fixes it)
         run: npx prettier --check .
+      - name: Types
+        run: npx tsc -p .
       - name: Build
         run: npm run build
       - name: Rules, content and balance

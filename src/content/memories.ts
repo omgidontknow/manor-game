@@ -1,8 +1,9 @@
 // What people remember, by type. Memories store a type and its details; the words are built from these when shown.
 // t: the words (a template, {name} filled from the memory's details); kind: money, favour, talk, threat, harm or heard.
 import { short } from '../state.ts';
+import type { MemoryType } from '../types.ts';
 
-const MEMS = {
+const MEMS: Record<string, MemoryType> = {
   'came-through-for-my-buyer': { t: 'Came through for my buyer', kind: 'favour' },
   'brings-me-good-stuff': { t: 'Brings me good stuff', kind: 'money' },
   'reliable-on-the-runs': { t: 'Reliable on the runs', kind: 'favour' },

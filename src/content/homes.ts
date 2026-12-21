@@ -4,8 +4,9 @@
 import { LOCS } from './places.ts';
 import { FACTS } from './facts.ts';
 import { N, regard } from '../state.ts';
+import type { Action, ActionSrc, HomeDef } from '../types.ts';
 
-const HOMES = {
+const HOMES: Record<string, HomeDef> = {
   flat: {
     n: 'Your flat',
     loc: 'flat',
@@ -162,6 +163,6 @@ const HOME_ACTS = [
       ['say', "Binned the grey hoodie and got a haircut. That description doesn't fit you any more.", 'good']
     ]
   }
-];
+] satisfies ActionSrc[] as unknown as Action[];
 Object.assign(FACTS, { raid: { t: 'Police raided your home and found stolen goods or drugs', w: 4 } });
 export { HOMES, HOME_ACTS };

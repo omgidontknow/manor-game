@@ -5,6 +5,7 @@
 //   say   the line added to the result    odds/pay  whether repeats lower the odds and the takings (attention always rises)
 // What Bernie asks for, and where it's to be had. An order is stolen at the place it names, never anywhere else,
 // and Bernie only asks for things from places you know.
+import type { Action, ActionSrc, PlaceId } from '../types.ts';
 const ORDERS = [
   { item: 'games console', at: 'retail' },
   { item: 'power drill', at: 'retail' },
@@ -428,7 +429,7 @@ const ACTS = {
       ]
     }
   ]
-};
+} satisfies Record<PlaceId, ActionSrc[]> as unknown as Record<PlaceId, Action[]>;
 const SALT_ACTS = {
   pier: [
     {
@@ -611,7 +612,7 @@ const SALT_ACTS = {
       }
     }
   ]
-};
+} satisfies Record<PlaceId, ActionSrc[]>;
 const ASH_ACTS = {
   cafe: [{ l: 'Read the Thamesford Gazette', h: 'Free. The crime pages are usually right', do: [['gazette']] }],
   barber: [
@@ -740,7 +741,7 @@ const ASH_ACTS = {
     }
   ],
   nick: []
-};
+} satisfies Record<PlaceId, ActionSrc[]>;
 const LOCK_ACTS = [
   {
     l: 'Stash everything',
@@ -754,6 +755,6 @@ const LOCK_ACTS = [
     hint: '{stashed} stored here',
     do: [['collectLockup'], ['say', 'Took everything out of the lock-up.']]
   }
-];
+] satisfies ActionSrc[];
 Object.assign(ACTS, SALT_ACTS, ASH_ACTS, { lockup: LOCK_ACTS });
 export { ORDERS, ORDER_JOB, REPEATS, ACTS, SALT_ACTS, ASH_ACTS, LOCK_ACTS };

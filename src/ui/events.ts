@@ -14,7 +14,7 @@ function showEvent() {
   $('modal').classList.add('open');
 }
 document.getElementById('sheet').addEventListener('click', e => {
-  const b = e.target.closest('[data-ev]');
+  const b = (e.target as HTMLInputElement).closest<HTMLButtonElement>('[data-ev]');
   if (!b || b.disabled) return;
   const out = chooseEvent(+b.dataset.ev);
   if (out == null) return;
