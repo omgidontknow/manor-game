@@ -8,6 +8,7 @@ Priority: **Now**, **Next**, **Later**.
 
 | Item | Area | Notes |
 | --- | --- | --- |
+| Foundations: modules, types, pure step, saves | Engineering | Plan in docs/foundations.md, steps 0–9 in order, no new features meanwhile. Four owner decisions at the end of the plan. |
 | Playtest balance: tips, homes, raids and boss mode | Balance | Everything so far is tuned by bots, not by play. Bots are raided in most runs and arrested 4–5 times in 60 days. |
 | Check live NPC voices work end to end | Voices | Opt-in now (Playtest panel). Never seen working in testing: the sandbox can't reach Claude. |
 

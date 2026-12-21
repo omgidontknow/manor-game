@@ -933,6 +933,8 @@ Because the player sees no numbers, developers need to see all of them. Build th
 
 ## Where the prototype stands
 
+The plan for closing the gaps below is in `docs/foundations.md`.
+
 | Principle | Prototype today |
 | --- | --- |
 | Layers | Done: separate source files for tuning, content, core, reveal, rules and interface, built into one page |

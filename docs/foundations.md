@@ -1,0 +1,141 @@
+# Manor: foundations plan
+
+Written 21 December 2026. This plan takes Manor from a prototype to a base that a full game can be built on. It brings
+the code into line with the engineering principles in Part 4 of `docs/design.md`. Those principles stay right; the
+code follows them only partly.
+
+## Why now
+
+The game is small: about 3,800 lines of source and 840 lines of tests, with content lint, invariants, replay
+determinism, balance bots, the audit and a phone smoke test already in place. Every item in "Next" (a phrasebank of
+about 3,500 lines, the arrest pipeline, front businesses, firms that need each other, the mobile redesign) would make
+these changes bigger and riskier later. The tests we have are the safety net that makes a careful port possible now.
+
+## Ground rules for the port
+
+- **No new features while it runs.** Every step either changes no behaviour, or says exactly what it changes.
+- **Step by step, not one big rewrite.** Each step is its own branch and commit series, and `main` stays playable
+  after every step.
+- **Prove nothing moved.** Before starting, record a baseline: replay hashes for a fixed set of seeds and action
+  lists, the balance bot numbers, and the audit output. Steps that change no behaviour must match the baseline
+  exactly.
+- **Say it when the balance moves.** Step 4 changes the dice on purpose. Rerecord the baseline then, and write down
+  the before and after bot numbers and the reason, as `CLAUDE.md` asks.
+
+## What's in good shape
+
+Content is data, actions and stories are declared (`a.src`, linted), tuning lives in one file, the reveal layer
+exists, memories and news are facts, the sim runs headless, and CI tests every push and publishes to Pages. Keep
+all of this.
+
+## What holds the game back
+
+| Problem | Where | Why it matters |
+| --- | --- | --- |
+| One shared global scope | `build.py` joins about 55 files in a fixed order; the sim export list is about 150 names, kept by hand, with duplicates | Order bugs, hidden dependencies, no editor help, and the test interface drifts |
+| Code that's hard to read | 367 lines over 200 characters; dense one-line functions | Slow to review, easy to break, hard for anyone new |
+| Global mutable state | `S` is read and written about 1,500 times across rules and UI | No pure step, so no true command log; the UI can reach into state |
+| One dice stream for every rule | `rnd()` in `core.js` (words already have their own) | One new roll anywhere shifts every later outcome, so balance changes are noisy |
+| The player's own log is sentences | `log()` in `core.js` | Blocks LLM fact packets, an evidence-based arrest pipeline and a structured history |
+| Saves patched as they load | `migrate()` in `core.js`; save key `manor-phase0-v1` | Real players' saves will break silently as the content changes |
+| The day's order lives in code | `sim/day.js` | New systems (prison, fronts, firm wars) mean editing old ones |
+| Screens redrawn as HTML strings | `ui/render.js` and the other UI files | Fine for now; needs a deliberate pattern before the mobile redesign |
+
+## Steps
+
+Each step lists when it counts as done. Do them in order: later steps rely on earlier ones.
+
+### 0. Baseline and freeze
+- Add a test that saves replay fixtures: about 10 seeds × 60 days of bot play. Each fixture is a seed, the action
+  list, and a hash of the final state and log.
+- Record the bot numbers and the audit summary in `tests/baseline.json`.
+- **Done when:** `node tests/run.js` checks the fixtures, and the baseline is committed.
+
+### 1. Modules and toolchain (no behaviour change)
+- Move to ES modules with explicit `import` and `export`. Use esbuild or Vite to build one self-contained
+  `dist/manor.html`, so it still works on Pages and as a claude.ai artifact.
+- Start with `allowJs` and `checkJs`, so the type checker runs over the current files without converting them yet.
+- Replace the hand-kept export list: tests import the sim modules directly.
+- Run a formatter (Prettier) over all the source once, in its own commit, so that later diffs are readable.
+- **Done when:** the build, tests, audit and UI test pass with the same commands (through `npm`), and the replay
+  hashes match the baseline.
+
+### 2. Types for state and content
+- Convert to TypeScript, starting from the bottom layer: tuning, content, core, then the rules, then the UI.
+- Type `GameState`, `Npc`, `Place`, `Action`, `Story`, `Memory`, `Fact` and `Command`. Ids are string-literal unions
+  built from the content, so a mistyped `dex` fails to compile.
+- Where the type checker now enforces a content lint rule, keep the lint test anyway: it also checks content data.
+- **Done when:** `tsc --noEmit` is clean in strict mode, and the hashes match.
+
+### 3. Commands and a pure step
+- Every player input becomes a plain-data command, such as `{type:'act', at:'market', act:'lift-phone'}`,
+  `{type:'endDay'}` or `{type:'choose', event:'…', i:1}`. Actions are already declared as data, so a command names
+  an action by id instead of passing its function.
+- One entry point: `step(state, command) → { state, facts }`. The rules stop reading a global `S`. Pass state in
+  instead (mutating a draft inside `step` is fine; nothing outside it may).
+- The UI only calls `dispatch(command)` and draws what comes back. Views never mutate state.
+- The save holds the seed, the commands so far and a snapshot. The debug panel can export the commands as a replay.
+- **Done when:** UI code has no writes to state, the game replays from its command log, and the hashes match.
+
+### 4. Separate dice per system (changes the balance on purpose)
+- Split the dice: one seeded stream for each of police, people and perception, jobs, firms, tips, events and words,
+  each made from the game seed and a fixed label.
+- Rerecord the baseline. Write the bot numbers before and after into this file and the commit message.
+- **Done when:** adding a dice roll in one system leaves the other systems' replay fixtures unchanged. Add a test
+  for exactly that.
+
+### 5. The day as a pipeline
+- The night runs as an ordered list of registered systems (police, perception, memory, firms, tips, gossip, wages
+  and rent, news). Each system owns a slice of the state and emits facts.
+- Values that can be worked out from state are worked out, not stored (the "one door" rule, by construction).
+- **Done when:** adding a system means registering it in one place, with no edits to the others, and the hashes
+  match.
+
+### 6. Facts first, everywhere
+- The player's own actions produce structured facts, such as `{k:'sold', who:'bernie', item:'phone', amount:48}`.
+  The telling layer turns facts into sentences. The day log stores facts, and the words are worked out when shown.
+- This gives the LLM voices their fact packets, and gives the arrest pipeline its evidence.
+- **Done when:** nothing in the rules writes a sentence the player sees, the audit checks words against facts
+  directly, and the hashes match (or any text-only differences are listed).
+
+### 7. Versioned saves
+- New save format `v4`, holding the command log and a snapshot. Migrations run in order, one function per version,
+  each tested against a real saved file in `tests/saves/`.
+- A content check: an id that disappears needs a declared replacement or a removal.
+- **Done when:** old prototype saves either migrate or are refused with a clear "start a new game" message (owner
+  decision below), and migrations have tests.
+
+### 8. Tools for seeing inside
+- A dev panel behind `?dev=1`: every hidden value, set the seed, jump forward N days, export and import a replay,
+  and "why" for the last outcome (the facts and tuning entries that decided it).
+- **Done when:** a playtest report can include a replay that reproduces it exactly.
+
+### 9. UI foundation (before the mobile redesign)
+- Pick one way to build screens and use it everywhere. A small view library (for example Preact or Lit) costs a few
+  KB and still bundles into one file. A strict plain-DOM pattern with keyed updates also works.
+- The map is a separate component that knows nothing about crime. Status bar, tab bar and bottom sheet are built as
+  reusable pieces.
+- Text stays selectable, and redraws only touch what changed.
+- **Done when:** one existing screen is rebuilt on the new pattern, and the phone smoke test covers it. The mobile
+  redesign in the backlog then builds on this.
+
+After step 9, go back to the backlog, starting with the playtest balance pass and the phrasebank.
+
+## Decisions for the owner
+
+1. **TypeScript:** recommended (steps 1–2). The alternative is plain JS with `checkJs` and JSDoc types: less to
+   change, weaker checks.
+2. **Where it ships:** GitHub Pages, as a claude.ai artifact, or both. Live AI voices only work in an artifact. This
+   decides whether voices are part of the game or an optional extra, and whether the phrasebank must carry the game
+   alone (recommended: it must, with voices on top).
+3. **Old saves:** migrate prototype saves into `v4`, or reset them once (recommended: one reset, since only playtest
+   saves exist).
+4. **UI approach for step 9:** a small library (recommended) or plain DOM.
+
+## Risks
+
+- **A port that drags on and stalls features.** Each step is limited to a few sessions, and `main` stays playable
+  throughout.
+- **Silent behaviour drift.** The replay hashes and the audit catch it. Only step 4 is allowed to move them, and it
+  says so.
+- **The single-file build.** Check early in step 1 that the bundled file still runs as a claude.ai artifact.
