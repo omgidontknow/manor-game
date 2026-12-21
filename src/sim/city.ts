@@ -1,8 +1,8 @@
 // Gradual reveal of the city: one new place a night once your reach is big enough.
 import { T } from '../tuning.ts';
 import { LOCS } from '../content/places.ts';
-import { S } from '../state.ts';
-import type { Said } from '../types.ts';
+import { S, keys } from '../state.ts';
+import type { PlaceId, Said } from '../types.ts';
 
 const reach = () =>
   (S.rep || 0) * T.reach.perAwareness +
@@ -10,7 +10,7 @@ const reach = () =>
   Object.values(S.npc).filter(x => x.met).length * T.reach.perPersonMet;
 function revealDay(news: Said[]) {
   const r = reach();
-  const next = Object.keys(LOCS)
+  const next = keys(LOCS)
     .filter(id => !S.seen.includes(id) && LOCS[id].rv != null && LOCS[id].rv! <= r)
     .sort((a, b) => LOCS[a].rv! - LOCS[b].rv!)[0];
   if (next) {
@@ -54,7 +54,7 @@ function targetView() {
   }
   return [x0, y0, w, h];
 }
-const KF_IDS = [
+const KF_IDS: PlaceId[] = [
   'flat',
   'ferndale',
   'arches',

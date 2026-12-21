@@ -1,6 +1,6 @@
 import type { Place, PlaceId } from '../types.ts';
 const SLOTS = ['Morning', 'Afternoon', 'Evening'];
-const LOCS: Record<PlaceId, Place> = {
+const LOCS_BASE = {
   flat: {
     n: 'Your flat',
     x: 500,
@@ -81,10 +81,11 @@ const LOCS: Record<PlaceId, Place> = {
   },
   carwash: { n: 'Car wash', x: 700, y: 562, who: 'Nadia', d: 'Cash only. Nadia drives for whoever pays.' },
   police: { n: 'Police station', x: 762, y: 400, who: 'DS Webb, PC Reid, PCSO Pike', d: 'Best walked past quickly.' }
-};
+} satisfies Record<string, Place>;
+const LOCS = LOCS_BASE as Record<PlaceId, Place>; // filled in below and by other content files
 
 // ---------- Thamesford beyond Kilnfield: places, people, looks ----------
-Object.assign(LOCS, {
+const LOCS_MORE = {
   lockup: {
     n: 'Your lock-up',
     x: 590,
@@ -262,7 +263,8 @@ Object.assign(LOCS, {
     d: 'A glass headquarters. The organised crime unit works on the fourth floor.',
     intro: ['Pike', "There's a DI at Central asking about Kilnfield. Nair. She's not like Webb."]
   }
-});
+} satisfies Record<string, Place>;
+Object.assign(LOCS, LOCS_MORE);
 
 LOCS.arches.dYou = 'Your garage now. The crew look up when you walk in, and wait to hear what you want.';
-export { SLOTS, LOCS };
+export { SLOTS, LOCS, LOCS_BASE, LOCS_MORE };

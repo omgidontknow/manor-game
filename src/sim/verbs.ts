@@ -606,8 +606,8 @@ function lintAction(def: Partial<ActionDef> & { job?: JobDef; win?: string }) {
 }
 // What this module adds to the shared tables. sim/init.js runs it once all content has loaded.
 function initVerbs() {
-  Object.keys(ACTS).forEach(k => {
-    ACTS[k] = ACTS[k].map(compile);
+  keys(ACTS).forEach(k => {
+    ACTS[k] = ACTS[k]!.map(compile);
   });
   HOME_ACTS.forEach((a, i) => {
     HOME_ACTS[i] = compile(a);

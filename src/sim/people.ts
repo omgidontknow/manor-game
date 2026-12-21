@@ -44,7 +44,7 @@ const locOf = (id: NpcId) => {
   if (k && !isOut(N(id))) return CORNER_LOC[k];
   const rk = racketOf(id);
   if (rk && !isOut(N(id))) return RACKETS[rk].where; // running a racket: where it's run from
-  const runs = S.firms && Object.keys(S.firms).find(f => S.firms[f].installed === id && S.firms[f].boss === id);
+  const runs = S.firms && keys(S.firms).find(f => S.firms[f].installed === id && S.firms[f].boss === id);
   if (runs) return FIRMS[runs].base; // running a firm for you: at its base
   const l = N(id).loc || NPCS[id].loc,
     c = crewOf(id);

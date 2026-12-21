@@ -123,6 +123,21 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
   - The same `!` marks job and tip fields that only some kinds carry (a game tip's stake, a goods job's item).
     Unions by kind, as for rackets, would let the checker prove them. Follow-up.
   - Next: string-literal id unions, so a mistyped `dex` fails to compile.
+- **Progress, 21 December 2026 (ids):** ids are string-literal unions, so a mistyped id fails to compile.
+  `tests/ids.ts` holds deliberate typos marked `@ts-expect-error`, and `tsc` checks them. The baseline matches.
+  - `NpcId` and `PlaceId` are the keys of the content tables. Each `Object.assign` that added to `NPCS` or
+    `LOCS` is now a named table checked against `Npc` or `Place`. `FirmId` and `BoroughId` are written out
+    in `types.ts`, because deriving them would be circular (a borough names its officer, and a person names
+    their borough). The tables are typed by them, so a missing or extra entry fails to compile.
+  - `BossId` is a person or `'you'`. `CornerHolder` adds `'arches'`, and `RacketFirm` adds your own firm,
+    `'own'`. `npc(boss)` in `state.ts` marks code that has already ruled you out. It throws if the boss is you;
+    the same calls already crashed in that case.
+  - `keys()` is `Object.keys` typed by the table. Tables that list only some people or places are `Partial`.
+  - The ids caught some wrong parameter types from the earlier name-based pass: an action id, a place or a name
+    typed as a person (`reps`, `goTo`, `vanActs`, `catchUp`). One call relied on luck: founding a firm passed
+    the borough `'kf'` as a place. No place has that id, so the word spread round Kilnfield as rumour, which
+    looks like the intent. It is now an explicit `addRepBorough(2, 'kf')`, with the same effect.
+  - Facts stay plain strings: some fact ids are made during play (`grass-sully`).
 
 ### 3. Commands and a pure step
 - Every player input becomes a plain-data command, such as `{type:'act', at:'market', act:'lift-phone'}`,

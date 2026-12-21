@@ -14,9 +14,9 @@ import { MEMS } from './memories.ts';
 import { STORIES } from './events.ts';
 import { VOICES } from './voices.ts';
 import { ASKS } from './asks.ts';
-import type { ActionSrc, Buyer, Npc, NpcId, PlaceId } from '../types.ts';
+import type { ActionSrc, Buyer, Npc, NpcId, Place, PlaceId } from '../types.ts';
 
-Object.assign(LOCS, {
+const BOROUGH_LOCS = {
   // Harrowgate
   wholesale: {
     n: 'Harrowgate wholesale market',
@@ -208,7 +208,8 @@ Object.assign(LOCS, {
     d: 'Hoardings, cranes and a site office. The Quinlans build half of Hollins Park, and get the contracts first.',
     intro: ['Hugo', 'Quinlan Construction have the big site on Hollins Road. I sit on the committee that approved it.']
   }
-});
+} satisfies Record<string, Place>;
+Object.assign(LOCS, BOROUGH_LOCS);
 
 const BOROUGH_NPCS = {
   // The Novak yard
@@ -1139,7 +1140,7 @@ const HARROW_ACTS = {
       }
     }
   ]
-} satisfies Record<PlaceId, ActionSrc[]>;
+} satisfies Partial<Record<PlaceId, ActionSrc[]>>;
 const HOLLINS_ACTS = {
   parade: [
     {
@@ -1366,7 +1367,7 @@ const HOLLINS_ACTS = {
       }
     }
   ]
-} satisfies Record<PlaceId, ActionSrc[]>;
+} satisfies Partial<Record<PlaceId, ActionSrc[]>>;
 Object.assign(ACTS, HARROW_ACTS, HOLLINS_ACTS);
 
 OPPS.push(
@@ -1651,4 +1652,4 @@ Object.assign(MEMS, {
   'used-me': { t: 'Used me', kind: 'threat' },
   'helped-me-when-i-was-desperate': { t: 'Helped me when I was desperate', kind: 'favour' }
 });
-export { BOROUGH_NPCS, BUYERS, SELL_TO, NO_BUYER, HARROW_ACTS, HOLLINS_ACTS };
+export { BOROUGH_LOCS, BOROUGH_NPCS, BUYERS, SELL_TO, NO_BUYER, HARROW_ACTS, HOLLINS_ACTS };

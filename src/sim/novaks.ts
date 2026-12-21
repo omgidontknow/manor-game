@@ -45,7 +45,7 @@ function installFrom(f: FirmId, id: NpcId) {
 //  - the police case on them grows, slowly; if it lands, they're lifted and the firm passes on.
 // Plus the slow police case on a boss who isn't yours (Marek's, which can open the door for you).
 function firmDay(news: Said[]) {
-  for (const f of Object.keys(S.firms)) {
+  for (const f of keys(S.firms)) {
     const F = S.firms[f],
       P = T.firms;
     if (f === 'arches' && !(F.installed && firmIsYours('arches'))) continue; // the Arches has its own rules until someone runs it for you

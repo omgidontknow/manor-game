@@ -1,6 +1,6 @@
 import { LOCS } from '../content/places.ts';
 import { BG, BORO, WIN } from '../content/mapart.ts';
-import { S } from '../state.ts';
+import { S, keys } from '../state.ts';
 import { streetLevel } from '../reveal.ts';
 import { locOf } from '../sim/people.ts';
 import { homeLoc } from '../sim/home.ts';
@@ -75,7 +75,7 @@ function drawMap() {
     : '';
   let extra = '';
   if (look === 'crew') {
-    const NOTES: Record<string, [string, number, number, string]> = {
+    const NOTES: Partial<Record<PlaceId, [string, number, number, string]>> = {
       police: ['Old Bill. Avoid', 1, 19, 'end'],
       arches: ["Ray's lot", 0, 19, 'start'],
       station: ['phones!', 0, 19, 'end'],
@@ -89,9 +89,10 @@ function drawMap() {
       boats: ['Lena (papers)', 0, 19, 'start']
     };
     if (!few)
-      extra = Object.entries(NOTES)
-        .filter(([id]) => seen.includes(id))
-        .map(([id, [t, red, dy, side]]) => {
+      extra = keys(NOTES)
+        .filter(id => seen.includes(id))
+        .map(id => {
+          const [t, red, dy, side] = NOTES[id]!;
           const l = LOCS[id],
             end = side === 'end';
           return `<text class="note${red ? ' red' : ''}" x="${end ? l.x - 14 * k : l.x + 14 * k}" y="${l.y + dy * k}" text-anchor="${side}" style="font-size:${13 * k}px" transform="rotate(-3 ${l.x} ${l.y + dy * k})">${t}</text>`;

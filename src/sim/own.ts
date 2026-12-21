@@ -11,10 +11,10 @@ import { remember } from './memory.ts';
 import { cornerOf, has } from './people.ts';
 import { present, quitCrew, setRole } from './arches.ts';
 import { firmIsYours } from './firm.ts';
-import { addRep } from './standing.ts';
+import { addRepBorough } from './standing.ts';
 import { installArches, isBoss } from './boss.ts';
 import { NEEDS, VERBS, WORDS } from './verbs.ts';
-import type { Action, BossId, FirmId, GameState, NpcId, PlaceId, Racket, Said } from '../types.ts';
+import type { Action, BossId, FirmId, GameState, NpcId, PlaceId, Racket, RacketFirm, Said } from '../types.ts';
 
 const ownsFirm = () => !!S.own;
 // Saves from before rackets belonged to firms
@@ -22,7 +22,7 @@ function migrateRackets(s: GameState) {
   const old = s.own && byName(s.own);
   if (old && old.rackets) {
     s.rk = s.rk || {};
-    for (const [k, id] of Object.entries(old.rackets)) s.rk[k] = { firm: 'own', worker: id } as Racket; // no since: as it was
+    for (const [k, id] of Object.entries(old.rackets)) s.rk[k] = { firm: 'own', worker: id as NpcId } as Racket; // no since: as it was
     delete old.rackets;
   }
 }
@@ -37,11 +37,11 @@ const crewNow = () => keys(NPCS).filter(id => N(id).crew && present(id) && !isOu
 // a racket you could start (you've got the contact and nobody else took it), or one that's already running
 const racketsOpen = () =>
   Object.keys(RACKETS).filter(k => rkOf(k) || (!(S.rkLost || {})[k] && NEEDS[RACKETS[k].open]()));
-const firmLabel = (f: FirmId) => (f === 'own' ? S.own!.n : FIRMS[f].n);
+const firmLabel = (f: RacketFirm) => (f === 'own' ? S.own!.n : FIRMS[f].n);
 // Firms you control, and how: direct (you choose the workers) or through their boss.
 // Who staffs a firm's rackets: you (direct) or its boss.
 interface Control {
-  f: FirmId;
+  f: RacketFirm;
   direct: boolean;
   boss: BossId;
 }
@@ -49,16 +49,16 @@ function firmsYouControl() {
   const out: Control[] = [];
   if (S.own) out.push({ f: 'own', direct: !S.own.runBy, boss: S.own.runBy || 'you' });
   if (isBoss()) out.push({ f: 'arches', direct: true, boss: 'you' });
-  Object.keys(S.firms).forEach(f => {
+  keys(S.firms).forEach(f => {
     if (firmIsYours(f) && S.firms[f].boss !== 'you' && S.firms[f].installed)
       out.push({ f, direct: false, boss: S.firms[f].boss! });
   });
   return out;
 }
 const directFirm = () => firmsYouControl().find(c => c.direct);
-const controls = (f: FirmId) => firmsYouControl().find(c => c.f === f);
+const controls = (f: RacketFirm) => firmsYouControl().find(c => c.f === f);
 // A strong reason to turn a racket down, in the boss's words; or null.
-function refusal(b: NpcId, f: FirmId, k: string) {
+function refusal(b: NpcId, f: RacketFirm, k: string) {
   const R = RACKETS[k],
     held = Object.values(S.rk || {}).filter(r => r.firm === f).length;
   if (regard(b) < 0) return 'Not while you treat me like this.';
@@ -69,10 +69,10 @@ function refusal(b: NpcId, f: FirmId, k: string) {
   return null;
 }
 // How well a racket suits the firm holding it: more money and less heat where it fits, the reverse where it doesn't.
-const fit = (k: string, f: FirmId) => (f === 'own' ? 1 : RACKETS[k].suits.includes(f) ? 1.2 : 0.8);
+const fit = (k: string, f: RacketFirm) => (f === 'own' ? 1 : RACKETS[k].suits.includes(f) ? 1.2 : 0.8);
 
 // Putting crew on a racket and taking them off (a firm you run yourself), from its place or their card.
-function putOnRacket(id: NpcId, k: string, f: FirmId) {
+function putOnRacket(id: NpcId, k: string, f: RacketFirm) {
   const R = RACKETS[k],
     nm = short(id);
   return {
@@ -280,7 +280,7 @@ function racketDay(news: Said[]) {
   }
 }
 // A firm that stops answering to you takes the rackets it held with it.
-function firmTakesRackets(f: FirmId) {
+function firmTakesRackets(f: RacketFirm) {
   Object.keys(S.rk || {}).forEach(k => {
     if (S.rk![k].firm === f) {
       delete S.rk![k];
@@ -356,7 +356,7 @@ function initOwn() {
   Object.assign(VERBS, {
     found: (name: string) => {
       S.own = { n: name, day: S.day, tax: 0, runBy: null };
-      addRep(2, 'kf');
+      addRepBorough(2, 'kf');
       if (isBoss()) S.flags.ownSplit = 1;
       return `${name.charAt(0).toUpperCase() + name.slice(1)} it is.${isBoss() ? " You can't run this and the Arches both: one of them needs someone in charge." : " Put your crew on the rackets from the places they're run, or from their cards."}`;
     },

@@ -28,14 +28,25 @@ function hear(id: NpcId, n: number) {
   x.aw = Math.max(0, Math.min(10, (x.aw || 0) + n));
 }
 const npcsAt = (loc: PlaceId) => keys(NPCS).filter(id => !NPCS[id].police && present(id) && locOf(id) === loc);
+// Word of something you did: whoever is there sees it; if nobody is, it goes round the borough as rumour.
 function addRep(n: number, loc?: PlaceId) {
   loc = loc || S.sel || 'flat';
   const here = npcsAt(loc);
   if (here.length) here.forEach(id => hear(id, n * T.perception.witnessed));
-  else
-    keys(NPCS)
-      .filter(id => !NPCS[id].police && present(id) && boroOfLoc(locOf(id)) === boroOfLoc(loc))
-      .forEach(id => hear(id, n * T.perception.rumour));
+  else rumour(n, boroOfLoc(loc));
+  toTheirFace(n);
+}
+// Something nobody saw happen, that the whole borough hears about (founding a firm).
+function addRepBorough(n: number, b: BoroughId) {
+  rumour(n, b);
+  toTheirFace(n);
+}
+function rumour(n: number, b: BoroughId) {
+  keys(NPCS)
+    .filter(id => !NPCS[id].police && present(id) && boroOfLoc(locOf(id)) === b)
+    .forEach(id => hear(id, n * T.perception.rumour));
+}
+function toTheirFace(n: number) {
   if (S.person && !NPCS[S.person].police) hear(S.person, n * T.perception.toTheirFace);
   S.rep = keys(NPCS).reduce((a, id) => a + aw(id), 0);
 }
@@ -92,7 +103,7 @@ function community(ids: NpcId[]) {
 
 function standingDay(news: Said[]) {
   perceptionDay();
-  for (const b in BOROUGHS) {
+  for (const b of keys(BOROUGHS)) {
     const sp = BOROUGHS[b].local,
       rows = BOROUGHS[b].milestones;
     rows.forEach(([n, t, line]) => {
@@ -180,6 +191,7 @@ export {
   hear,
   npcsAt,
   addRep,
+  addRepBorough,
   repIn,
   linked,
   tie,

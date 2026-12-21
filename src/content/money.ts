@@ -1,5 +1,6 @@
 // Things worth spending money on, and new places in the outer boroughs.
 // Tips that need money up front: buy: goods you can sell on; supply: deals; fund: money back later, if it lands.
+import type { Place } from '../types.ts';
 import { LOCS } from './places.ts';
 import { FACTS } from './facts.ts';
 import { OPPS } from './tips.ts';
@@ -65,7 +66,7 @@ OPPS.push(
     fund: { back: 320, p: 0.75, days: 3 }
   }
 );
-Object.assign(LOCS, {
+const MONEY_LOCS = {
   exchange: {
     n: 'Quayside Exchange',
     s: 'Exchange',
@@ -112,7 +113,8 @@ Object.assign(LOCS, {
     d: 'Watches and rings behind thick glass. A shutter that comes down at six.',
     intro: ['Freddie', "Hartley's on the High Street still puts the good stuff in the window. Bold."]
   }
-});
+} satisfies Record<string, Place>;
+Object.assign(LOCS, MONEY_LOCS);
 Object.assign(FACTS, {
   depot: { t: 'Diesel keeps going missing from the Eastmarsh bus depot', w: 2 },
   tube: { t: 'A phone thief is working Ashby Rise station', w: 2 },
@@ -185,4 +187,4 @@ Object.assign(ACTS, {
     }
   ]
 });
-export { exRate };
+export { exRate, MONEY_LOCS };

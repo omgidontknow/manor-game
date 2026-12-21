@@ -1,7 +1,7 @@
 // The boroughs of Thamesford. Each has a beat officer, a local who passes on what people say about you,
 // a gossip pool, where its name sits on the map, and milestones as your name spreads there.
-import type { BoroughDef, Community, FirmDef, NpcId, PlaceId } from '../types.ts';
-const BOROUGHS: Record<string, BoroughDef> = {
+import type { BoroughDef, BoroughId, Community, FirmDef, FirmId, NpcId, PlaceId } from '../types.ts';
+const BOROUGHS: Record<BoroughId, BoroughDef> = {
   kf: {
     n: 'Kilnfield',
     label: [600, 470],
@@ -102,7 +102,7 @@ const BORO_N = Object.fromEntries(Object.entries(BOROUGHS).map(([k, b]) => [k, b
 // who belongs, never stored, so it holds for every way of leaving and old saves.
 // Firms: every crew the player can work for, rise in or end up running. One template for all of them
 // (see sim/firm.js). boss0 and grip0 are how each starts; heirs are who'd step up if the boss went, in order.
-const FIRMS: Record<string, FirmDef> = {
+const FIRMS: Record<FirmId, FirmDef> = {
   arches: {
     n: 'the Arches crew',
     base: 'arches',

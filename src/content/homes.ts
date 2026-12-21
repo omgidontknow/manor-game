@@ -4,7 +4,7 @@
 import { LOCS } from './places.ts';
 import { FACTS } from './facts.ts';
 import { N, regard } from '../state.ts';
-import type { Action, ActionSrc, HomeDef } from '../types.ts';
+import type { Action, ActionSrc, HomeDef, Place } from '../types.ts';
 
 const HOMES: Record<string, HomeDef> = {
   flat: {
@@ -75,7 +75,7 @@ const HOMES: Record<string, HomeDef> = {
     }
   }
 };
-Object.assign(LOCS, {
+const HOME_LOCS = {
   tower: {
     n: 'Your flat, South Tower',
     s: 'Home',
@@ -109,7 +109,8 @@ Object.assign(LOCS, {
     who: 'Just you',
     d: 'A new-build by the water. Concierge desk nobody sits at. Room to think.'
   }
-});
+} satisfies Record<string, Place>;
+Object.assign(LOCS, HOME_LOCS);
 LOCS.flat.home = 1;
 const HOME_ACTS = [
   {
@@ -165,4 +166,4 @@ const HOME_ACTS = [
   }
 ] satisfies ActionSrc[] as unknown as Action[];
 Object.assign(FACTS, { raid: { t: 'Police raided your home and found stolen goods or drugs', w: 4 } });
-export { HOMES, HOME_ACTS };
+export { HOMES, HOME_ACTS, HOME_LOCS };

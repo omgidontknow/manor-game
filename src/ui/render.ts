@@ -281,9 +281,9 @@ function render() {
           .join(', ') || 'none'
       }.</p><p> Case strength: <b>${strength()}</b> (warnings from ${WARN_AT}, arrest at ${ARREST_AT}).</p>
    <p>Area attention: ${
-     Object.keys(S.area)
-       .filter(k => S.area[k] > 0)
-       .map(k => `${LOCS[k].s || LOCS[k].n} ${S.area[k].toFixed(1)}`)
+     keys(S.area)
+       .filter(k => S.area[k]! > 0)
+       .map(k => `${LOCS[k].s || LOCS[k].n} ${S.area[k]!.toFixed(1)}`)
        .join(', ') || 'none'
    }.</p>
    <p>Police facts: ${
@@ -327,7 +327,7 @@ function burnerStat() {
 
 // Firms that answer to you through someone you installed, for the Patch card.
 function firmLines() {
-  return Object.keys(S.firms)
+  return keys(S.firms)
     .filter(f => f !== 'arches' && firmIsYours(f))
     .map(f => {
       const F = S.firms[f],

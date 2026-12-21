@@ -5,18 +5,31 @@
 // ---------- Ids ----------
 // Plain strings for now. Step 2 narrows these to unions built from the content, so a mistyped id fails to compile.
 import type { NPCS_BASE, NPCS_MORE } from './content/people.ts';
-import type { BOROUGH_NPCS } from './content/boroughs.ts';
+import type { BOROUGH_LOCS, BOROUGH_NPCS } from './content/boroughs.ts';
+import type { LOCS_BASE, LOCS_MORE } from './content/places.ts';
+import type { HOME_LOCS } from './content/homes.ts';
+import type { MONEY_LOCS } from './content/money.ts';
 // Ids are the keys of the content tables, so a mistyped id fails to compile.
 export type NpcId = keyof typeof NPCS_BASE | keyof typeof NPCS_MORE | keyof typeof BOROUGH_NPCS;
+export type PlaceId =
+  | keyof typeof LOCS_BASE
+  | keyof typeof LOCS_MORE
+  | keyof typeof BOROUGH_LOCS
+  | keyof typeof HOME_LOCS
+  | keyof typeof MONEY_LOCS;
+// Firms and boroughs are short fixed lists, written out (deriving them from content/world.ts would be circular:
+// a borough names its officer, and a person names their borough). Their tables are typed by these, so a borough
+// or firm missing from either place fails to compile.
+export type FirmId = 'arches' | 'novak' | 'quinlan';
+export type BoroughId = 'kf' | 'salt' | 'ash' | 'harrow' | 'hollins';
+// Who a racket is run for: one of the city's firms, or your own (S.own).
+export type RacketFirm = FirmId | 'own';
 // Who runs a firm: a person, or you.
 export type BossId = NpcId | 'you';
 // Who holds an estate corner: a person, you, or the Arches crew as a whole.
 export type CornerHolder = BossId | 'arches';
 // A person named in a story: an id, or a role filled in when the story runs.
 export type StoryWho = BossId | '@boss' | '@riser' | '@plotter' | '@warner';
-export type PlaceId = string;
-export type FirmId = string;
-export type BoroughId = string;
 // A low and high value: a dice roll between them.
 export type Range = [number, number];
 
@@ -237,8 +250,8 @@ interface RacketBase {
   open: string; // the condition that opens it
   where: PlaceId;
   role: string;
-  suits: FirmId[];
-  refuse?: Record<FirmId, string>;
+  suits: RacketFirm[];
+  refuse?: Partial<Record<RacketFirm, string>>;
   h: string;
   heat: number;
   crewHeat: number;
@@ -471,7 +484,7 @@ export interface OwnFirm {
 }
 
 export interface Racket {
-  firm: FirmId;
+  firm: RacketFirm;
   since: number;
   worker: NpcId | null; // null: the firm's boss staffs it
 }
@@ -613,7 +626,7 @@ export interface GameState {
   soldEver?: number;
   goods: Good[];
   supply: number;
-  order: { item: string; at: string; pay: number; got?: boolean; by?: NpcId } | null; // Bernie's order
+  order: { item: string; at: PlaceId; pay: number; got?: boolean; by?: NpcId } | null; // Bernie's order
   lastOrder?: string;
   lastSold?: string | null;
   today: LogLine[];
@@ -624,8 +637,8 @@ export interface GameState {
   diary?: DiaryDay[];
   journal?: { d: number; w: string; t: string }[];
   att: number; // police attention
-  area: Record<PlaceId, number>;
-  attB?: Record<BoroughId, number>;
+  area: Partial<Record<PlaceId, number>>;
+  attB?: Partial<Record<BoroughId, number>>;
   facts: Record<string, Fact>;
   hist: { a: string; loc: PlaceId; d: number; c?: unknown }[];
   sales: { k: string; d: number; at?: string }[];
@@ -633,13 +646,13 @@ export interface GameState {
   debug: boolean;
   npc: Record<NpcId, NpcState>;
   rep: number;
-  repB?: Record<BoroughId, number>;
+  repB?: Partial<Record<BoroughId, number>>;
   flags: Record<string, any>;
   firms: Record<FirmId, Firm>;
   readonly ar: ArchesFirm; // the Arches: firms.arches (a getter set up on load, not saved)
   own?: OwnFirm | null; // the firm you set up yourself
   rk?: Record<string, Racket>;
-  rkLost?: Record<string, FirmId>;
+  rkLost?: Record<string, RacketFirm>;
   rkWeek?: number;
   seen: PlaceId[];
   opps?: OpenOpp[];

@@ -23,13 +23,13 @@ import type { NpcId, PlaceId } from '../types.ts';
 $('map').addEventListener('click', e => {
   if (window.__dragged) return;
   const g = (e.target as HTMLInputElement).closest<HTMLButtonElement>('.loc');
-  if (g) goTo(g.dataset.id!);
+  if (g) goTo(g.dataset.id as PlaceId); // the map only draws ids the rules gave it
 });
 $('map').addEventListener('keydown', e => {
   const g = (e.target as HTMLInputElement).closest<HTMLButtonElement>('.loc');
   if (g && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
-    goTo(g.dataset.id!);
+    goTo(g.dataset.id as PlaceId);
     (document.querySelector(`.loc[data-id="${S.sel}"]`) as HTMLElement | null)?.focus();
   }
 });

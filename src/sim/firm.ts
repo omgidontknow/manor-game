@@ -7,7 +7,7 @@
 //   corners, work, backed, dexOut, war, taxPaid, webbRay ... (Arches-only details, kept as they were)
 // S.ar is the Arches' state under its old name: the same object as S.firms.arches, never saved twice.
 import { FIRMS } from '../content/world.ts';
-import { S, byName, short } from '../state.ts';
+import { S, byName, keys, short } from '../state.ts';
 import { remember } from './memory.ts';
 import { initAr, present, quitCrew } from './arches.ts';
 import type { Firm, FirmId, GameState, NpcId } from '../types.ts';
@@ -18,15 +18,15 @@ const initFirm = (f: FirmId): Firm =>
     : { boss: FIRMS[f].boss0, installed: null, grip: FIRMS[f].grip0, gone: [], roles: {}, work: {} };
 function setupFirms(s: GameState) {
   if (!s.firms) {
-    s.firms = {};
+    s.firms = {} as Record<FirmId, Firm>; // filled in just below
     const old = byName(s);
     if (old.ar) {
       s.firms.arches = old.ar;
       delete old.ar;
     }
   } // saves from before firms were data
-  for (const f in FIRMS) if (!s.firms[f]) s.firms[f] = initFirm(f);
-  for (const f in s.firms) {
+  for (const f of keys(FIRMS)) if (!s.firms[f]) s.firms[f] = initFirm(f);
+  for (const f of keys(s.firms)) {
     const x = s.firms[f];
     x.installed = x.installed || null;
     x.roles = x.roles || {};
@@ -55,7 +55,7 @@ const firmMembers = (f: FirmId) => {
       !(f === 'arches' && id === 'dex' && F.dexOut)
   );
 };
-const firmOf = (id: NpcId) => Object.keys(FIRMS).find(f => FIRMS[f].roster.includes(id));
+const firmOf = (id: NpcId) => keys(FIRMS).find(f => FIRMS[f].roster.includes(id));
 // Does the firm answer to you: you run it, or someone you installed does.
 const firmIsYours = (f: FirmId) =>
   S.firms[f].boss === 'you' || (!!S.firms[f].installed && S.firms[f].boss === S.firms[f].installed);

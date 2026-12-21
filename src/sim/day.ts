@@ -52,7 +52,7 @@ function wordOnStreet() {
     const k = pick(hidden);
     return said('Sully', `Heard Pike talking. They know this: ${factText(k).toLowerCase()}.`, { w: 1.5, reveal: k });
   }
-  const hot = Object.keys(S.area).filter(k => S.area[k] >= 4);
+  const hot = keys(S.area).filter(k => S.area[k]! >= 4);
   if (hot.length && chance(0.5)) {
     const k = pick(hot);
     return said('Taz', `${LOCS[k].n}'s crawling with police. Someone's been taking the mick there.`);
@@ -176,9 +176,9 @@ function endDay() {
   };
   S.att = Math.max(0, S.att - 1 - (S.low ? 2 : 0));
   S.attB = S.attB || {};
-  for (const b in S.attB) S.attB[b] = Math.max(0, S.attB[b] - 0.8 - (S.low ? 1.5 : 0));
-  Object.keys(S.area).forEach(k => {
-    S.area[k] = Math.max(0, S.area[k] - 1);
+  for (const b of keys(S.attB)) S.attB[b] = Math.max(0, S.attB[b]! - 0.8 - (S.low ? 1.5 : 0));
+  keys(S.area).forEach(k => {
+    S.area[k] = Math.max(0, S.area[k]! - 1);
   });
   const rp = S.report!; // tonight's, made above
   (S.diary = S.diary || []).unshift({

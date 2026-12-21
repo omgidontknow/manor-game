@@ -6,7 +6,7 @@
 // What Bernie asks for, and where it's to be had. An order is stolen at the place it names, never anywhere else,
 // and Bernie only asks for things from places you know.
 import type { Action, ActionSrc, JobDef, PlaceId } from '../types.ts';
-const ORDERS = [
+const ORDERS: { item: string; at: PlaceId }[] = [
   { item: 'games console', at: 'retail' },
   { item: 'power drill', at: 'retail' },
   { item: 'pair of trainers', at: 'retail' },
@@ -429,7 +429,7 @@ const ACTS = {
       ]
     }
   ]
-} satisfies Record<PlaceId, ActionSrc[]> as unknown as Record<PlaceId, Action[]>;
+} satisfies Partial<Record<PlaceId, ActionSrc[]>> as unknown as Partial<Record<PlaceId, Action[]>>;
 const SALT_ACTS = {
   pier: [
     {
@@ -612,7 +612,7 @@ const SALT_ACTS = {
       }
     }
   ]
-} satisfies Record<PlaceId, ActionSrc[]>;
+} satisfies Partial<Record<PlaceId, ActionSrc[]>>;
 const ASH_ACTS = {
   cafe: [{ l: 'Read the Thamesford Gazette', h: 'Free. The crime pages are usually right', do: [['gazette']] }],
   barber: [
@@ -741,7 +741,7 @@ const ASH_ACTS = {
     }
   ],
   nick: []
-} satisfies Record<PlaceId, ActionSrc[]>;
+} satisfies Partial<Record<PlaceId, ActionSrc[]>>;
 const LOCK_ACTS = [
   {
     l: 'Stash everything',
