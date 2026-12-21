@@ -1,0 +1,107 @@
+function oppJob(o){return job({id:'opp-'+o.k,l:`★ ${o.l}`,h:`Tip from ${short(o.who)}. One time only, until ${dateShort(o.exp)}`,k:o.k2,item:o.item,lo:o.lo&&o.lo*tipBonus(o.who),hi:o.hi&&o.hi*tipBonus(o.who),cash:o.cash&&o.cash*tipBonus(o.who),p:o.p,att:o.att,ev:o.ev,facts:o.facts||['hoodie'],noun:'jobs like this',rep:(o.rep||0)+.6,deliver:o.deliver,
+  ok:o.needSupply?s=>s.supply>=o.needSupply:undefined,
+  hint:o.needSupply?s=>s.supply>=o.needSupply?`Tip from ${short(o.who)}. Uses ${o.needSupply} of your deals. Until ${dateShort(o.exp)}`:`Needs ${o.needSupply} deals. Taz sells them`:undefined,
+  win:c=>`It came off. ${money(c)}.`,fail:'It went wrong. You got out with nothing, but the chance has gone.',
+  onWin:()=>{if(o.needSupply)S.supply-=o.needSupply;remember(o.who,'made-good-on-my-tip',1,'favour',{t:.6,r:.6})}})}
+function oppGame(o){return{l:`★ ${o.l}`,h:`Tip from ${short(o.who)}. £${o.stake} to sit in. Until ${dateShort(o.exp)}`,ok:s=>s.cash>=o.stake,run:s=>{
+  s.cash-=o.stake;if(chance(o.p)){s.cash+=o.win;s.earned+=o.win-o.stake;addRep(.5);log(`You walked out of the back room ${money(o.win-o.stake)} up. A couple of the players noted your face, approvingly.`,'good')}
+  else{s.spent+=o.stake;log(`Lost the lot. Ricky reckons the dealer was marking the cards.`,'bad')}}}}
+function oppActs(loc){return (S.opps||[]).filter(o=>o.loc===loc&&o.exp>=S.day).map(o=>{const a=o.game?oppGame(o):o.stake?oppDeal(o):oppJob(o);const run=a.run;a.run=s=>{const n0=S.today.length;run(s);tagTip(n0,o,'done');S.opps=S.opps.filter(x=>x!==o)};a.opp=1;a.oppK=o.k;return a})}
+function oppDay(news){
+  S.opps=(S.opps||[]).filter(o=>o.exp>S.day);
+  // Tips nobody came to hear lapse quietly.
+  S.tipsHeld=(S.tipsHeld||[]).filter(h=>{if(h.by>S.day&&present(h.who))return true;(S.oppLast=S.oppLast||{})[h.k]=S.day;return false});
+  // More people who know you well means more chances come your way.
+  const met=Object.values(S.npc).filter(x=>x.met).length,close=OPPS.map(o=>o.who).filter((w,i,a)=>a.indexOf(w)===i&&present(w)&&S.npc[w].met&&closeness(w)>=T.jobs.tipTextCloseness).length;
+  const n=Math.min(tipRoom(S.day+1)-S.tipsHeld.length,T.jobs.tipsMax,1+(Object.keys(NPCS).filter(id=>aw(id)>=2).length>=4?1:0)+(met>=8&&chance(.5)?1:0)+Math.floor(close/T.jobs.closePerTip))-S.opps.length-S.tipsHeld.length;
+  // Only people who know you pass you tips, and only for places you can find.
+  const pool=OPPS.filter(o=>S.seen.includes(o.loc)&&present(o.who)&&!(N(o.who).out>S.day)&&S.npc[o.who].met&&tipFree(o.k)&&!S.tipsHeld.some(h=>h.who===o.who));
+  for(let i=0;i<n&&pool.length;i++){ // people who know you better are likelier to think of you
+    const wts=pool.map(o=>1+closeness(o.who)*T.jobs.tipCloseWeight);let x=rnd()*wts.reduce((a,b)=>a+b,0),j=0;while(j<pool.length-1&&(x-=wts[j])>0)j++;
+    const o=pool.splice(j,1)[0];
+    // one tip per person at a time: drop their other chances from tonight's pool
+    for(let q=pool.length-1;q>=0;q--)if(pool[q].who===o.who)pool.splice(q,1);
+    if(S.burner>S.day&&closeness(o.who)>=T.jobs.tipTextCloseness){const e=openTip(o,S.day+1);news.push([short(o.who),tipSaid(o,S.day+1,e),{direct:1,w:3,channel:'text',until:S.day+1}])}
+    else{S.tipsHeld.push({k:o.k,who:o.who,by:S.day+T.jobs.tipWait});
+      news.push([short(o.who),`${short(o.who)} was asking after you at ${LOCS[locOf(o.who)].n}.`,{direct:1,w:2,channel:'line',until:S.day+1}])}}
+}
+
+// Goods promised to a buyer: worth the agreed price to them until the deadline, and a grudge if it slips.
+const forBuyer=(g,who)=>g.for===who&&g.pay&&S.day<=g.by;
+const forBernie=g=>forBuyer(g,'bernie');
+// Selling goods promised to one buyer to someone else: the one you promised remembers.
+function soldOrderElsewhere(sold,buyer){(sold||S.goods).forEach(g=>{if(g.for&&g.for!==buyer&&forBuyer(g,g.for)){remember(g.for,'sold-my-buyers-goods-somewhere',2,'talk',{t:-2});g.by=-1}})}
+function ordersDay(news){[S.goods,S.hs.goods,S.stash.goods].forEach(l=>l.forEach(g=>{if(g.for&&g.by>=0&&g.by<S.day){g.by=-1;remember(g.for,'let-my-buyer-down',2,'talk',{t:-1.5,r:-.5});news.push([short(g.for),'My buyer\'s gone elsewhere. Don\'t promise me things you can\'t do.',{must:1}])}}))}
+
+// Every tip says where to go and for how long, so the player never has to hunt for it.
+// What someone tells you is one spoken line with everything you need in it: what, where, and how long you've got.
+// The place is added in their words unless they've already named it; the deadline is said as time left, not a day number.
+const GENERIC=new Set(['the','your','old','a','of','and','&','park','street','estate','station','market','yard','club','room','shop','car','co','gold','in']);
+const PROPER=new Set(['Kilnfield','Saltwharf','Ferndale','Harrowgate','Hollins','Ashby','Eastmarsh','Salt','Thamesford','Quayside','Harrow','Big','Sunday','Tilley','University']);
+function placeSaid(loc,text){const l=LOCS[loc],low=(text||'').toLowerCase(),name=l.n;
+  const words=name.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(w=>w&&!GENERIC.has(w));
+  // Already said: the full name, or any distinctive word of it ("the golf club", "at the Vine", "the dock gate").
+  if(low.includes(name.toLowerCase())||words.some(w=>new RegExp('\\b'+w+'\\b').test(low)))return '';
+  // "the dock gate", "the ferry pier": a name made of everyday words reads as a thing, not a proper name.
+  const plain=/^[A-Z][a-z]+( [a-z]+)+$/.test(name)&&!PROPER.has(name.split(' ')[0]);
+  let n=/^The /.test(name)?name.replace(/^The /,'the '):plain?'the '+name.toLowerCase():name;
+  if(/(street|estate)$/i.test(name)&&!/^the /.test(n))n='the '+n;
+  const pre=/(street|estate)$/i.test(name)?'on':'at',bn=l.b&&l.b!=='kf'?BORO_N[l.b]:'',far=bn&&!name.includes(bn)?` in ${bn}`:'';
+  return `It's ${pre} ${n}${far}.`}
+const timeSaid=(exp,from)=>{const n=exp-(from||S.day);return n<=0?'Has to be today.':n===1?'You\'ve got till tomorrow.':`You've got ${['','one','two','three','four','five','six','seven'][n]||n} days.`};
+// Words that already say when: then the deadline isn't said twice.
+const SAYS_WHEN=/\b(tonight|today|tomorrow|this week|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|the \d+(st|nd|rd|th)|by nine|by ten|fortnight|every night|most mornings)\b/i;
+// from: the day it's heard (a text sent overnight is read tomorrow); exp: when it closes, if already open.
+const tipSaid=(o,from,exp)=>{exp=exp||S.day+tipOpenFor(o);const w=fillDays(o.tip,{until:exp,back:o.fund?S.day+o.fund.days:null},from);
+  return [w,placeSaid(o.loc,w),SAYS_WHEN.test(w)?'':timeSaid(exp,from)].filter(Boolean).join(' ')};
+const tipWhere=(o,exp)=>`${o.l} at ${LOCS[o.loc].n}${LOCS[o.loc].b&&LOCS[o.loc].b!=='kf'?`, ${BORO_N[LOCS[o.loc].b]}`:''}. Until ${dateShort(exp)}.`;
+
+// A tip can come round again only once it's fully over (offer gone, any money back)
+// and T.jobs.tipGap days have passed since. S.oppLast[k] = the day it last ended.
+function tipFree(k){if(S.opps.some(x=>x.k===k))return false;if((S.tipsHeld||[]).some(h=>h.k===k))return false;if((S.payouts||[]).some(p=>p.k===k))return false;
+  const last=(S.oppLast||{})[k];return last==null||S.day-last>=T.jobs.tipGap}
+
+// The tip is live from the moment you hear it.
+// How long a tip stays open: its own window if the words say so ("tonight", "by tomorrow"), otherwise the usual.
+const tipOpenFor=o=>o.open!=null?o.open:T.jobs.tipOpen;
+// from: the day you hear it. A tip texted overnight is open from tomorrow, so a "tonight" tip isn't over before it arrives.
+// Tips build up: none on your first day, one a day for the next couple, then more as the days go by, up to the
+// daily most. Counted by the day you hear them, however they reach you.
+const tipsAllowed=d=>d<=1?0:Math.min(T.jobs.tipsDaily,1+Math.floor((d-2)/T.jobs.tipRampDays));
+const tipRoom=d=>tipsAllowed(d)-((S.tipsOn||{})[d]||0);
+function noteTip(d){S.tipsOn=S.tipsOn||{};S.tipsOn[d]=(S.tipsOn[d]||0)+1;Object.keys(S.tipsOn).forEach(k=>{if(+k<S.day-7)delete S.tipsOn[k]})}
+function openTip(o,from){noteTip(from||S.day);const e=(from||S.day)+tipOpenFor(o);S.opps.push({...o,exp:e});(S.oppLast=S.oppLast||{})[o.k]=e;return e}
+// Going somewhere: anyone there holding a tip for you tells you it.
+function visit(loc){bumpInto(loc);const here=(S.tipsHeld||[]).filter(h=>locOf(h.who)===loc&&present(h.who)).slice(0,Math.max(0,tipRoom(S.day)));if(!here.length)return;
+  S.tipsHeld=S.tipsHeld.filter(h=>!here.includes(h));
+  here.forEach(h=>{const o=OPPS.find(x=>x.k===h.k);if(!o)return;openTip(o);N(h.who).met=true;const n0=S.today.length;
+    log(`${short(h.who)}: “${tipSaid(o)}”`,'tip');tagTip(n0,o,'heard')})}
+
+// Asking someone what they've heard: they may have something for you there and then.
+function askTip(id){const mine=OPPS.filter(o=>o.who===id&&S.seen.includes(o.loc)&&tipFree(o.k));if(!mine.length||tipRoom(S.day)<=0||!chance(T.jobs.tipOnAsk))return;
+  const o=pick(mine);openTip(o);const n0=S.today.length;log(`${short(id)}: “${tipSaid(o)}”`,'tip');tagTip(n0,o,'heard')}
+
+// Bumping into someone who knows you: now and then they've got something for you.
+// Decided once per person per day from a hash, so tapping around neither farms tips nor uses up the world's dice.
+const dayRoll=(id)=>{let h=(S.seed0||0)^(S.day*2654435761);for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619);return ((h>>>0)%10000)/10000};
+function bumpInto(loc){const seen=S.bumped&&S.bumped.d===S.day?S.bumped:(S.bumped={d:S.day,ids:[]});
+  Object.keys(NPCS).filter(id=>locOf(id)===loc&&present(id)&&S.npc[id].met&&regard(id)>=T.jobs.bumpRegard&&!seen.ids.includes(id)&&!(S.tipsHeld||[]).some(h=>h.who===id)).forEach(id=>{seen.ids.push(id);
+    if(S.opps.length+(S.tipsHeld||[]).length>=T.jobs.tipsMax||tipRoom(S.day)<=0||dayRoll(id)>=T.jobs.tipOnBump)return;const mine=OPPS.filter(o=>o.who===id&&S.seen.includes(o.loc)&&tipFree(o.k));if(!mine.length)return;
+    const o=mine[Math.floor(dayRoll(id+'#')*mine.length)];openTip(o);const n0=S.today.length;log(`${short(id)}: “${tipSaid(o)}”`,'tip');tagTip(n0,o,'heard')})}
+
+// Someone who knows you well puts you onto the better end of a job.
+const tipBonus=who=>1+Math.min(T.jobs.tipBonusMax,closeness(who)*T.jobs.tipBonusPer);
+
+// Mark the day's lines that belong to a tip, so the night report can tell its story in one line.
+function tagTip(n0,o,part){S.today.slice(n0).forEach(l=>{l.tip=o.k;l.part=part;l.who=o.who;l.what=o.l})}
+// The night report and History: a tip you heard and followed up the same day becomes one line,
+// "★ Ricky's tip, collect a bag from left luggage: It came off. £80." Tips you didn't act on stay as they were.
+function foldTips(lines){const done={};lines.forEach(l=>{if(l.tip&&l.part==='done')(done[l.tip]=done[l.tip]||[]).push(l)});
+  // A tip you've only heard so far is still one line: who told you, and where and until when.
+  const heard={};lines.forEach(l=>{if(l.tip&&l.part==='heard'&&!done[l.tip])(heard[l.tip]=heard[l.tip]||[]).push(l)});
+  const out=[];lines.forEach(l=>{if(l.tip&&heard[l.tip]){const hs=heard[l.tip];if(hs[0]===l)out.push(Object.assign({},l,{t:hs.map(x=>x.t).join(' ')}));return}
+    if(!l.tip||!done[l.tip]){out.push(l);return}
+    if(l.part==='heard')return;const ds=done[l.tip];if(ds[0]!==l)return;
+    const c=ds.some(x=>x.c==='bad')?'bad':ds.some(x=>x.c==='good')?'good':'';
+    out.push({t:`★ ${short(l.who)}'s tip, ${l.what.charAt(0).toLowerCase()+l.what.slice(1)}: ${ds.map(x=>x.t).join(' ')}`,c})});
+  return out}

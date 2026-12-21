@@ -1,0 +1,70 @@
+// ---------- Closeness, and how news reaches you ----------
+// The world runs in full every night. What changes here is only how much of it reaches the player, and when.
+//
+// Closeness: how present someone is in your life (not liking: an enemy can be close). Calculated, never stored,
+// from their memories of you (weight, fading with age), being in your crew or holding a role, ties to people
+// you're close to, and living in the same borough as you.
+function closenessOwn(id){if(!S.npc||!S.npc[id]||NPCS[id].police&&!['webb'].includes(id))return 0;const x=N(id);
+  let c=0;x.mem.forEach(m=>{if(!m.src)c+=m.w*Math.pow(.5,(S.day-m.d)/T.news.halfLife)});
+  c*=T.news.memoryWeight;
+  c+=Object.values(x.gist||{}).reduce((a,n)=>a+n,0)*T.news.pastWeight;
+  if(x.crew&&present(id))c+=T.news.crew;
+  if(S.ar&&S.ar.roles&&Object.values(S.ar.roles).includes(id))c+=T.news.role;
+  if(S.ar&&S.ar.boss===id)c+=T.news.role;
+  const h=home();if(h&&boroOfLoc(locOf(id))===h.b)c+=T.news.neighbour;
+  return c}
+function closeness(id){if(!NPCS[id])return 0;let c=closenessOwn(id);
+  const ties=(RELS[id]||[]).map(([o])=>closenessOwn(o));if(ties.length)c+=Math.max(...ties)*T.news.viaTies;
+  return Math.max(0,Math.min(10,c))}
+const idOf=label=>NPCS[label]?label:Object.keys(NPCS).find(id=>short(id)===label)||null;
+
+// A piece of news, stored as a fact: who said it, about whom, when it happened, how much it matters, and the words.
+// news.push([speaker, words, {about, must, w}]) anywhere in the night adds one.
+function newsItem(n){const meta=n[2]||{},by=n[0],about=meta.about!==undefined?meta.about:idOf(by);
+  return{d:S.day,by,t:n[1],about,w:meta.w||1,must:!!meta.must,you:!!meta.you,direct:!!meta.direct,until:meta.until,reveal:meta.reveal,ask:meta.ask,channel:meta.channel,note:meta.note,home:meta.home}}
+// How long news about someone takes to reach you: none for the people closest to you, weeks for strangers.
+// Big news travels faster: the delay is divided by how much it matters.
+const delayFor=(about,w)=>about?Math.round(Math.max(0,T.news.closeEnough-closeness(about))*T.news.daysPerStep/(w||1)):0;
+
+function deliverNews(raw){const S_=S,fresh=raw.map(newsItem);S_.held=S_.held||[];
+  // Things that happen to you directly always reach you. Everything else waits its turn.
+  // Nobody who has left talks to you: drop anything they'd have said that hasn't reached you yet.
+  const gone=n=>{const id=idOf(n.by);return (id&&!present(id))||(!n.must&&!stillTrue(n.t))||(n.home&&n.home!==S.home)};  // or it's about a home you've left  // or what they said is no longer true
+  const must=fresh.filter(n=>n.must&&!gone(n));
+  // Said to your face (tips, introductions) arrives at once if there's room; the rest travels at the speed of closeness.
+  fresh.filter(n=>!n.must).forEach(n=>{n.due=n.d+(n.you||n.direct?0:delayFor(n.about,n.w));S_.held.push(n)});
+  S_.held=S_.held.filter(n=>S.day-n.d<=T.news.forgetAfter&&!(n.until&&S.day>n.until)&&!gone(n));
+  const due=S_.held.filter(n=>n.due<=S.day);
+  const score=n=>n.w*2+(n.you?2:0)+(n.direct?1:0)+(n.about?closeness(n.about):0)*.5-(S.day-n.d)*.05;
+  // Never the same words twice in one night: a repeat is dropped, not saved for later.
+  const said=new Set(must.map(n=>n.t)),pickd=[],dup=[];
+  due.sort((a,b)=>score(b)-score(a)).forEach(n=>{if(said.has(n.t))dup.push(n);else if(pickd.length<T.news.perNight){pickd.push(n);said.add(n.t)}});
+  S_.held=S_.held.filter(n=>!pickd.includes(n)&&!dup.includes(n));
+  const shown=must.concat(pickd);
+  shown.forEach(heard);
+  shown.forEach(n=>noticeLead(n.t));
+  return shown.map(n=>{const r=told(n);if(n.channel)r[2]=n.channel;if(n.note)r[3]=n.note;return r})}
+// News that arrives late comes secondhand, from someone you're close to who'd plausibly have heard.
+function told(n){if(S.day-n.d<=1)return[n.by,n.t];
+  const b=n.about?boroOfLoc(locOf(n.about)):null;
+  const who=Object.keys(NPCS).filter(id=>!NPCS[id].police&&present(id)&&S.npc[id]&&S.npc[id].met&&id!==n.about&&!n.t.includes(short(id))&&(!b||boroOfLoc(locOf(id))===b||(RELS[id]||[]).some(([o])=>o===n.about)))
+    .sort((x,y)=>closeness(y)-closeness(x))[0];
+  const teller=who?short(who):n.by,sure=n.about&&closeness(n.about)<2;
+  const when=dayAgo(n.d);
+  return[teller,n.by===teller||n.by==='The estate'?`Did you hear, ${when}? ${n.t}${sure?' Or so I heard.':''}`:`Did you hear what ${n.by} was saying, ${when}? “${n.t}”${sure?' Or so I heard.':''}`]}
+
+// What hearing a piece of news changes: asks become doable, police knowledge becomes known, gossip about you is recorded.
+function heard(n){if(n.ask)(S.asks||[]).filter(a=>a.id===n.ask).forEach(a=>a.heard=true);
+  if(n.reveal&&S.facts[n.reveal])S.facts[n.reveal].known=true;
+  if(n.you){(S.journal=S.journal||[]).unshift({d:n.d,w:n.by,t:n.t});S.journal=S.journal.slice(0,40)}}
+// Going looking for news (a pint, hanging about, asking someone) doesn't use the nightly budget: the action is the cost.
+// It pulls waiting news from that place or person, sooner than it would otherwise have reached you.
+function catchUp(match,teller){const held=S.held||[];
+  const score=n=>n.w*2+(n.you?2:0)+(n.about?closeness(n.about):0)*.5-(S.day-n.d)*.05;
+  const got=held.filter(n=>!n.channel&&!n.ask&&match(n)).sort((a,b)=>score(b)-score(a)).slice(0,T.character.catchUp);
+  S.held=held.filter(n=>!got.includes(n));
+  got.forEach(n=>{heard(n);const when=n.d===S.day?'today':dayAgo(n.d);
+    log(n.by===teller||n.by==='The estate'?`${teller}: “${n.t}” That was ${when}.`:`${teller}: “${n.by} was saying ${when}: ${n.t}”`)});
+  return got.length}
+const nearHere=loc=>n=>{const b=boroOfLoc(loc),by=idOf(n.by);return(n.about&&boroOfLoc(locOf(n.about))===b)||(by&&boroOfLoc(locOf(by))===b)||(!n.about&&!by&&b==='kf')};
+const aboutTiesOf=id=>n=>n.about===id||(RELS[id]||[]).some(([o])=>o===n.about)||idOf(n.by)===id;

@@ -1,0 +1,91 @@
+const boroOf=id=>LOCS[id].b||'kf';
+const maxZoom=()=>Math.max(1,S.vb[2]/200);
+function curView(){const[x,y,w,h]=S.vb,z=Math.min(Math.max(S.zoom||1,1),maxZoom());if(z<=1.001)return[x,y,w,h];
+  const nw=w/z,nh=h/z;let[cx,cy]=S.pan||[LOCS[S.sel].x,LOCS[S.sel].y];
+  cx=Math.max(x+nw/2,Math.min(x+w-nw/2,cx));cy=Math.max(y+nh/2,Math.min(y+h-nh/2,cy));return[cx-nw/2,cy-nh/2,nw,nh]}
+function drawMap(){
+  const look=S.mapStyle==='crew'?'crew':S.mapStyle==='night'?'night':'day';
+  const[vx,vy,vw,vh]=curView(),k=vw/400,few=k>1.45,fs=(look==='crew'?14:11)*k;
+  const seen=S.seen.filter(id=>LOCS[id]&&!(id==='lockup'&&!S.lockup)&&!(LOCS[id].home&&id!==homeLoc()));
+  const glow=look==='night'?seen.map(id=>`<circle cx="${LOCS[id].x}" cy="${LOCS[id].y}" r="${26*k}" fill="url(#glow)"/>`).join(''):'';
+  const shown=labelPlan(seen,vx,vy,vw,vh,k,fs,few);
+  const pts=seen.map(id=>{const l=LOCS[id],sel=id===S.sel,lvl=streetLevel(S.area[id]||0),right=shown[id]==='left';
+    const ring=lvl>=2&&look!=='crew'?`<circle cx="${l.x}" cy="${l.y}" r="${(lvl===3?17:14)*k}" fill="none" stroke="var(--brick)" stroke-width="${1.5*k}" stroke-dasharray="${3*k} ${3*k}"/>`:'';
+    const P=shown[id],label=P?`<text x="${P.x}" y="${P.y}" text-anchor="${P.a}" style="font-size:${P.fs}px;stroke-width:${3*k*P.fs/fs}px">${l.s||l.n}</text>`:'';
+    return `<g class="loc${sel?' sel':''}" data-id="${id}" tabindex="0" role="button" aria-label="${l.n}${lvl>=2?', police about':''}">${ring}<circle cx="${l.x}" cy="${l.y}" r="${8*k}" style="stroke-width:${(sel?3:1.5)*k}px"/>${label}<circle class="hit" cx="${l.x}" cy="${l.y}" r="${20*k}"/></g>`}).join('');
+  const boros=few?Object.entries(BORO).filter(([b])=>seen.some(id=>boroOf(id)===b)&&shown['@'+b]).map(([b,[n,x,y]])=>`<text class="boro" x="${x}" y="${y}" style="font-size:${15*k}px;stroke-width:${3*k}px">${n}</text>`).join(''):'';
+  let extra='';
+  if(look==='crew'){
+    const NOTES={police:['Old Bill. Avoid',1,19,'end'],arches:['Ray\'s lot',0,19,'start'],station:['phones!',0,19,'end'],pawn:['Bernie = cash',0,19,'start'],flat:['home',0,19,'start'],retail:['guards are lazy',0,-14,'end'],gate:['Connie',0,19,'start'],velvet:['Julian\'s. Keep out',1,19,'start'],nick:['Central. AVOID',1,19,'end'],scrap:['Fergal = metal',0,19,'start'],boats:['Lena (papers)',0,19,'start']};
+    if(!few)extra=Object.entries(NOTES).filter(([id])=>seen.includes(id)).map(([id,[t,red,dy,side]])=>{const l=LOCS[id],end=side==='end';
+      return `<text class="note${red?' red':''}" x="${end?l.x-14*k:l.x+14*k}" y="${l.y+dy*k}" text-anchor="${side}" style="font-size:${13*k}px" transform="rotate(-3 ${l.x} ${l.y+dy*k})">${t}</text>`}).join('');
+    extra+=seen.map(id=>{const l=LOCS[id],lvl=streetLevel(S.area[id]||0),jobs=new Set(S.hist.filter(h=>h.loc===id).map(h=>h.d)).size;let o='';
+      if(lvl>=2){const r=(lvl===3?19:15)*k;o+=`<path class="scrib" style="stroke-width:${2*k}px" d="M${l.x-r} ${l.y-2} C${l.x-r} ${l.y-r-2} ${l.x+r+3} ${l.y-r} ${l.x+r} ${l.y+1} C${l.x+r-1} ${l.y+r} ${l.x-r+2} ${l.y+r+1} ${l.x-r-2} ${l.y-4}"/>`}
+      if(jobs)o+=`<text class="xmark" x="${l.x-13*k}" y="${l.y-7*k}" text-anchor="middle" style="font-size:${16*k}px">${'✗'.repeat(Math.min(jobs,4))}</text>`;return o}).join('');
+  }
+  const svg=$('map');svg.setAttribute('viewBox',`${vx} ${vy} ${vw} ${vh}`);
+  svg.innerHTML=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>${BG}${look==='night'?WIN:''}${glow}${boros}${pts}${extra}`;
+  const wrap=$('mapwrap');wrap.classList.toggle('crew',look==='crew');wrap.classList.toggle('night',look==='night');svg.classList.toggle('crew',look==='crew');svg.classList.toggle('pan',(S.zoom||1)>1.001);
+  const sw=(inner)=>`<svg viewBox="-11 -11 22 22" aria-hidden="true">${inner}</svg>`;
+  $('key').innerHTML=(look==='crew'?[
+    [sw('<circle r="7" fill="none" stroke="#c0262d" stroke-width="2.4"/>'),'Selected'],
+    [sw('<path d="M-9 -1 C-9 -10 10 -9 9 0 C8 9 -8 9 -10 -3" fill="none" stroke="#c0262d" stroke-width="2"/>'),'Police about'],
+    [sw('<text y="5" text-anchor="middle" style="font:700 16px Caveat,cursive;fill:#c0262d">✗</text>'),'Days you did a job here this week']
+  ]:[
+    [sw('<circle r="7" style="fill:var(--panel);stroke:var(--brick)" stroke-width="3"/>'),'Selected'],
+    [sw('<circle r="5" style="fill:var(--panel);stroke:var(--dim)" stroke-width="1.5"/><circle r="9.5" fill="none" style="stroke:var(--brick)" stroke-width="1.5" stroke-dasharray="3 3"/>'),'Police about (bigger ring: crawling with police)']
+  ]).map(([i,t])=>`<li>${i}${t}</li>`).join('');
+}
+
+{// Pinch or scroll to zoom, drag to pan.
+ const svg=$('map'),P=new Map();let g=null;
+ const toWorld=(cx,cy)=>{const r=svg.getBoundingClientRect(),v=curView();return[v[0]+(cx-r.left)/r.width*v[2],v[1]+(cy-r.top)/r.height*v[3]]};
+ const setZoom=(z,anchor,screen)=>{z=Math.min(Math.max(z,1),maxZoom());S.zoom=z;
+   if(z<=1.001){S.pan=null;return}
+   const r=svg.getBoundingClientRect(),w=S.vb[2]/z,h=S.vb[3]/z;
+   S.pan=[anchor[0]-((screen[0]-r.left)/r.width-.5)*w,anchor[1]-((screen[1]-r.top)/r.height-.5)*h]};
+ const mid=()=>{const a=[...P.values()];return[(a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2]};
+ const dist=()=>{const a=[...P.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
+ svg.addEventListener('pointerdown',e=>{if(e.isPrimary){P.clear();g=null}if(P.size>=2)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(P.size===2){const m=mid();g={pinch:1,d0:dist(),z0:S.zoom||1,anchor:toWorld(m[0],m[1])};window.__dragged=true}
+   else if(P.size===1){const v=curView();g={x:e.clientX,y:e.clientY,c:[v[0]+v[2]/2,v[1]+v[3]/2],moved:false}}});
+ svg.addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!g)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(g.pinch&&P.size===2){const m=mid();setZoom(g.z0*dist()/g.d0,g.anchor,m);drawMap();return}
+   if(!g.pinch&&(S.zoom||1)>1.001){const dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.moved&&Math.abs(dx)+Math.abs(dy)<6)return;
+     g.moved=true;window.__dragged=true;const sc=curView()[2]/svg.clientWidth;S.pan=[g.c[0]-dx*sc,g.c[1]-dy*sc];drawMap()}});
+ const up=e=>{P.delete(e.pointerId);if(P.size===0){if(g&&(g.pinch||g.moved))save();g=null;setTimeout(()=>{window.__dragged=false},0)}
+   else if(P.size===1&&g&&g.pinch){const p=[...P.values()][0],v=curView();g={x:p.x,y:p.y,c:[v[0]+v[2]/2,v[1]+v[3]/2],moved:true}}};
+ window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')up(e)});
+ svg.addEventListener('wheel',e=>{e.preventDefault();setZoom((S.zoom||1)*Math.exp(-e.deltaY*.0015),toWorld(e.clientX,e.clientY),[e.clientX,e.clientY]);drawMap();clearTimeout(svg._t);svg._t=setTimeout(save,300)},{passive:false});
+}
+
+// Which places get a name on the map. Names are drawn at a fixed size on screen, so when the map is zoomed out
+// they'd pile up: place them in order of importance (where you are, home, live tips, places you've been, the rest)
+// and skip any that would overlap one already drawn. Each tries the right of its dot first, then the left.
+// Where each place's name goes. Every place in view gets its name, all at one size for the current zoom. Names are
+// placed most useful first (where you are, home, live tips, places you've been, the rest), each trying eight spots round
+// its dot and taking the first that overlaps nothing already drawn, or else the one that overlaps least. If any name
+// had to overlap, the whole map tries again a size smaller (down to two steps), and keeps the clearest result.
+// Returns {id:{x,y,a,fs}} with each name's anchor point and the size.
+function labelPlan(seen,vx,vy,vw,vh,k,fs,few){
+  const tipLocs=new Set([...(S.opps||[]).map(o=>o.loc),...(S.tipsHeld||[]).map(h=>locOf(h.who))]),been=new Set((S.hist||[]).map(h=>h.loc));
+  const rank=id=>id===S.sel?0:id===homeLoc()?1:tipLocs.has(id)?2:been.has(id)?3:4;
+  const inView=id=>{const l=LOCS[id];return l.x>=vx&&l.x<=vx+vw&&l.y>=vy&&l.y<=vy+vh};
+  const order=seen.filter(inView).sort((a,b)=>rank(a)-rank(b)||(LOCS[a].rv||0)-(LOCS[b].rv||0));
+  const dots=seen.map(id=>{const l=LOCS[id],r=8*k;return{id,b:[l.x-r,l.y-r,l.x+r,l.y+r]}});
+  const over=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
+  const spots=(l,f)=>{const w=(l.s||l.n).length*f*.56,h=f*1.15,g=11*k,dy=f*.35;
+    return [['start',l.x+g,l.y+dy],['end',l.x-g,l.y+dy],['middle',l.x,l.y-g],['middle',l.x,l.y+g+f*.8],
+      ['start',l.x+g*.7,l.y-g*.7],['end',l.x-g*.7,l.y-g*.7],['start',l.x+g*.7,l.y+g*.7+f*.6],['end',l.x-g*.7,l.y+g*.7+f*.6]]
+     .map(([a,x,y])=>({a,x,y,fs:f,b:a==='start'?[x,y-f*.9,x+w,y-f*.9+h]:a==='end'?[x-w,y-f*.9,x,y-f*.9+h]:[x-w/2,y-f*.9,x+w/2,y-f*.9+h]}))};
+  const plan=f=>{const taken=[],out={};let clash=0;
+    const cost=(b,self)=>dots.reduce((s,o)=>s+(o.id===self?0:over(b,o.b)),0)+taken.reduce((s,o)=>s+over(b,o),0)+((b[0]<vx||b[2]>vx+vw||b[1]<vy||b[3]>vy+vh)?1e6:0);
+    const place=id=>{let best=null;for(const s of spots(LOCS[id],f)){const c=cost(s.b,id);if(c===0){best=s;best.c=0;break}if(!best||c<best.c){best=s;best.c=c}}
+      if(best.c>0)clash+=best.c;out[id]=best;taken.push(best.b)};
+    order.filter(id=>rank(id)<=1).forEach(place);
+    // Zoomed out, borough names always show (they sit under the dots); place names keep clear of them.
+    if(few)Object.entries(BORO).forEach(([b,[n,x,y]])=>{const bf=15*k,w=n.length*bf*.55;out['@'+b]=1;taken.push([x-w/2,y-bf,x+w/2,y+bf*.2])});
+    order.filter(id=>rank(id)>1).forEach(place);
+    return{out,clash}};
+  let best=null;for(const f of [fs,fs*.85,fs*.72]){const p=plan(f);if(!best||p.clash<best.clash)best=p;if(p.clash===0)break}
+  return best.out}

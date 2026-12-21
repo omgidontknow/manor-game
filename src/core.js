@@ -1,0 +1,68 @@
+// Hooks the interface fills in. The rules call these; they never touch the screen themselves.
+const UI={changed(){},dayEnded(){}};
+const ARREST_AT=T.police.arrestAt, WARN_AT=T.police.warnAt;
+
+
+const KEY='manor-phase0-v1';
+let S;
+const fresh=seed=>({day:1,slot:0,cash:T.money.startCash,debt:0,loc:'flat',sel:'flat',goods:[],order:null,seed:seed??Date.now()%1000000007,today:[],start:T.money.startCash,earned:0,spent:0,sold:0,report:null,
+  att:0,area:{},facts:{},hist:[],sales:[],low:false,debug:false,v:3,npc:initNpc(),rep:0,flags:{},person:null,...DEFCOPY(),firms:{arches:initAr()}});
+const DEF={mapStyle:'day',voices:true,seen:null,vb:null,zoomIn:false,pan:null,stash:{goods:[],supply:0},fit:0,fakeId:0,gate:0,lockup:0,event:null,clean:0,supply:0,burner:0,driver:0,solicitor:0,arrears:0,locked:false,home:'flat',hs:{goods:[],supply:0},addr:0,payouts:[]};
+const DEFCOPY=()=>JSON.parse(JSON.stringify(DEF));
+const migrate=s=>{if(s.v===1){Object.assign(s,{v:2,att:0,area:{},facts:{},hist:[],sales:[],low:false,debug:false});s.goods.forEach(g=>g.k=g.n==='Phone'?'phone':'goods')}if(s.v===2){Object.assign(s,{v:3,npc:initNpc(),rep:0,flags:{},person:null})}const dc=DEFCOPY();for(const k in dc)if(s[k]===undefined)s[k]=dc[k];if(s.npc){const f=initNpc();for(const id in f)if(!s.npc[id])s.npc[id]=f[id]}if(s.clean){s.cash+=s.clean;s.clean=0}if(s.npc)for(const id in s.npc){const x=s.npc[id];x.mc=x.mc||0;x.mem.forEach(m=>{if(m.k===undefined){m.k=m.t;delete m.t;m.id=++x.mc;m.kind=/threat|lean|grass/i.test(m.k)?'threat':/money|paid/i.test(m.k)?'money':/help|ran|looked/i.test(m.k)?'favour':'talk';m.refs=[]}})}return s};
+const rnd=()=>{let t=S.seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+const between=(a,b)=>Math.round(a+rnd()*(b-a));
+const chance=p=>rnd()<p;
+const pick=a=>a[Math.floor(rnd()*a.length)];
+// Separate dice for words only (which line someone says), so showing text never changes what happens in the world.
+const rndF=()=>{let t=S.fseed=(S.fseed??(S.seed^0x5bd1e995))+0x6D2B79F5|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+const pickF=a=>a[Math.floor(rndF()*a.length)];
+const money=n=>'£'+Math.round(n);
+// The calendar: day 1 is Monday 3 March. Players see dates, never day numbers.
+const CAL_START=Date.UTC(2025,2,3),DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
+  MONN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const dateOf=d=>new Date(CAL_START+(d-1)*864e5);
+const dateShort=d=>{const t=dateOf(d);return `${DAYN[t.getUTCDay()].slice(0,3)} ${t.getUTCDate()} ${MONN[t.getUTCMonth()].slice(0,3)}`};
+const dateLong=d=>{const t=dateOf(d);return `${DAYN[t.getUTCDay()]} ${t.getUTCDate()} ${MONN[t.getUTCMonth()]}`};
+const weekdayOf=d=>DAYN[dateOf(d).getUTCDay()];
+const ordinal=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+// A coming day as people say it: "today", "tomorrow", "Friday" within the week, "the 21st" beyond.
+// from: the day it's said, if not today (overnight news is heard tomorrow).
+const dayAhead=(d,from)=>{const n=d-(from||S.day);return n<=0?'today':n===1?'tomorrow':n<7?weekdayOf(d):`the ${ordinal(dateOf(d).getUTCDate())}`};
+// A past day as people say it: "earlier", "yesterday", "on Monday" this week, "last Monday", "a couple of weeks back",
+// "earlier this month", "back in March". Vaguer the further back it is, the way people remember.
+const dayAgo=d=>{const n=S.day-d,t=dateOf(d),now=dateOf(S.day),w=weekdayOf(d);
+  if(n<=0)return 'earlier today';if(n===1)return 'yesterday';
+  const sameWeek=n<now.getUTCDay()||(now.getUTCDay()===0&&n<7);
+  if(n<7)return sameWeek?`on ${w}`:`last ${w}`;if(n<14)return `last ${w}`;
+  if(n<21)return 'a couple of weeks back';
+  if(t.getUTCMonth()===now.getUTCMonth())return 'earlier this month';
+  return `back in ${MONN[t.getUTCMonth()]}`};
+// Fill {dueDay}-style slots in what someone says with how they'd name the day.
+const fillDays=(text,map,from)=>text.replace(/\{(\w+)\}/g,(m,k)=>map[k]!=null?dayAhead(map[k],from):m);
+const log=(t,c,sp)=>{const e={t,c:c||'',id:S.logN=(S.logN||0)+1,...(sp?{sp}:{})};S.today.push(e);if(typeof noticeLead==='function')noticeLead(t);return e};
+// Things picked up by an action are tagged with the line that reported them, so a sale the same day can join that line.
+function tagGot(g0,n0){const e=S.today.slice(n0).filter(x=>x.c!=='bad').pop();if(e)S.goods.slice(g0).forEach(g=>{if(!g.gotId){g.gotId=e.id;g.gotDay=S.day}})}
+// A sale of things you got today is one update with how you got them: "Got a phone. Bernie took the phone for £48."
+function soldLog(sold,text,c){const es=sold.map(g=>g.gotDay===S.day&&S.today.find(x=>x.id===g.gotId)).filter(Boolean);
+  if(!sold.length||es.length!==sold.length)return log(text,c);
+  const uniq=[...new Set(es)],first=t=>(t.match(/^[^.!?]*[.!?]/)||[t])[0];
+  if(sold.length===1)text=text.replace(theItem(sold[0]),'it');  // "Got a phone. Bernie took it for £48."
+  S.today=S.today.filter(x=>!uniq.includes(x));return log(uniq.map(x=>first(x.t)).join(' ')+' '+text,c)}
+const reps=(id,loc)=>S.hist.filter(h=>h.a===id&&h.loc===loc&&S.day-h.d<7).length;
+const strength=()=>Object.values(S.facts).reduce((a,f)=>a+f.w,0);
+const factText=k=>S.facts[k].t||FACTS[k].t;
+const soldRecently=k=>S.sales.filter(x=>x.k===k&&!x.at&&S.day-x.d<7).length;
+const bernieRate=k=>Math.max(.4,1-.12*soldRecently(k))*(S.npc?1+Math.max(-.1,Math.min(.1,regard('bernie')*.02)):1);
+const bulk=n=>Math.max(.75,1-.05*(n-1));
+const glut=()=>bernieRate('phone')<.7?' “More phones? I can\'t shift them fast enough.”':bernieRate('goods')<.7?' “I\'ve got a back room full of this stuff already.”':'';
+
+function addFact(k,known,text){
+  const f=S.facts[k];
+  if(/^(grass|named)-/.test(k)&&!f)knowAddress(2);
+  if(f){f.w+=1;if(known)f.known=true}
+  else S.facts[k]={w:FACTS[k]?FACTS[k].w:3,known:!!known,day:S.day,...(text?{t:text}:{})};
+}
+const boroOfLoc=loc=>(LOCS[loc]&&LOCS[loc].b)||'kf';
+function heat(loc,amount){S.att=Math.min(20,S.att+amount);S.area[loc]=Math.min(20,(S.area[loc]||0)+amount);
+  S.attB=S.attB||{};const b=boroOfLoc(loc);S.attB[b]=Math.min(20,(S.attB[b]||0)+amount*.6)}

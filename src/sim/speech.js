@@ -1,0 +1,75 @@
+// ---------- Speaking from the phrasebank (content/lines.js) ----------
+// speak(id, moment, ctx) gives what a person says, in their own register, without any AI. Variety comes from:
+//  - their crowd's bank plus their own lines (preferred), chosen by how they feel about you;
+//  - not repeating: each person remembers the last lines they said, and the town the last few anyone said;
+//  - small additions: an opener, how they address you (warmer as they warm up), a remark about what's true around
+//    you right now (who's here, police on the street, the hour, the weekday, what you're carrying);
+//  - memories: when something comes back, the line carries what you did and when, in their words.
+// Live AI voices (ui/voice.js) can still rewrite a line when switched on; this is what everyone gets by default.
+
+// Which crowd's way of talking a person has: their own entry says, or it's worked out from who they are.
+// Police by their flag; violent people and firm muscle talk like the firm; people behind a counter or running a
+// business talk trade; the comfortable talk posh; the kind and the old talk like locals; the cool-headed talk cool;
+// anyone else talks like the estate.
+function inferCrowd(id){const d=NPCS[id]||{},tr=d.tr||[],role=(d.role||'').toLowerCase();
+  if(d.police)return'police';
+  if(tr.includes('kind')||/pensioner|neighbour|pastor|vicar|nan\b|retired|food bank|lived in|deli|cleaner/.test(role))return'local';
+  if(/head of|lieutenant|runs the .* (firm|crew)|haulage|construction|books|paperwork|daughter|water taxi|fitness/.test(role))return'cool';
+  if(tr.includes('violent')||/enforcer|muscle|heavy|doorman|bouncer|fixer|boss\b/.test(role))return'firm';
+  if(/councillor|trust-fund|reporter|journalist|heir|owns (?!.*shop)velvet|club|members/.test(role))return'posh';
+  if(/\b1[0-9],|estate|dealer on|thief|runs packages|runs errands/.test(role))return'estate';
+  if(/runs|owns|shop|stall|trader|yard|garage|fence|caf|takeaway|pawn|barber|agent|driver|buys|sells|fitter|mechanic|tyres|scrap|antiques/.test(role))return'trade';
+  if(tr.includes('cool-headed'))return'cool';
+  return'estate'}
+const crowdOf=id=>(NPCS[id]&&CROWDS.includes(NPCS[id].crowd)&&NPCS[id].crowd)||inferCrowd(id);
+const CROWD=Object.fromEntries(CROWDS.map(c=>[c,Object.keys(NPCS).filter(id=>crowdOf(id)===c)]));
+function bandOf(id){const m=mood(id);
+  if(m==='Scared of you')return'scared';
+  if(['Hostile','Wary','Contemptuous'].includes(m))return'cold';
+  if(['Warm','Friendly','Loyal'].includes(m))return'warm';
+  return'neutral'}
+// Words that keep their capital after an opener: names, "I", places.
+const PROPER_WORD=w=>w==='I'||/^I'/.test(w)||Object.keys(NPCS).some(id=>short(id)===w)||['Mum','Kilnfield','Thamesford','Ferndale','Saltwharf','Chips','Numbers','Business','Inside','Everyone','Everything','Nothing','Three','First','Bring','Whatever','Sit','When','My','Yah'].includes(w);
+const capFirst=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+// What you did, as they'd say it to you: "Bought me a pint" -> "you bought me a pint".
+function didSaid(m){const t=memText(m).replace(/\.$/,'');return /^You\b/.test(t)?'you'+t.slice(3):'you '+t.charAt(0).toLowerCase()+t.slice(1)}
+function addrOf(id,band){const o=OWN[id]&&OWN[id].addr,i=band==='warm'?2:band==='cold'?0:1;
+  if(o)return o[i];return{estate:['mate','mate','fam'],firm:['','',''],trade:['','my friend','my friend'],cool:['','',''],posh:['','','darling'],local:['','love','love'],police:['','','']}[crowdOf(id)][i]}
+
+// Facts a line may mention, only when they're true now.
+function around(id){const loc=locOf(id)||S.sel,here=Object.keys(NPCS).filter(o=>o!==id&&present(o)&&locOf(o)===loc&&N(o).met),wd=weekdayOf(S.day);
+  return{other:here.length?short(here[Math.floor(rndF()*here.length)]):null,
+    heat:(S.area[loc]||0)>=6, morning:S.slot===0, evening:S.slot>=2,
+    weekend:wd==='Saturday'||wd==='Sunday'?wd:null,
+    item:S.goods.length?`a ${S.goods[0].n.toLowerCase()}`.replace(/^a ([aeiou])/,'an $1'):null}}
+
+function fillLine(line,v){return line.replace(/\{(\w+)\}/g,(m,k)=>{const lk=k.charAt(0).toLowerCase()+k.slice(1),val=v[lk];
+  if(val==null)return m;return k===lk?val:capFirst(val)})}
+const fillable=(line,v)=>!/\{\w+\}/.test(fillLine(line,v).replace(/\{addr\}|\{Addr\}/g,''));
+function tidyAddr(s,addr){if(addr)return s.replace(/\{addr\}/g,addr).replace(/\{Addr\}/g,capFirst(addr));
+  return s.replace(/,? \{addr\}/g,'').replace(/^\{Addr\}[!,.]? ?/,'').replace(/\{Addr\}/g,'')}
+
+function speak(id,moment,ctx){ctx=ctx||{};const x=N(id),crowd=crowdOf(id);
+  const band=moment==='talk'?(ctx.first?'first':bandOf(id)):moment,own=(OWN[id]||{})[band]||[],bank=(BANK[crowd]||BANK.local)[band]||[];
+  const v={when:ctx.m?dayAgo(ctx.m.d):null,did:ctx.m?didSaid(ctx.m):null,didLower:ctx.m?didSaid(ctx.m):null,wd:weekdayOf(S.day)};
+  const pool=own.concat(own,bank).filter(l=>fillable(l,v));if(!pool.length)return moment==='talk'?'Alright.':'Right.';
+  // Freshness: skip what this person said lately, then what anyone said lately, if there's anything else.
+  const mine=x.lru||[],town=S.lru||[];let fresh=pool.filter(l=>!mine.includes(l)&&!town.includes(l));
+  if(!fresh.length)fresh=pool.filter(l=>!mine.includes(l));if(!fresh.length)fresh=pool;
+  const core=fresh[Math.floor(rndF()*fresh.length)];
+  x.lru=[core].concat(mine).slice(0,T.speech.personMemory);S.lru=[core].concat(town).slice(0,T.speech.townMemory);
+  const addr=addrOf(id,band),tags=TAGS[crowd]||{open:[],close:[]};
+  let s=tidyAddr(fillLine(core,v),addr);
+  // Small additions, each sometimes, never all at once.
+  const soft=band==='warm'||band==='neutral'||crowd==='firm'||crowd==='police';  // openers and sign-offs don't suit a cold or scared line
+  if(moment==='talk'&&band!=='first'&&rndF()<T.speech.aroundChance){const a=around(id),kinds=Object.keys(AROUND).filter(k=>a[k]&&(soft||k==='other'||k==='heat'));
+    if(kinds.length){const k=kinds[Math.floor(rndF()*kinds.length)],l=AROUND[k][Math.floor(rndF()*AROUND[k].length)];
+      s+=' '+fillLine(l,{other:a.other,wd:a.weekend,item:a.item})}}
+  else if(soft&&tags.open.length&&rndF()<T.speech.openChance&&!/^[A-Z][a-z]+[,!]/.test(s)){const o=tags.open[Math.floor(rndF()*tags.open.length)],w=s.split(/[ ,.!?]/)[0];
+    s=o+' '+(/\.$/.test(o)||PROPER_WORD(w)?s:s.charAt(0).toLowerCase()+s.slice(1))}
+  if(soft&&tags.close.length&&rndF()<T.speech.closeChance&&/[.]$/.test(s))s=s.replace(/\.$/,'.')+tags.close[Math.floor(rndF()*tags.close.length)];
+  if(addr&&band==='warm'&&!new RegExp('\\b'+addr+'\\b','i').test(s)&&rndF()<T.speech.addrChance)s=s.replace(/([.!?])$/,`, ${addr}$1`);
+  return s.replace(/ +/g,' ').trim()}
+
+// A memory brought back, in the words of the person remembering it.
+function recallSaid(id,m){const k=m.src?'heard':(BAD.includes(m.kind)||m.tag==='betrayal'||m.sgn<0)?'bad':'good';return speak(id,k,{m})}

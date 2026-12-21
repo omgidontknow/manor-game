@@ -1,0 +1,55 @@
+# Manor: backlog
+
+Open work, copied from the Backlog sheet on 21 December 2026. From here on, this file is the backlog: update it in the same commit as the change. Finished work lives in the git history and in docs/design.md.
+
+Priority: **Now**, **Next**, **Later**.
+
+## Now
+
+| Item | Area | Notes |
+| --- | --- | --- |
+| Playtest balance: tips, homes, raids and boss mode | Balance | Everything so far is tuned by bots, not by play. Bots are raided in most runs and arrested 4–5 times in 60 days. |
+| Check live NPC voices work end to end | Voices | Opt-in now (Playtest panel). Never seen working in testing: the sandbox can't reach Claude. |
+
+## Next
+
+| Item | Area | Notes |
+| --- | --- | --- |
+| Grow the phrasebank to ~3,500 lines | Voices | See "Growing the phrasebank" in docs/design.md: targets, rules, generate → judge → test → review, one commit per batch. |
+| Own lines for every character | Voices | Step 4 of "Adding a person". ~30 characters have own lines; 36 speak only from their crowd. Good first batch. |
+| Requests whose words don't match their deadline | Writing | Tips and 'tonight'/'tomorrow' asks are fixed and tested. Check the remaining asks ("this week", no time word) read true against their deadlines. |
+| Balance test sensitivity | Tests | Now 32 seeds. Varied bot about +£40 over 40 days. Watch for drift. |
+| Check founding a firm is reachable in normal play | Empire | Map revealed: a firm-building bot founds in 6/12 games; otherwise rarely. Consider home as a base, or fewer rackets to start. |
+| When Ilona gets the yard instead of you | Empire | If Marek is lifted before you can install anyone, the Novak story stops. Give a way on. |
+| Firms that need each other: supply, territory, tribute, war | Empire | Novak imports supply your corners; deals cut costs, wars cut supply. Borough owners. |
+| Check LLM replies before showing them | Voices | Right speaker, no names or numbers the facts don't contain, a length limit; fall back to the phrasebank line. |
+| Front business and the financial investigator | Money | Unexplainable cash draws an investigator. First front: laundrette, takeaway, pawnshop or car wash. |
+| Arrest pipeline and playable prison | Police | Warning signs, raid, charge, conviction. Arrest is one step today. |
+| Mobile redesign | Interface | Map with a bottom sheet for the place panel; tab bar (Map · Today · Phone · You · Crew); the burner as message threads; night report as swipeable cards; collapse unavailable actions; bigger map tap targets; sticky status bar; Playtest behind a menu. |
+
+## Later
+
+| Item | Area | Notes |
+| --- | --- | --- |
+| More people you can recruit | Crew | Only Jaz, Ricky, Nadia, Sully plus walk-outs. Consider Gaz, Cormac, Kyle, Mick, Anjali. |
+| Bots never befriend Ilona | Empire | Her route is tested directly but rarely reached naturally. |
+| The Quinlans: back an heir or squeeze the rackets | Empire | Siobhan vs Declan; the loser never forgets. |
+| The top, and holding it | Empire | Every firm answers, pays or fights you. Decided: the game carries on; holding power is the challenge; losing a firm is possible but rare. |
+| Check pacing of taking the Arches | The Arches | Heir route waits for Ray's arrest (~day 45). Climbing bot reached the top in 3/10 games. |
+| The day's log as structured facts | Engineering | Your own actions are still stored as sentences. |
+| Legal costs | Money | Solicitors and bail that matter more as you rise. |
+| Visible spending and reactions | Money | A car, clothes, a table at Velvet: respect, envy, attention. |
+| Community spending | Money | Rec ground lights, helping Maureen: goodwill that protects you. |
+| Rival bidding | Money | Firms bid for the same people, businesses and leases. |
+| Ashby Green mews house; safe house; status of where you live | Home | Clean money and references; a separate place for stock; respect and resentment as you move up. |
+| Power struggles for Saltwharf, Velvet, the Novaks and the Quinlans | Firms | Only the Arches has succession, coups and takeovers. |
+| Upper rungs | Firms | Laundering at scale, imports through the docks, tribute, Councillor Bancroft. |
+| More active DS Webb and DI Nair | Police | Mostly passive beyond events and the arrest. |
+| NPC schedules; movement costs | World | People stay at one place; travel is free. |
+| Typed natural-language input | Voices | An LLM maps typed words to an action the game offers; the rules still decide. |
+| Move remaining prices into tuning | Engineering | Some prices are still in action text. |
+| Versioned save migrations with tests | Engineering | One version with ad-hoc migration today. |
+| Give Kostas a tie | People | He has no friends or rivals, so news doesn't travel through him. |
+| Check the police ring and street descriptions don't read as a meter | Interface | The only heat cues outside people. |
+| Personal threads; secrets; being remembered; portraits with history; felt absence; overheard scenes; people grown by events | People | The character-depth list from the design doc. |
+| Extend the audit to NPC voices | Tests | Make each line carry the fact it depends on, so it's checked when shown. |
