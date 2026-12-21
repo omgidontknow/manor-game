@@ -835,10 +835,10 @@ function lint() {
     S.npc.jaz.crew = true;
     S.npc.jaz.out = 0;
     S.flags.roughSaid = {};
-    const att = S.att;
+    const heat = S.area.ferndale || 0;
     land = [];
     M.homelessNight(true, land);
-    ok(S.att > att, 'a rough night draws attention');
+    ok(S.area.ferndale > heat, 'a rough night on the estate draws heat there');
     const M2 = require('../dist/sim.js')();
     M2.loadState({}, null, 44);
     M2.S.home = 'none';
@@ -2012,6 +2012,10 @@ function main() {
     .forEach(m => ok(false, m));
   console.log('Separate dice (tests/dice.js)');
   require('./dice.js')
+    .check(module.exports)
+    .forEach(m => ok(false, m));
+  console.log('The night (tests/night.js)');
+  require('./night.js')
     .check(module.exports)
     .forEach(m => ok(false, m));
   console.log(fails ? `\n${fails} failure(s), ${warns} warning(s)` : `\nAll passed, ${warns} warning(s)`);

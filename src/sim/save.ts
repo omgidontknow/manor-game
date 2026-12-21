@@ -4,7 +4,7 @@ import { FAVOURS, NPCS } from '../content/people.ts';
 import { CORNERS } from '../content/world.ts';
 import { OPPS } from '../content/tips.ts';
 import { MEMS } from '../content/memories.ts';
-import { N, keys, short } from '../state.ts';
+import { N, byName, keys, short } from '../state.ts';
 import { boroOfLoc, fresh, migrate } from '../core.ts';
 import { locOf } from './people.ts';
 import { tidyCrew } from './arches.ts';
@@ -26,6 +26,9 @@ function loadState(d: GameState | null, saved: GameState | null, seed?: number):
   if (S.seed0 == null) S.seed0 = S.seed;
   // Saves from before each system had its own dice start them from the game's seed.
   if (!S.dice) S.dice = newDice(S.seed0);
+  // Attention kept but never read, gone since step 5.
+  delete byName(S).att;
+  delete byName(S).attB;
   if (!S.seen) S.seen = KF_IDS.slice();
   if (!S.awInit) {
     S.awInit = 1;

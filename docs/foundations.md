@@ -223,6 +223,28 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
 - **Done when:** adding a system means registering it in one place, with no edits to the others, and the hashes
   match.
 
+- **Progress, 21 December 2026: step 5 done, with one part flagged.** The night is `NIGHT` in `src/sim/day.ts`:
+  31 systems in a fixed order, from rent, wages and debt through arrest, people, the firms, tips, home, the news,
+  the report and the diary to dawn and the next event. `endDay` just runs them. Each takes the state and tonight's
+  shared notes (what people said, where you slept, any arrest). The order is unchanged, and the baseline world
+  matches exactly.
+  - Each system declares what it writes. Measured over 24 bot games, then checked every night by
+    `tests/night.js`, which fails on a write that isn't declared (shown on a planted one). Every system may also
+    roll its own dice and add to the day's log. Ownership isn't clean yet: cash is written by eleven systems,
+    `npc` by most, and some reach into other systems' parts (the people system changes firms; home clears your
+    debt). Step 6 (facts) is where that gets fixed; the declarations now show where.
+  - Adding a system is one entry in `NIGHT`: the test adds one mid-night and checks it runs every night and
+    changes nothing else.
+  - Stored values that nothing reads: overall police attention (`att`) and attention per borough (`attB`) were
+    written by every job and decayed every night, but nothing ever read them. Removed. The save is otherwise
+    identical (checked for every bot), so the baseline's state hashes were rerecorded.
+  - Flagged, not done: `rep` (how much people know of you, in total) is a stored copy of a sum that can be worked
+    out, but it is refreshed only at certain moments, and the city's reveal reads that stale copy. Working it out
+    live changes when places appear, so it is a balance change, left for a step that may change the game (backlog).
+    `toBernie` and `soldEver` look derived but aren't: they count history that has since faded.
+  - Found: "Lie low" says police attention fades faster tonight, but it only changed `att`, which nothing read.
+    It has never done anything. Backlogged as a bug: fixing it changes the balance.
+
 ### 6. Facts first, everywhere
 - The player's own actions produce structured facts, such as `{k:'sold', who:'bernie', item:'phone', amount:48}`.
   The telling layer turns facts into sentences. The day log stores facts, and the words are worked out when shown.

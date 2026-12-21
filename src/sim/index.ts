@@ -137,6 +137,7 @@ export {
   newsItem,
   noteTip,
   noticeLead,
+  newNight,
   npcDay,
   npcsAt,
   offerKnown,

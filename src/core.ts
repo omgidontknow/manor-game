@@ -32,7 +32,6 @@ const fresh = (seed: number) => ({
   spent: 0,
   sold: 0,
   report: null,
-  att: 0,
   area: {},
   facts: {},
   hist: [],
@@ -75,7 +74,7 @@ const DEF = {
 const DEFCOPY = () => JSON.parse(JSON.stringify(DEF));
 const migrate = (s: GameState) => {
   if (s.v === 1) {
-    Object.assign(s, { v: 2, att: 0, area: {}, facts: {}, hist: [], sales: [], low: false, debug: false });
+    Object.assign(s, { v: 2, area: {}, facts: {}, hist: [], sales: [], low: false, debug: false });
     s.goods.forEach((g: Good) => (g.k = g.n === 'Phone' ? 'phone' : 'goods'));
   }
   if (s.v === 2) {
@@ -244,12 +243,10 @@ function addFact(S: GameState, k: string, known?: boolean, text?: string) {
   } else S.facts[k] = { w: FACTS[k] ? FACTS[k].w : 3, known: !!known, day: S.day, ...(text ? { t: text } : {}) };
 }
 const boroOfLoc = (loc: PlaceId) => (LOCS[loc] && LOCS[loc].b) || 'kf';
+// Heat is where you've been seen: police come where it's high. (Overall and per-borough attention were kept
+// too, but nothing ever read them; they went in step 5.)
 function heat(S: GameState, loc: PlaceId, amount: number) {
-  S.att = Math.min(20, S.att + amount);
   S.area[loc] = Math.min(20, (S.area[loc] || 0) + amount);
-  S.attB = S.attB || {};
-  const b = boroOfLoc(loc);
-  S.attB[b] = Math.min(20, (S.attB[b] || 0) + amount * 0.6);
 }
 export {
   ARREST_AT,

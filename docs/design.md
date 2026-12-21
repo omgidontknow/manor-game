@@ -692,7 +692,7 @@ The whole game is one JSON object saved in the player’s browser after every ac
 | Money | cash, debt, arrears (nights in arrears), locked (out of the flat), repaid, earned and spent today |
 | Carried and stored | goods (each with name, value and type), supply (deals), stash (lock-up goods and deals), order (Bernie’s), opps (active tips) |
 | Time-limited services | burner, driver, solicitor, fakeId, gate, lockup (the day each runs out) |
-| Heat | area (per place), att (overall, legacy), facts (police facts: weight, whether known, day, custom text) |
+| Heat | area (per place), facts (police facts: weight, whether known, day, custom text) |
 | Reputation | rep (total of what people know; per-person awareness is under People) |
 | People | npc: per person trust, fear, respect, met, crew, loc, role, mem (episodic entries), gist (faded tally), said (last lines), aw (what they know of the player), fam (police familiarity), custody day, jobs done |
 | World | seen (revealed places), vb (map view), zoom, pan, ar (Arches state: boss, grip, Webb’s case on Ray, backed, war, corners, who works them, who has left), flags (one-off events, milestones, last community remarks) |

@@ -641,9 +641,7 @@ export interface GameState {
   report: Report | null;
   diary?: DiaryDay[];
   journal?: { d: number; w: string; t: string }[];
-  att: number; // police attention
   area: Partial<Record<PlaceId, number>>;
-  attB?: Partial<Record<BoroughId, number>>;
   facts: Record<string, Fact>;
   hist: { a: string; loc: PlaceId; d: number; c?: unknown }[];
   sales: { k: string; d: number; at?: string }[];

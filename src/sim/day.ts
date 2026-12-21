@@ -25,7 +25,7 @@ import { firmDay } from './novaks.ts';
 import { racketDay } from './own.ts';
 import { pickEvent } from './stories.ts';
 import { vanDay } from './kostas.ts';
-import type { NewsMeta, Said } from '../types.ts';
+import type { NewsMeta, Said, Word } from '../types.ts';
 
 function wordOnStreet(S: GameState) {
   const f = S.facts,
@@ -64,28 +64,153 @@ function wordOnStreet(S: GameState) {
   return g.length ? said(...pick(S, 'people', g)) : null;
 }
 
+// The night: everything between one day and the next, as an ordered list of systems. Each takes the state and
+// tonight's shared notes (who said what, whether you were arrested, where you slept) and does its part.
+// To add a system, add one entry to NIGHT. The order is the game's: changing it changes what happens.
+// Each declares the parts of the state it writes; tests/night.js checks every write against that list. Every
+// system may also roll its dice and add to the day's log (SHARED).
+interface Arrest {
+  seized: number;
+  items: number;
+  sol: boolean;
+}
+interface Night {
+  rentDay: boolean;
+  rent: number; // tonight's rent, settled first
+  land: Said[]; // what your landlord, your crew and where you slept say: news that must reach you
+  news: Said[]; // everything people say tonight; the news system decides what reaches you
+  stay: ReturnType<typeof homelessNight> | null; // where you slept, if not at home
+  arrest: Arrest | null;
+  word: Word[]; // what reached you
+}
+interface NightSystem {
+  id: string;
+  writes: readonly (keyof GameState)[];
+  run: (S: GameState, n: Night) => void;
+}
+const newNight = (S: GameState): Night => {
+  const rentDay = S.day % T.money.rentEvery === 0;
+  return {
+    rentDay,
+    rent: rentDay && home(S) ? home(S).rent : 0,
+    land: [],
+    news: [],
+    stay: null,
+    arrest: null,
+    word: []
+  };
+};
+const pushTo = (S: GameState, n: Night, f: (S: GameState, news: Said[]) => void) => f(S, n.news);
+
+const SHARED: readonly (keyof GameState)[] = ['dice', 'today', 'logN'];
+const NIGHT: readonly NightSystem[] = [
+  { id: 'rent', writes: ['cash', 'spent'], run: payRent },
+  { id: 'wages', writes: ['cash', 'npc', 'spent'], run: payWages },
+  { id: 'debt', writes: ['cash', 'debt', 'repaid'], run: settleDebt },
+  { id: 'landlord', writes: ['arrears', 'locked'], run: landlord },
+  {
+    id: 'bed',
+    writes: ['area', 'facts', 'flags', 'goods', 'npc', 'rough', 'sofaBan', 'sofaN', 'supply'],
+    run: bed
+  },
+  { id: 'arrest', writes: ['addr', 'cash', 'facts', 'goods', 'npc', 'supply'], run: arrestNight },
+  {
+    id: 'people',
+    writes: ['addr', 'facts', 'firms', 'flags', 'npc', 'rk'],
+    run: (S, n) => (n.news = n.land.map(must).concat(npcDay(S)))
+  },
+  {
+    id: 'arches',
+    writes: ['addr', 'area', 'cash', 'earned', 'facts', 'firms', 'npc', 'rep'],
+    run: (S, n) => pushTo(S, n, arDay)
+  },
+  { id: 'archesWord', writes: ['flags'], run: (S, n) => pushTo(S, n, archesWordDay) },
+  { id: 'homeWord', writes: ['flags'], run: (S, n) => pushTo(S, n, homeWordDay) },
+  { id: 'firms', writes: ['cash', 'earned', 'firms'], run: (S, n) => pushTo(S, n, firmDay) },
+  {
+    id: 'rackets',
+    writes: ['ar', 'area', 'cash', 'earned', 'npc', 'own', 'rk', 'rkWeek', 'spent', 'supply'],
+    run: (S, n) => pushTo(S, n, racketDay)
+  },
+  { id: 'boss', writes: ['cash', 'earned', 'firms', 'spent'], run: (S, n) => pushTo(S, n, bossDay) },
+  { id: 'reveal', writes: ['seen', 'stash', 'vb'], run: (S, n) => pushTo(S, n, revealDay) },
+  { id: 'tips', writes: ['oppLast', 'opps', 'tipsHeld', 'tipsOn'], run: (S, n) => pushTo(S, n, oppDay) },
+  { id: 'standing', writes: ['flags', 'npc', 'rep'], run: (S, n) => pushTo(S, n, standingDay) },
+  {
+    id: 'home',
+    writes: ['addr', 'arrears', 'debt', 'evict', 'flags', 'home', 'hs', 'locked', 'npc', 'raided'],
+    run: (S, n) => pushTo(S, n, homeDay)
+  },
+  { id: 'van', writes: ['vanNews'], run: (S, n) => pushTo(S, n, vanDay) },
+  { id: 'payouts', writes: ['cash', 'earned', 'npc', 'oppLast', 'payouts'], run: (S, n) => pushTo(S, n, payoutDay) },
+  {
+    id: 'phoneLine',
+    writes: ['cash', 'earned', 'line', 'supply'],
+    run: (S, n) => lineDay(S, n.news, n.arrest)
+  },
+  { id: 'burner', writes: [], run: (S, n) => pushTo(S, n, burnerDay) },
+  { id: 'orders', writes: ['goods', 'npc'], run: (S, n) => pushTo(S, n, ordersDay) },
+  { id: 'asks', writes: ['asks', 'npc'], run: (S, n) => pushTo(S, n, askDay) },
+  { id: 'texts', writes: [], run: (S, n) => pushTo(S, n, textDay) },
+  { id: 'street', writes: [], run: street },
+  {
+    id: 'news',
+    writes: ['asks', 'facts', 'flags', 'held', 'journal'],
+    run: (S, n) => (n.word = deliverNews(S, n.news))
+  },
+  { id: 'report', writes: ['report'], run: report },
+  { id: 'cool', writes: ['area'], run: cool },
+  { id: 'diary', writes: ['diary', 'soldEver'], run: diary },
+  {
+    id: 'dawn',
+    writes: [
+      'day',
+      'slot',
+      'today',
+      'start',
+      'earned',
+      'spent',
+      'sold',
+      'repaid',
+      'low',
+      'loc',
+      'sel',
+      'person',
+      'hist',
+      'sales'
+    ],
+    run: dawn
+  },
+  { id: 'event', writes: ['event', 'flags'], run: S => (S.event = pickEvent(S)) }
+];
+
 function endDay(S: GameState) {
-  const rentDay = S.day % T.money.rentEvery === 0,
-    rent = rentDay && home(S) ? home(S).rent : 0,
-    costs = rent,
-    land: Said[] = [],
-    lord = home(S) ? home(S).landlord : 'Your landlord';
-  S.cash -= costs;
-  S.spent += costs;
-  if (rentDay)
-    keys(NPCS)
-      .filter(id => N(S, id).crew)
-      .forEach(id => {
-        const wg = wageOf(S, id);
-        if (S.cash >= wg) {
-          S.cash -= wg;
-          S.spent += wg;
-          remember(S, id, 'you-pay-me-on-time', 1, 'money', { t: 0.5 });
-        } else {
-          remember(S, id, 'you-didnt-pay-me', 2, 'talk', { t: -2 });
-          land.push([short(id), `Where's my ${money(wg)}? I don't work for free.`]);
-        }
-      });
+  const n = newNight(S);
+  for (const sys of NIGHT) sys.run(S, n);
+}
+
+const must = (l: Said): Said => [l[0], l[1], { must: 1 }];
+function payRent(S: GameState, n: Night) {
+  S.cash -= n.rent;
+  S.spent += n.rent;
+}
+function payWages(S: GameState, n: Night) {
+  if (!n.rentDay) return;
+  keys(NPCS)
+    .filter(id => N(S, id).crew)
+    .forEach(id => {
+      const wg = wageOf(S, id);
+      if (S.cash >= wg) {
+        S.cash -= wg;
+        S.spent += wg;
+        remember(S, id, 'you-pay-me-on-time', 1, 'money', { t: 0.5 });
+      } else {
+        remember(S, id, 'you-didnt-pay-me', 2, 'talk', { t: -2 });
+        n.land.push([short(id), `Where's my ${money(wg)}? I don't work for free.`]);
+      }
+    });
+}
+function settleDebt(S: GameState) {
   if (S.cash < 0) {
     S.debt += -S.cash;
     log(S, `You were ${money(-S.cash)} short on tonight's rent. It's been added to what you owe the landlord.`, 'bad');
@@ -97,6 +222,10 @@ function endDay(S: GameState) {
     S.repaid = (S.repaid || 0) + p;
     log(S, `Paid ${money(p)} off what you owe the landlord.`);
   }
+}
+function landlord(S: GameState, n: Night) {
+  const lord = home(S) ? home(S).landlord : 'Your landlord',
+    land = n.land;
   if (S.debt > 0) {
     S.arrears++;
     if (S.arrears === 1) land.push([lord, "Rent's short. I want the rest by the end of the week."]);
@@ -112,53 +241,33 @@ function endDay(S: GameState) {
       land.push([lord, "Paid up. Here's your new key."]);
     }
   }
-  const out = S.locked || !home(S),
-    nh = homelessNight(S, out, land),
-    sofa = nh !== 'rough';
-  let arrest: { seized: number; items: number; sol: boolean } | null = null;
-  if (strength(S) >= ARREST_AT) {
-    const sol = S.solicitor > S.day,
-      seized = Math.round(S.cash / (sol ? 4 : 2)),
-      items = S.goods.length + S.supply;
-    S.cash -= seized;
-    S.goods = [];
-    S.supply = 0;
-    Object.keys(S.facts).forEach(k => {
-      S.facts[k].w = Math.floor(S.facts[k].w / 2);
-      S.facts[k].known = true;
-      if (S.facts[k].w <= 0) delete S.facts[k];
-    });
-    S.att = 8;
-    knowFace(S, 'reid', 3);
-    knowFace(S, 'webb', 3);
-    S.attB = S.attB || {};
-    S.attB.kf = Math.max(S.attB.kf || 0, 8);
-    arrest = { seized, items, sol };
-    S.addr = Math.max(S.addr || 0, T.home.arrestAddress);
-  }
-  const news = land.map((l): Said => [l[0], l[1], { must: 1 }]).concat(npcDay(S));
-  arDay(S, news);
-  archesWordDay(S, news);
-  homeWordDay(S, news);
-  firmDay(S, news);
-  racketDay(S, news);
-  bossDay(S, news);
-  revealDay(S, news);
-  oppDay(S, news);
-  standingDay(S, news);
-  homeDay(S, news);
-  vanDay(S, news);
-  payoutDay(S, news);
-  lineDay(S, news, arrest);
-  burnerDay(S, news);
-  ordersDay(S, news);
-  askDay(S, news);
-  textDay(S, news);
-  {
-    const w = wordOnStreet(S);
-    if (w) news.push(w);
-  }
-  const word = deliverNews(S, news);
+}
+function bed(S: GameState, n: Night) {
+  n.stay = homelessNight(S, S.locked || !home(S), n.land);
+}
+function arrestNight(S: GameState, n: Night) {
+  if (strength(S) < ARREST_AT) return;
+  const sol = S.solicitor > S.day,
+    seized = Math.round(S.cash / (sol ? 4 : 2)),
+    items = S.goods.length + S.supply;
+  S.cash -= seized;
+  S.goods = [];
+  S.supply = 0;
+  Object.keys(S.facts).forEach(k => {
+    S.facts[k].w = Math.floor(S.facts[k].w / 2);
+    S.facts[k].known = true;
+    if (S.facts[k].w <= 0) delete S.facts[k];
+  });
+  knowFace(S, 'reid', 3);
+  knowFace(S, 'webb', 3);
+  n.arrest = { seized, items, sol };
+  S.addr = Math.max(S.addr || 0, T.home.arrestAddress);
+}
+function street(S: GameState, n: Night) {
+  const w = wordOnStreet(S);
+  if (w) n.news.push(w);
+}
+function report(S: GameState, n: Night) {
   S.report = {
     day: S.day,
     start: S.start,
@@ -166,22 +275,24 @@ function endDay(S: GameState) {
     earned: S.earned,
     spent: S.spent,
     repaid: S.repaid || 0,
-    rent,
+    rent: n.rent,
     debt: S.debt,
     lines: foldTips(S.today.slice()),
-    word,
+    word: n.word,
     goods: S.goods.length,
     // What the unsold goods are worth: the same value each "should pay about" line gave when you got them.
     worth: S.goods.reduce((a, g) => a + g.v, 0),
-    arrest
+    arrest: n.arrest
   };
-  S.att = Math.max(0, S.att - 1 - (S.low ? 2 : 0));
-  S.attB = S.attB || {};
-  for (const b of keys(S.attB)) S.attB[b] = Math.max(0, S.attB[b]! - 0.8 - (S.low ? 1.5 : 0));
+}
+// Heat cools overnight.
+function cool(S: GameState) {
   keys(S.area).forEach(k => {
     S.area[k] = Math.max(0, S.area[k]! - 1);
   });
-  const rp = S.report!; // tonight's, made above
+}
+function diary(S: GameState) {
+  const rp = S.report!; // tonight's, made by the report system
   (S.diary = S.diary || []).unshift({
     day: rp.day,
     lines: rp.lines.map(l => ({ t: l.t, c: l.c, v: l.v })),
@@ -195,8 +306,11 @@ function endDay(S: GameState) {
   });
   S.diary = S.diary.slice(0, 90);
   S.soldEver = (S.soldEver || 0) + (S.sold || 0);
+}
+// Morning: a new day. An arrest without a solicitor, or a night on the street, costs you the morning.
+function dawn(S: GameState, n: Night) {
   S.day++;
-  S.slot = Math.min(2, (arrest && !arrest.sol ? 1 : 0) + (nh === 'rough' ? 1 : 0));
+  S.slot = Math.min(2, (n.arrest && !n.arrest.sol ? 1 : 0) + (n.stay === 'rough' ? 1 : 0));
   S.today = [];
   S.start = S.cash;
   S.earned = 0;
@@ -208,6 +322,5 @@ function endDay(S: GameState) {
   S.person = null;
   S.hist = S.hist.filter(h => S.day - h.d < 7);
   S.sales = S.sales.filter(x => S.day - x.d < 7);
-  S.event = pickEvent(S);
 }
-export { wordOnStreet, endDay };
+export { wordOnStreet, endDay, NIGHT, SHARED, newNight };

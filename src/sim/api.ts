@@ -147,6 +147,7 @@ const nearHere = cur(R.nearHere);
 const newsItem = cur(R.newsItem);
 const noteTip = cur(R.noteTip);
 const noticeLead = cur(R.noticeLead);
+const newNight = cur(R.newNight);
 const npcDay = cur(R.npcDay);
 const npcsAt = cur(R.npcsAt);
 const offerKnown = cur(R.offerKnown);
@@ -376,6 +377,7 @@ export {
   newsItem,
   noteTip,
   noticeLead,
+  newNight,
   npcDay,
   npcsAt,
   offerKnown,
