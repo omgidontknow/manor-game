@@ -16,6 +16,7 @@ Priority: **Now**, **Next**, **Later**.
 
 | Item | Area | Notes |
 | --- | --- | --- |
+| Look back at big moments | Interface | Arrests and story events should be easy to find and reread later. History keeps 90 nights, but an arrest shows only "arrested": what Webb said, what was seized and the solicitor are lost, and story events (what was put to you, what you chose) aren't kept at all. Keep the full account, mark these nights in History, maybe a "Big moments" list. |
 | The person screen's burner hint never shows | Interface | `ui/render.ts` tests `crew.length`, but no `crew` is defined there: it finds the page's `<ul id="crew">`, so the "crew can't take jobs without a burner" hint is never shown. Found in foundations step 1; left as it was so the step changes nothing. |
 | Grow the phrasebank to ~3,500 lines | Voices | See "Growing the phrasebank" in docs/design.md: targets, rules, generate → judge → test → review, one commit per batch. |
 | Own lines for every character | Voices | Step 4 of "Adding a person". ~30 characters have own lines; 36 speak only from their crowd. Good first batch. |
