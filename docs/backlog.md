@@ -16,6 +16,7 @@ Priority: **Now**, **Next**, **Later**.
 
 | Item | Area | Notes |
 | --- | --- | --- |
+| New places open up too fast | Pacing | Playtest: the number of new places grows too fast, too much to take in. Slow the reveal (fewer at once, spaced out, each with a reason to go), and check it against "Check founding a firm is reachable", which needs the map. |
 | Look back at big moments | Interface | Arrests and story events should be easy to find and reread later. History keeps 90 nights, but an arrest shows only "arrested": what Webb said, what was seized and the solicitor are lost, and story events (what was put to you, what you chose) aren't kept at all. Keep the full account, mark these nights in History, maybe a "Big moments" list. |
 | The person screen's burner hint never shows | Interface | `ui/render.ts` tests `crew.length`, but no `crew` is defined there: it finds the page's `<ul id="crew">`, so the "crew can't take jobs without a burner" hint is never shown. Found in foundations step 1; left as it was so the step changes nothing. |
 | Grow the phrasebank to ~3,500 lines | Voices | See "Growing the phrasebank" in docs/design.md: targets, rules, generate → judge → test → review, one commit per batch. |
