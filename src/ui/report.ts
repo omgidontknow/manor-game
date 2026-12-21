@@ -17,7 +17,7 @@ function showReport() {
   <tr><td>Earned</td><td class="good">+${money(r.earned)}</td></tr>
   <tr><td>Spent${r.rent ? ' (including rent ' + money(r.rent) + ')' : ''}</td><td class="bad">−${money(r.spent)}</td></tr>
   ${r.repaid ? `<tr><td>Paid off debt</td><td class="bad">−${money(r.repaid)}</td></tr>` : ''}<tr><td>Ended with</td><td>${money(r.end)}</td></tr>
-  ${r.goods ? `<tr><td>Unsold goods</td><td>${r.goods}</td></tr>` : ''}
+  ${r.goods ? `<tr><td>Unsold goods</td><td>${r.goods}${r.worth != null ? `, worth about ${money(r.worth)}` : ''}</td></tr>` : ''}
   ${r.debt ? `<tr><td>Owed to the landlord</td><td class="bad">${money(r.debt)}</td></tr>` : ''}</table>
   <h3 style="font-size:22px">What happened</h3>
   <ul>${r.lines.map(l => `<li class="${l.c}">${esc(l.t)}</li>`).join('') || '<li class="empty">Nothing much.</li>'}</ul>

@@ -165,6 +165,8 @@ function endDay() {
     lines: foldTips(S.today.slice()),
     word,
     goods: S.goods.length,
+    // What the unsold goods are worth: the same value each "should pay about" line gave when you got them.
+    worth: S.goods.reduce((a, g) => a + g.v, 0),
     arrest
   };
   S.att = Math.max(0, S.att - 1 - (S.low ? 2 : 0));

@@ -1962,6 +1962,20 @@ function main() {
     };
     ok(world(0) === world(3) && world(3) === world(20), 'what the player hears changed what happened in the world');
   }
+  console.log('The night report values unsold goods as the lines did');
+  {
+    const M = load();
+    M.loadState({}, null, 4);
+    M.S.goods = [
+      { n: 'Shoplifted goods', v: 31.4, k: 'goods' },
+      { n: 'Shoplifted goods', v: 25.8, k: 'goods' }
+    ];
+    M.S.slot = 3;
+    M.endDay();
+    const r = M.S.report;
+    ok(r.goods === M.S.goods.length, 'report: unsold goods count');
+    ok(Math.abs(r.worth - M.S.goods.reduce((a, g) => a + g.v, 0)) < 1e-9, 'report: unsold goods value is their sum');
+  }
   console.log('Replay determinism');
   for (let s = 1; s <= 3; s++) {
     const a = JSON.stringify(play(anyPlace, s, 25).M.S),
