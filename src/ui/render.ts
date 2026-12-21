@@ -279,7 +279,7 @@ function render() {
   if (S.debug)
     $('replayInfo').textContent = cmdLog.whole
       ? `Replay: ${cmdLog.cmds.length} commands since this game began.`
-      : `Replay: ${cmdLog.cmds.length} commands since this save started keeping them (it can't be replayed from the start).`;
+      : `Replay: ${cmdLog.cmds.length} commands kept so far (this game can't be replayed from the start).`;
   $('dbg').innerHTML = S.debug
     ? `<p>Officers who know your face: ${
         keys(NPCS)

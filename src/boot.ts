@@ -19,9 +19,12 @@ const start = (d: GameState | null) => {
     saved = JSON.parse(localStorage.getItem(KEY) ?? 'null');
   } catch (e) {}
   const isNew = !isSave(d) && !isSave(saved);
+  // A save from before each system had its own dice was played with other dice: its commands no longer replay it.
+  const oldDice = !isNew && !(isSave(d) ? d : saved)?.dice;
   setS(loadState(d, saved, newSeed()));
   // The commands that made this game, kept with the save. A save from before they were kept starts a log here.
-  setLog(loadLog(S.seed0!) ?? { seed: S.seed0!, whole: isNew, cmds: [] });
+  const kept = oldDice ? null : loadLog(S.seed0!);
+  setLog(kept ?? { seed: S.seed0!, whole: isNew, cmds: [] });
   window.claude?.hot?.snapshot?.(() => S);
   render();
   if (S.report) showReport();

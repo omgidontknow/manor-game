@@ -6,7 +6,7 @@ import { NPCS } from '../content/people.ts';
 import { CORNERS } from '../content/world.ts';
 import { STORIES } from '../content/events.ts';
 import { N, byName, keys, npc, regard, short } from '../state.ts';
-import { addFact, chance, money, pickF, strength } from '../core.ts';
+import { addFact, chance, money, pick, strength } from '../core.ts';
 import { remember } from './memory.ts';
 import { has } from './people.ts';
 import { bossName, coup, leave, myCorners, present, quitCrew, setRole } from './arches.ts';
@@ -78,7 +78,7 @@ const cornerHowTo = (S: GameState) =>
 // What this module adds to the shared tables. sim/init.js runs it once all content has loaded.
 function initStories() {
   Object.assign(NEEDS, {
-    chance: (S: GameState, p: number) => chance(S, p),
+    chance: (S: GameState, p: number) => chance(S, 'events', p),
     present: (S: GameState, id: NpcId) => present(S, whoIs(S, id)),
     met: (S: GameState, id: NpcId) => !!N(S, whoIs(S, id)).met,
     seen: (S: GameState, loc: PlaceId) => S.seen.includes(loc),
@@ -98,7 +98,7 @@ function initStories() {
       !!S.ar.corners && S.hist.filter(h => h.a === 'deal' && S.day - h.d < 7).length >= n,
     ashDealsThisWeek: (S: GameState, n: number) =>
       S.hist.filter(h => h.a === 'deal' && ['velvet', 'halls'].includes(h.loc) && S.day - h.d < 7).length >= n,
-    dexReady: (S: GameState) => S.ar.backed === 'dex' || N(S, 'dex').r >= 5 || chance(S, 0.15),
+    dexReady: (S: GameState) => S.ar.backed === 'dex' || N(S, 'dex').r >= 5 || chance(S, 'events', 0.15),
     dexRatesYou: (S: GameState) => N(S, 'dex').r >= 3 || aw(S, 'dex') >= T.gates.dexOffer,
     ltOffer: (S: GameState) => {
       const b = S.ar.boss;
@@ -125,7 +125,7 @@ function initStories() {
     },
     plotMove: (S: GameState) => {
       const p = S.ar.plot;
-      return isBoss(S) && p && present(S, p.who) && S.day - p.d >= 3 && chance(S, 0.5);
+      return isBoss(S) && p && present(S, p.who) && S.day - p.d >= 3 && chance(S, 'events', 0.5);
     },
     someoneWantsARise: (S: GameState) => {
       const id = riseCandidate(S);
@@ -154,7 +154,7 @@ function initStories() {
     riser: (S: GameState) => short(S.flags.riseWho),
     riserWage: (S: GameState) => money(wageOf(S, S.flags.riseWho)),
     riseLine: (S: GameState) =>
-      pickF(S, [
+      pick(S, 'words', [
         "I'm doing the work. I want paying for it.",
         "Forty a week? I'm worth more than forty a week.",
         'Everyone knows what I bring in for you. I want more of it.'
@@ -211,7 +211,7 @@ function initStories() {
         S.ar.hits = 0;
         t += " After that, word comes down from the Arches: they've made their point. The war's over.";
       }
-      if (k && chance(S, 0.5)) {
+      if (k && chance(S, 'events', 0.5)) {
         S.ar.corners[k] = 'arches';
         delete S.ar.work[k];
         t += ` They've taken back the ${CORNERS[k]}.`;
@@ -289,7 +289,7 @@ function initStories() {
     frontUpToPlotter: (S: GameState) => {
       const id = S.ar.plot!.who;
       S.ar.plot = null;
-      if (N(S, id).fe >= 3 || chance(S, 0.5)) {
+      if (N(S, id).fe >= 3 || chance(S, 'events', 0.5)) {
         remember(S, id, 'called-me-out-in-front', 4, 'threat', { fe: 4, t: -1 });
         S.ar.grip += 1;
         return `${short(id)} backs down in front of the whole garage. Nobody's talking now.`;
@@ -326,7 +326,7 @@ function initStories() {
         x = N(S, id);
       x.asked = S.day;
       remember(S, id, 'wouldnt-pay-me-what-im', 2, 'talk', { t: -2 });
-      if ((has(id, 'greedy') || has(id, 'ambitious')) && chance(S, 0.35)) {
+      if ((has(id, 'greedy') || has(id, 'ambitious')) && chance(S, 'events', 0.35)) {
         quitCrew(S, id);
         return `${short(id)} laughs. “Then find someone else.” They've walked.`;
       }
@@ -348,7 +348,7 @@ function initStories() {
         src: ch,
         ok: ch.needs ? (S: GameState) => meets(S, ch.needs) : undefined,
         run: (S: GameState) => {
-          const c = { lines: [] as string[] };
+          const c = { lines: [] as string[], dice: 'events' as const };
           runEffects(S, ch.do, c);
           if (ch.say) c.lines.push(fill(S, ch.say));
           return c.lines.filter(Boolean).join(' ');

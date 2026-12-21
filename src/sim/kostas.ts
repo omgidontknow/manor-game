@@ -40,7 +40,7 @@ const whenVan = (S: GameState) =>
 
 // Ray finding out: a memory, word from his side, and war if it's bad enough.
 function rayLearns(S: GameState, p: number, k: string, w: number, t: number, line: string) {
-  if (!chance(S, p)) return false;
+  if (!chance(S, 'firms', p)) return false;
   remember(S, 'ray', k, w, 'threat', { t });
   const by = present(S, 'lee') ? 'Lee' : present(S, 'shona') ? 'Shona' : 'Ray';
   if (t <= -4 && !S.ar.war) {
@@ -105,14 +105,14 @@ function vanActs(S: GameState, id: PlaceId): Action[] {
       run: () => {
         heat(S, 'olympia', T_.hitHeat);
         S.flags.vanHit = S.day;
-        if (chance(S, T_.hitOdds)) {
+        if (chance(S, 'jobs', T_.hitOdds)) {
           S.supply += T_.hitDeals;
           log(
             S,
             `You had the back of the van open before the driver finished his cigarette. ${T_.hitDeals} deals of Ray's gear.`,
             'good'
           );
-          const seen = present(S, 'kostas') && chance(S, 0.5);
+          const seen = present(S, 'kostas') && chance(S, 'people', 0.5);
           if (seen) remember(S, 'kostas', 'robbed-the-van', 3, 'threat', { t: -2 });
           rayLearns(
             S,
@@ -152,7 +152,7 @@ function vanActs(S: GameState, id: PlaceId): Action[] {
             'Webb wrote it all down without looking up. “Thursdays. Good.” He crossed something out on your file.',
             'good'
           );
-          if (chance(S, T_.grassOut)) {
+          if (chance(S, 'people', T_.grassOut)) {
             S.flags.grass = S.day;
             rayLearns(
               S,

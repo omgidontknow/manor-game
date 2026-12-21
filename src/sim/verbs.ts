@@ -36,7 +36,6 @@ import {
   log,
   money,
   pick,
-  pickF,
   soldLog,
   weekdayOf
 } from '../core.ts';
@@ -201,7 +200,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
   remember: (S: GameState, id, k, w, kind, d) => remember(S, id, k, w, kind, d),
   heat: (S: GameState, loc, n) => heat(S, loc, n),
   fact: (S: GameState, k, p = 1) => {
-    if (p >= 1 || chance(S, p)) addFact(S, k);
+    if (p >= 1 || chance(S, 'police', p)) addFact(S, k);
   },
   rep: (S: GameState, n) => addRep(S, n),
   until: (S: GameState, k, days) => {
@@ -211,23 +210,24 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     if (!S.seen.includes(loc)) S.seen.push(loc);
   },
   say: (S: GameState, c, t, cls) => log(S, fill(S, t, c), cls),
-  sayOne: (S: GameState, ts, cls) => log(S, pickF(S, ts), cls),
+  sayOne: (S: GameState, ts, cls) => log(S, pick(S, 'words', ts), cls),
   gossip: (S: GameState, pool) => {
     const l = trueTalk(S, GOSSIPS[pool]);
     if (!l.length) return;
-    const g = pick(S, l);
+    const g = pick(S, 'words', l);
     log(S, `${g[0]}: “${g[1]}”`);
   },
   // Catch up on what's been going on round here; if there's nothing waiting, ordinary gossip.
   catchUp: (S: GameState, teller, pool) => {
     if (!catchUp(S, nearHere(S, S.sel), teller)) VERBS.gossip(S, pool);
   },
-  chance: (S: GameState, c, p, yes, no) => runEffects(S, chance(S, p) ? yes : no || [], c),
+  chance: (S: GameState, c: EffectCtx, p, yes, no) =>
+    runEffects(S, chance(S, c.dice || 'events', p) ? yes : no || [], c),
   ifSelf: (S: GameState, c, list) => {
     if (!c.cid) runEffects(S, list, c);
   },
   seenBy: (S: GameState, c, id, pMet, pNew, list) => {
-    if (chance(S, N(S, id).met ? pMet : pNew)) runEffects(S, list, c);
+    if (chance(S, 'people', N(S, id).met ? pMet : pNew)) runEffects(S, list, c);
   },
   spread: (S: GameState, id, good, deed) => spread(S, id, good, deed),
   countRun: (S: GameState) => {
@@ -239,15 +239,15 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
   askAround: (S: GameState, who, none) => {
     const hid = Object.keys(S.facts).filter(k => !S.facts[k].known);
     if (hid.length) {
-      const k = pick(S, hid);
+      const k = pick(S, 'people', hid);
       S.facts[k].known = true;
       log(S, `${who}${factText(S, k).toLowerCase()}.”`, 'bad');
     } else log(S, none);
   },
   gazette: (S: GameState) => {
     const hid = Object.keys(S.facts).filter(k => !S.facts[k].known);
-    if (hid.length && chance(S, 0.35)) {
-      const k = pick(S, hid);
+    if (hid.length && chance(S, 'people', 0.35)) {
+      const k = pick(S, 'people', hid);
       S.facts[k].known = true;
       log(
         S,
@@ -257,7 +257,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     } else
       log(
         S,
-        pick(S, [
+        pick(S, 'words', [
           'Gazette: “Velvet nightclub licence review postponed again.”',
           'Gazette: “Council to rezone the old docks for luxury flats.”',
           'Gazette: “Rise in phone thefts across Thamesford, police say.”',
@@ -414,12 +414,12 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     );
   },
   addGoods: (S: GameState, n, item, k, lo, hi) => {
-    for (let i = 0; i < n; i++) S.goods.push({ n: item, v: between(S, lo, hi), k });
+    for (let i = 0; i < n; i++) S.goods.push({ n: item, v: between(S, 'jobs', lo, hi), k });
   },
   newOrder: (S: GameState) => {
     const known = ORDERS.filter(o => (S.seen || []).includes(o.at) && o.item !== S.lastOrder),
-      o = pick(S, known.length ? known : ORDERS.filter(o => o.at === 'retail'));
-    S.order = { item: o.item, at: o.at, pay: between(S, ...T.jobs.orderPay), got: false };
+      o = pick(S, 'jobs', known.length ? known : ORDERS.filter(o => o.at === 'retail'));
+    S.order = { item: o.item, at: o.at, pay: between(S, 'jobs', ...T.jobs.orderPay), got: false };
     S.lastOrder = o.item;
     log(S, `Bernie wants a ${o.item} from ${LOCS[o.at].n}. He'll pay ${money(S.order.pay)}.`);
   },
@@ -530,7 +530,7 @@ function compile(src: ActionSrc | Action): Action {
     ok: def.needs ? (S: GameState) => meets(S, def.needs) : undefined,
     hint: hintFor(def.hint, def.h),
     free: def.free,
-    run: (S: GameState) => runEffects(S, def.do)
+    run: (S: GameState) => runEffects(S, def.do, { dice: 'jobs' })
   };
 }
 function job(j: JobDef) {
@@ -549,7 +549,7 @@ function job(j: JobDef) {
   }
   if (Array.isArray(j.onWin)) {
     const l = j.onWin;
-    j.onWin = (S: GameState, cid?: NpcId | null) => runEffects(S, l, { cid });
+    j.onWin = (S: GameState, cid?: NpcId | null) => runEffects(S, l, { cid, dice: 'jobs' });
   }
   const c = j as Job; // every word and effect is a function now
   return {

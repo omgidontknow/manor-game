@@ -153,7 +153,7 @@ function homelessNight(S: GameState, out: boolean, land: Said[]) {
   S.rough = (S.rough || 0) + 1;
   heat(S, 'ferndale', H.roughHeat);
   land.push(['You', "Slept in a stairwell on the estate. You'll lose tomorrow morning, and people saw you there."]);
-  if ((S.goods.length || S.supply) && chance(S, H.stopChance + (S.area.ferndale || 0) * 0.01)) {
+  if ((S.goods.length || S.supply) && chance(S, 'police', H.stopChance + (S.area.ferndale || 0) * 0.01)) {
     const n = S.goods.length + S.supply;
     S.goods = [];
     S.supply = 0;
@@ -166,13 +166,13 @@ function homelessNight(S: GameState, out: boolean, land: Said[]) {
   keys(NPCS)
     .filter(id => N(S, id).crew && present(S, id))
     .forEach(id => {
-      if (chance(S, H.crewDoubt)) {
+      if (chance(S, 'people', H.crewDoubt)) {
         remember(S, id, 'sleeping-rough', 1, 'talk', { t: -0.4, r: -0.4 });
         if (!(S.flags.roughSaid || {})[id]) {
           (S.flags.roughSaid = S.flags.roughSaid || {})[id] = 1;
           land.push([
             short(id),
-            pick(S, [
+            pick(S, 'words', [
               "You're kipping in stairwells and I'm meant to follow you?",
               "People are saying you've got nowhere to sleep. Doesn't look good for any of us.",
               "Get yourself a gaff. It's embarrassing."
@@ -230,7 +230,7 @@ function homeDay(S: GameState, news: Said[]) {
       { home: S.home }
     );
   }
-  if (ready && S.day - (S.raided || -99) >= T.home.raidGap && chance(S, T.home.raidChance)) {
+  if (ready && S.day - (S.raided || -99) >= T.home.raidGap && chance(S, 'police', T.home.raidChance)) {
     S.raided = S.day;
     const n = homeLoad(S);
     S.hs = { goods: [], supply: 0 };
@@ -251,7 +251,7 @@ function homeDay(S: GameState, news: Said[]) {
         : 'Police kicked your door in at six this morning. Came out empty-handed, and not happy about it.',
       { must: 1 }
     ]);
-    if (n || chance(S, T.home.evictIfEmpty)) {
+    if (n || chance(S, 'people', T.home.evictIfEmpty)) {
       S.evict = S.day + T.home.evictNotice;
       news.push([
         h.landlord,

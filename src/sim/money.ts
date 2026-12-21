@@ -18,7 +18,7 @@ function riseCandidate(S: GameState) {
     return (
       busy &&
       (has(id, 'greedy') || has(id, 'ambitious') || has(id, 'desperate') || regard(S, id) < 4) &&
-      chance(S, 0.35)
+      chance(S, 'people', 0.35)
     );
   });
 }
@@ -42,7 +42,7 @@ function oppDeal(S: GameState, o: DealOpp) {
       addRep(S, o.rep || 0.5);
       if (o.buy) {
         for (let i = 0; i < o.buy.n; i++)
-          s.goods.push({ n: o.buy.item, v: between(S, o.buy.lo, o.buy.hi), k: 'goods' });
+          s.goods.push({ n: o.buy.item, v: between(S, 'tips', o.buy.lo, o.buy.hi), k: 'goods' });
         log(S, `Paid ${short(o.who)} ${money(o.stake)} for ${what}. Bernie should pay well for them.`, 'good');
       } else if (o.line) {
         s.supply += o.supply || 0;
@@ -73,7 +73,7 @@ function payoutDay(S: GameState, news: Said[]) {
   S.payouts = (S.payouts || []).filter(p => {
     if (S.day < p.d) return true;
     if (p.k) (S.oppLast = S.oppLast || {})[p.k] = S.day;
-    if (chance(S, p.p)) {
+    if (chance(S, 'tips', p.p)) {
       S.cash += p.back;
       S.earned += p.back;
       remember(S, p.who, 'paid-you-back', 1, 'favour', { t: 0.5 });
@@ -114,14 +114,14 @@ function lineDay(S: GameState, news: Said[], arrest: unknown) {
     return;
   }
   let n = 0;
-  for (let i = 0; i < L.c; i++) if (chance(S, P.buy)) n++;
+  for (let i = 0; i < L.c; i++) if (chance(S, 'jobs', P.buy)) n++;
   n = Math.min(Math.max(n, 1), S.supply);
   let v = 0;
-  for (let i = 0; i < n; i++) v += between(S, P.price[0], P.price[1]);
+  for (let i = 0; i < n; i++) v += between(S, 'jobs', P.price[0], P.price[1]);
   S.supply -= n;
   S.cash += v;
   S.earned += v;
-  const grew = L.c < P.max && chance(S, P.grow);
+  const grew = L.c < P.max && chance(S, 'jobs', P.grow);
   if (grew) L.c++;
   news.push([
     '',

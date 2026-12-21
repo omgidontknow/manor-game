@@ -167,7 +167,6 @@ const payoutDay = cur(R.payoutDay);
 const perceptionDay = cur(R.perceptionDay);
 const pick = cur(R.pick);
 const pickEvent = cur(R.pickEvent);
-const pickF = cur(R.pickF);
 const playerCoup = cur(R.playerCoup);
 const present = cur(R.present);
 const putOnCorner = cur(R.putOnCorner);
@@ -192,7 +191,6 @@ const revealDay = cur(R.revealDay);
 const riseCandidate = cur(R.riseCandidate);
 const rkOf = cur(R.rkOf);
 const rnd = cur(R.rnd);
-const rndF = cur(R.rndF);
 const role = cur(R.role);
 const roleOf = cur(R.roleOf);
 const roomWords = cur(R.roomWords);
@@ -398,7 +396,6 @@ export {
   perceptionDay,
   pick,
   pickEvent,
-  pickF,
   playerCoup,
   present,
   putOnCorner,
@@ -423,7 +420,6 @@ export {
   riseCandidate,
   rkOf,
   rnd,
-  rndF,
   role,
   roleOf,
   roomWords,

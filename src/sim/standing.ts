@@ -124,7 +124,7 @@ function standingDay(S: GameState, news: Said[]) {
 }
 
 function commRemark(S: GameState, news: Said[]) {
-  if (!chance(S, 0.35)) return;
+  if (!chance(S, 'people', 0.35)) return;
   const said = S.flags.cw || {};
   const opts = COMMUNITIES.map(([n, ids]): [string, NpcId[], ReturnType<typeof community>] => [
     n,
@@ -135,10 +135,10 @@ function commRemark(S: GameState, news: Said[]) {
       c && c.n >= 2 && S.day - ((S.flags.cr || {})[n] || -99) >= 4 && commWord(c) !== (said[n] || 'Undecided about you')
   );
   if (!opts.length) return;
-  const [n, ids, c] = opts[Math.floor(rnd(S) * opts.length)];
+  const [n, ids, c] = opts[Math.floor(rnd(S, 'people') * opts.length)];
   const sp = ids.filter(id => N(S, id).met && present(S, id) && !NPCS[id].police);
   if (!sp.length) return;
-  const who = pick(S, sp),
+  const who = pick(S, 'people', sp),
     C = COMM_SHORT[n];
   const w = commWord(c!), // the filter kept only communities with a view
     line = {

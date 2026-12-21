@@ -179,8 +179,8 @@ function ask(S: GameState, id: NpcId) {
   catchUp(S, aboutTiesOf(id), short(id));
   askTip(S, id);
   const hid = Object.keys(S.facts).filter(k => !S.facts[k].known);
-  if (hid.length && chance(S, 0.45)) {
-    const k = pick(S, hid);
+  if (hid.length && chance(S, 'people', 0.45)) {
+    const k = pick(S, 'people', hid);
     S.facts[k].known = true;
     log(S, `${short(id)}: “Word is the police know this: ${factText(S, k).toLowerCase()}.”`, 'bad');
     return;
@@ -198,13 +198,13 @@ function recruit(S: GameState, id: NpcId) {
     remember(S, id, 'you-pushed-me-to-join', 1, 'talk', { t: -0.3 });
     log(
       S,
-      `${short(id)}: “${pick(S, ["You haven't even got a roof. Ask me when you have.", 'Join you where? You sleep in stairwells.', 'Sort your own life out first.'])}”`,
+      `${short(id)}: “${pick(S, 'words', ["You haven't even got a roof. Ask me when you have.", 'Join you where? You sleep in stairwells.', 'Sort your own life out first.'])}”`,
       'bad'
     );
     return;
   }
   const p = Math.max(0.1, Math.min(0.9, 0.2 + 0.09 * regard(S, id)));
-  if (chance(S, p)) {
+  if (chance(S, 'people', p)) {
     x.crew = true;
     x.h = 0;
     x.jobs = [];
@@ -212,23 +212,23 @@ function recruit(S: GameState, id: NpcId) {
     addRep(S, 1);
     log(
       S,
-      `${short(id)} is in. “${pick(S, ["Go on then. Don't make me regret it.", 'About time someone asked.', "What's my cut?"])}” You can send them on jobs now.`,
+      `${short(id)} is in. “${pick(S, 'words', ["Go on then. Don't make me regret it.", 'About time someone asked.', "What's my cut?"])}” You can send them on jobs now.`,
       'good'
     );
   } else {
     remember(S, id, 'you-pushed-me-to-join', 1, 'talk', { t: -0.5 });
     log(
       S,
-      `${short(id)}: “${pick(S, ["Not yet. Prove you're going somewhere.", "I don't know you well enough for that.", "Ask me again when you've got something real."])}”`,
+      `${short(id)}: “${pick(S, 'words', ["Not yet. Prove you're going somewhere.", "I don't know you well enough for that.", "Ask me again when you've got something real."])}”`,
       'bad'
     );
   }
 }
 function threaten(S: GameState, id: NpcId) {
   heat(S, S.sel, 1);
-  if (chance(S, 0.15)) addFact(S, 'threats');
+  if (chance(S, 'people', 0.15)) addFact(S, 'threats');
   const hit = (has(id, 'violent') ? 0.5 : has(id, 'proud') && !has(id, 'scared') ? 0.2 : 0) * (1 - (S.fit || 0) * 0.12);
-  if (chance(S, hit)) {
+  if (chance(S, 'people', hit)) {
     remember(S, id, 'stood-up-to-you', 1, 'threat', { r: -0.5, t: -1 });
     S.slot++;
     log(S, `${short(id)} hit back. You're hurt and lose your next action.`, 'bad');
@@ -237,7 +237,7 @@ function threaten(S: GameState, id: NpcId) {
   remember(S, id, 'you-threatened-me', 3, 'threat', { fe: 3, t: -2, r: 1 });
   addRep(S, 0.5);
   spread(S, id, false, 'threatened');
-  log(S, `${short(id)} backs down. “${pick(S, SCARED)}” They won't forget it.`, 'bad');
+  log(S, `${short(id)} backs down. “${pick(S, 'words', SCARED)}” They won't forget it.`, 'bad');
 }
 function lookOutKai(S: GameState) {
   S.cash -= 20;
@@ -261,7 +261,7 @@ function bribePike(S: GameState) {
   remember(S, 'pike', 'you-paid-me', 2, 'money', { t: 1.5 });
   const hid = Object.keys(S.facts).filter(k => !S.facts[k].known);
   if (hid.length) {
-    const k = pick(S, hid);
+    const k = pick(S, 'people', hid);
     S.facts[k].known = true;
     log(S, `Pike pockets the money. “They've got this on you: ${factText(S, k).toLowerCase()}.”`, 'bad');
   } else log(S, 'Pike pockets the money. “Nothing on you. Yet. Come back next week.”');
@@ -311,7 +311,7 @@ function pacts(S: GameState, id: NpcId): Action[] {
         remember(S, 'dunn', 'you-paid-me', 2, 'money', { t: 1.5 });
         const hid = Object.keys(S.facts).filter(k => !S.facts[k].known);
         if (hid.length) {
-          const k = pick(S, hid);
+          const k = pick(S, 'people', hid);
           S.facts[k].known = true;
           log(S, `Dunn, quietly: “They\'ve got this on you: ${factText(S, k).toLowerCase()}.”`, 'bad');
         } else log(S, 'Dunn shrugs. “Nothing on you up at Central. Yet.”');
@@ -413,26 +413,27 @@ function npcDay(S: GameState): Said[] {
     const x = S.npc[id];
     if (!x.met || NPCS[id].police) continue;
     const g = regard(S, id);
-    if (g >= 5 && chance(S, 0.25)) {
+    if (g >= 5 && chance(S, 'people', 0.25)) {
       const hid = Object.keys(S.facts).filter(k => !S.facts[k].known);
       if (hid.length) {
-        const k = pick(S, hid);
+        const k = pick(S, 'people', hid);
         S.facts[k].known = true;
         aboutYou(news, [short(id), `Watch yourself. Word is the police know this: ${factText(S, k).toLowerCase()}.`]);
       }
     }
-    if (g <= -5 && (has(id, 'talkative') || has(id, 'greedy')) && chance(S, 0.2))
+    if (g <= -5 && (has(id, 'talkative') || has(id, 'greedy')) && chance(S, 'people', 0.2))
       addFact(S, `grass-${id}`, false, `${NPCS[id].n} has been talking to the police about you`);
     if (x.crew && g <= -2) {
       quitCrew(S, id);
       news.push([short(id), "I'm out. Find another mug.", { must: 1 }]);
-      if (chance(S, 0.3)) addFact(S, `grass-${id}`, false, `${NPCS[id].n} has been talking to the police about you`);
+      if (chance(S, 'people', 0.3))
+        addFact(S, `grass-${id}`, false, `${NPCS[id].n} has been talking to the police about you`);
     }
   }
-  if (regard(S, 'sully') < 4 && Object.keys(S.facts).length && chance(S, 0.25))
+  if (regard(S, 'sully') < 4 && Object.keys(S.facts).length && chance(S, 'people', 0.25))
     addFact(S, 'sully', false, "An informant on the estate says you're behind the thefts");
   const pk = N(S, 'pike');
-  if (pk.bribed && regard(S, 'pike') < 1 && chance(S, 0.2))
+  if (pk.bribed && regard(S, 'pike') < 1 && chance(S, 'people', 0.2))
     addFact(S, 'pike', false, 'PCSO Pike gave DS Webb your name');
   pk.t = Math.max(-3, pk.t - 0.3);
   keys(NPCS)

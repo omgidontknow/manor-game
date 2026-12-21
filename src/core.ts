@@ -8,7 +8,7 @@ import { initAr } from './sim/arches.ts';
 import { knowAddress } from './sim/home.ts';
 import { theItem } from './sim/verbs.ts';
 import { noticeLead } from './sim/kostas.ts';
-import type { GameState, Good, LogLine, Memory, NpcId, PlaceId } from './types.ts';
+import type { Dice, GameState, Good, LogLine, Memory, NpcId, PlaceId } from './types.ts';
 
 const ARREST_AT = T.police.arrestAt,
   WARN_AT = T.police.warnAt;
@@ -24,6 +24,8 @@ const fresh = (seed: number) => ({
   goods: [],
   order: null,
   seed, // the screen picks a new game's seed: the rules never read the clock
+  seed0: seed,
+  dice: newDice(seed),
   today: [],
   start: T.money.startCash,
   earned: 0,
@@ -112,23 +114,27 @@ const migrate = (s: GameState) => {
     }
   return s;
 };
-const rnd = (S: GameState) => {
-  let t = (S.seed += 0x6d2b79f5);
+// The dice: one seeded stream per system, each made from the game's seed and the system's name. A roll in one
+// system never moves another's dice, so adding a roll to the police changes nothing about which jobs come off
+// (docs/foundations.md step 4). Words only choose which line is said: they never change what happens.
+const DICE = ['police', 'people', 'jobs', 'firms', 'tips', 'events', 'words'] as const;
+// The stream's starting point: the seed mixed with the name (FNV-1a), so each system's dice differ.
+const diceStart = (seed: number, name: Dice) => {
+  let h = (0x811c9dc5 ^ seed) | 0;
+  for (const ch of name) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193);
+  return h | 0;
+};
+const newDice = (seed: number) => Object.fromEntries(DICE.map(d => [d, diceStart(seed, d)])) as Record<Dice, number>;
+// Mulberry32, one step of the named stream.
+const rnd = (S: GameState, d: Dice) => {
+  let t = (S.dice[d] = (S.dice[d] + 0x6d2b79f5) | 0);
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const between = (S: GameState, a: number, b: number) => Math.round(a + rnd(S) * (b - a));
-const chance = (S: GameState, p: number) => rnd(S) < p;
-const pick = <T>(S: GameState, a: readonly T[]): T => a[Math.floor(rnd(S) * a.length)];
-// Separate dice for words only (which line someone says), so showing text never changes what happens in the world.
-const rndF = (S: GameState) => {
-  let t = (S.fseed = ((S.fseed ?? S.seed ^ 0x5bd1e995) + 0x6d2b79f5) | 0);
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
-const pickF = <T>(S: GameState, a: readonly T[]): T => a[Math.floor(rndF(S) * a.length)];
+const between = (S: GameState, d: Dice, a: number, b: number) => Math.round(a + rnd(S, d) * (b - a));
+const chance = (S: GameState, d: Dice, p: number) => rnd(S, d) < p;
+const pick = <T>(S: GameState, d: Dice, a: readonly T[]): T => a[Math.floor(rnd(S, d) * a.length)];
 const money = (n: number) => '£' + Math.round(n);
 // The calendar: day 1 is Monday 3 March. Players see dates, never day numbers.
 const CAL_START = Date.UTC(2025, 2, 3),
@@ -257,8 +263,8 @@ export {
   between,
   chance,
   pick,
-  rndF,
-  pickF,
+  DICE,
+  newDice,
   money,
   CAL_START,
   DAYN,

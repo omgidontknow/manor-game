@@ -54,7 +54,7 @@ function firmDay(S: GameState, news: Said[]) {
     if (!firmIsYours(S, f) || F.boss === 'you') continue;
     const b = F.boss!, // a firm that answers to you has a boss
       g = regard(S, b);
-    const v = Math.round(between(S, ...P.tribute) * (g >= 2 ? 1 : g >= 0 ? 0.8 : 0.5));
+    const v = Math.round(between(S, 'firms', ...P.tribute) * (g >= 2 ? 1 : g >= 0 ? 0.8 : 0.5));
     S.cash += v;
     S.earned += v;
     F.week = (F.week || 0) + v;
@@ -166,7 +166,7 @@ function initNovaks() {
         F.grip + (f === 'novak' && firmMembers(S, 'novak').includes('vince') && !S.flags.vinceSidelined ? 2 : 0);
       heat(S, FIRMS[f].base, 3);
       const bossHere = F.boss && !F.gone.includes(npc(F.boss));
-      if (yours + between(S, -2, 2) >= theirs) {
+      if (yours + between(S, 'firms', -2, 2) >= theirs) {
         if (bossHere) {
           F.gone.push(npc(F.boss!));
           setRole(S, npc(F.boss!), why);

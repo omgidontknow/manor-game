@@ -23,7 +23,8 @@ function replayText() {
   return JSON.stringify(cmdLog);
 }
 function checkReplay(): string {
-  if (!cmdLog.whole) return "This save is older than the command log, so it can't be replayed from the start.";
+  if (!cmdLog.whole)
+    return "This game began before replays could rebuild it (older save, or older dice), so it can't be replayed from the start.";
   const got = gameText(replay(cmdLog.seed, cmdLog.cmds));
   return got === gameText(S)
     ? `The replay rebuilds this game exactly (${cmdLog.cmds.length} commands).`

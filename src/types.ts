@@ -562,6 +562,7 @@ export interface EffectCtx {
   cid?: NpcId | null;
   cash?: number;
   lines?: string[];
+  dice?: Dice; // whose dice a content 'chance' rolls: an action's are the jobs', a story's the events'
 }
 
 // A line for the night's news: who says it, what, and how it's sent.
@@ -607,11 +608,14 @@ export interface Stash {
   supply: number;
 }
 
+// A system with its own dice (core.ts DICE).
+export type Dice = 'police' | 'people' | 'jobs' | 'firms' | 'tips' | 'events' | 'words';
+
 export interface GameState {
   v: number; // save version
-  seed: number;
-  seed0?: number;
-  fseed?: number; // dice for words only
+  seed: number; // the game's seed, as chosen
+  seed0?: number; // the same, kept by name for older saves
+  dice: Record<Dice, number>; // one stream per system (core.ts)
   day: number;
   slot: number; // actions used today
   loc: PlaceId;

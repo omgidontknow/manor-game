@@ -214,23 +214,23 @@ function racketDay(S: GameState, news: Said[]) {
     const m = fit(k, r.firm);
     let v = 0;
     if (R.kind === 'sellSupply') {
-      const n = Math.min(S.supply, between(S, ...R.per));
+      const n = Math.min(S.supply, between(S, 'firms', ...R.per));
       if (!n) {
         notes.push(`Nothing to sell on the ${R.n}.`);
         continue;
       }
-      for (let i = 0; i < n; i++) v += between(S, ...R.price);
+      for (let i = 0; i < n; i++) v += between(S, 'firms', ...R.price);
       S.supply -= n;
     } else if (R.kind === 'sellStash') {
-      const g = S.stash.goods.filter(g => g.k !== 'car').slice(0, between(S, ...R.per));
+      const g = S.stash.goods.filter(g => g.k !== 'car').slice(0, between(S, 'firms', ...R.per));
       if (!g.length) continue;
       g.forEach(it => {
         v += Math.round((it.v || 40) * R.mark);
         S.stash.goods.splice(S.stash.goods.indexOf(it), 1);
       });
     } else if (R.kind === 'job') {
-      if (!chance(S, R.p)) continue;
-      v = between(S, ...R.cash);
+      if (!chance(S, 'firms', R.p)) continue;
+      v = between(S, 'firms', ...R.cash);
     } else if (R.kind === 'supply') {
       if ((S.day - (r.since || 0)) % R.every !== 0) continue;
       if (S.cash < R.cost) {
@@ -252,7 +252,7 @@ function racketDay(S: GameState, news: Said[]) {
     const hm = m > 1 ? 0.7 : m < 1 ? 1.3 : 1;
     x.h = (x.h || 0) + R.crewHeat * hm;
     heat(S, R.where, R.heat * hm);
-    if (r.worker && chance(S, Math.min(0.2, x.h * 0.015))) {
+    if (r.worker && chance(S, 'police', Math.min(0.2, x.h * 0.015))) {
       x.out = S.day + 3;
       x.h = 0;
       notes.push(`${short(id)} was lifted working the ${R.n}. Out for three days.`);

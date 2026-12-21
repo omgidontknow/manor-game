@@ -131,7 +131,7 @@ function playerCoup(S: GameState) {
   const b = npc(S.ar.boss),
     o = coupOdds(S);
   heat(S, 'arches', 3);
-  if (o.yours + between(S, -2, 2) > o.theirs) {
+  if (o.yours + between(S, 'firms', -2, 2) > o.theirs) {
     const l = takeOver(S, 'coup');
     if (present(S, b)) {
       leave(S, b, b === 'ray' ? 'Gone to Spain. Not by choice' : 'Run out of Kilnfield');
@@ -168,7 +168,7 @@ function resolvePlot(S: GameState) {
   S.ar.plot = null;
   const you = mine.reduce((s, m) => s + (WEIGHT[m] || 1), 0) + S.ar.grip,
     them = (WEIGHT[id] || 1) + theirs.reduce((s, m) => s + (WEIGHT[m] || 1), 0) + 2;
-  if (you + between(S, -2, 2) >= them) {
+  if (you + between(S, 'firms', -2, 2) >= them) {
     leave(S, id, 'Run out of Kilnfield after a move on you');
     S.ar.grip += 2;
     mine.forEach(m => remember(S, m, 'stood-with-you-when-it', 2, 'favour', { t: 1 }));
@@ -254,7 +254,7 @@ function bossDay(S: GameState, news: Said[]) {
     const p = (['dex', 'taz', 'shona'] satisfies NpcId[]).find(
       id => members(S).includes(id) && N(S, id).crew && (has(id, 'ambitious') || has(id, 'greedy')) && regard(S, id) < 2
     );
-    if (p && chance(S, 0.2)) a.plot = { who: p, d: S.day };
+    if (p && chance(S, 'firms', 0.2)) a.plot = { who: p, d: S.day };
   }
   // Ray's pension.
   if (a.pension && S.day % T.money.rentEvery === 0) {

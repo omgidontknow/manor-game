@@ -1,4 +1,5 @@
 // Loading and upgrading a saved game. Old saves are migrated forward; derived state is rebuilt.
+import { newDice } from '../core.ts';
 import { FAVOURS, NPCS } from '../content/people.ts';
 import { CORNERS } from '../content/world.ts';
 import { OPPS } from '../content/tips.ts';
@@ -22,6 +23,9 @@ function loadState(d: GameState | null, saved: GameState | null, seed?: number):
   // A new game goes through the same tidy-up as a save, so loading it back changes nothing (a replay depends on it).
   const s = migrate(ok(d) ? d : ok(saved) ? saved : fresh(seed!));
   const S = setupFirms(s);
+  if (S.seed0 == null) S.seed0 = S.seed;
+  // Saves from before each system had its own dice start them from the game's seed.
+  if (!S.dice) S.dice = newDice(S.seed0);
   if (!S.seen) S.seen = KF_IDS.slice();
   if (!S.awInit) {
     S.awInit = 1;
@@ -87,7 +91,6 @@ function loadState(d: GameState | null, saved: GameState | null, seed?: number):
   S.fixups = 1;
   migrateRackets(S);
   if (S.ar) tidyCrew(S);
-  if (S.seed0 == null) S.seed0 = S.seed; // a fixed number for rolls that mustn't use the world's dice
   // Older saves tracked tips by 10-day window and didn't tag pending payouts with their tip.
   if (S.oppSeen) {
     S.oppLast = S.oppLast || {};

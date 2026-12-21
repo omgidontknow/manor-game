@@ -26,7 +26,7 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
   if (!cid && isBoss(S) && !/^opp-/.test(j.id)) s.ar.street = s.day;
   const drv = !cid && s.driver === s.day;
   const cop = officerFor(S, loc);
-  if (!cid && !drv && cop && chance(S, searchChance(S, loc))) {
+  if (!cid && !drv && cop && chance(S, 'police', searchChance(S, loc))) {
     const cn = NPCS[cop].n,
       she = COPHE[cop] || 'they';
     if (cop === 'barlow' && s.gate > s.day) {
@@ -70,12 +70,12 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
       return;
     }
   }
-  if (c && chance(S, Math.min(T.jobs.crewArrestMax, (area + c.h) * T.jobs.crewArrestPer))) {
+  if (c && chance(S, 'police', Math.min(T.jobs.crewArrestMax, (area + c.h) * T.jobs.crewArrestPer))) {
     c.out = s.day + 3;
     c.h = 0;
     remember(S, cid!, 'got-nicked-doing-a-job', 3, 'talk', { t: -1 });
     log(S, `${who} got lifted by the police at ${LOCS[loc].n}. They'll be out of action for three days.`, 'bad');
-    if (regard(S, cid!) < 3 && chance(S, 0.6))
+    if (regard(S, cid!) < 3 && chance(S, 'police', 0.6))
       addFact(S, `named-${cid}`, false, `${NPCS[cid!].n} named you in a police interview`);
     return;
   }
@@ -95,6 +95,7 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
   if (
     chance(
       S,
+      'jobs',
       Math.min(
         0.95,
         Math.max(0.15, j.p - T.jobs.repeatOdds * nOdds) +
@@ -110,10 +111,10 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
         (cid ? T.jobs.crewShare : 1),
       cut = cid ? ' after their cut' : '';
     if (j.deal) {
-      const u = Math.min(s.supply, between(S, 1, 2));
+      const u = Math.min(s.supply, between(S, 'jobs', 1, 2));
       s.supply -= u;
       const pr = j.price || [30, 40],
-        v = u * between(S, pr[0], pr[1]) * mult;
+        v = u * between(S, 'jobs', pr[0], pr[1]) * mult;
       s.cash += v;
       s.earned += v;
       log(
@@ -140,7 +141,7 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
       log(S, (cid ? `${who} did the run. You get ${money(v)}${cut}.` : j.win!(S, v)) + wary, 'good');
     } else {
       // what's left: a job for goods, which names them and their value
-      const v = between(S, j.lo!, j.hi!) * mult;
+      const v = between(S, 'jobs', j.lo!, j.hi!) * mult;
       s.goods.push({ n: j.item!, v, k: j.k! });
       log(
         S,
@@ -154,8 +155,8 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
     if (j.deal && s.supply > 0) s.supply--;
     log(S, cid ? `${who} came back empty-handed.${wary}` : j.fail + wary, 'bad');
   }
-  if (chance(S, Math.min(0.8, j.ev * (cid ? 0.5 : 1) + T.jobs.repeatEvidence * n))) {
-    addFact(S, pick(S, j.facts));
+  if (chance(S, 'police', Math.min(0.8, j.ev * (cid ? 0.5 : 1) + T.jobs.repeatEvidence * n))) {
+    addFact(S, pick(S, 'police', j.facts));
     if (!cid && cop) knowFace(S, cop, 1);
   }
   if (n >= 2)

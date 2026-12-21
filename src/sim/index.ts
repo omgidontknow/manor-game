@@ -1,6 +1,8 @@
 // The rules, plus the game being played (for tests and headless runs: dist/sim.js and tests/modules.mjs).
 // A rule that takes the state is also exported here in a form that acts on the current game (api.ts).
 export * from './rules.ts';
+// The rules as they are, each taking the state (a test can then work on a game that isn't the current one).
+export * as rules from './rules.ts';
 export { S, setS } from '../current.ts';
 export {
   loadState,
@@ -155,7 +157,6 @@ export {
   perceptionDay,
   pick,
   pickEvent,
-  pickF,
   playerCoup,
   present,
   putOnCorner,
@@ -180,7 +181,6 @@ export {
   riseCandidate,
   rkOf,
   rnd,
-  rndF,
   role,
   roleOf,
   roomWords,

@@ -1958,7 +1958,7 @@ function main() {
       }
       const npc = {};
       Object.entries(S.npc).forEach(([id, x]) => (npc[id] = [x.t, x.fe, x.r, x.aw, x.fam, x.mem.length]));
-      return JSON.stringify({ npc, ar: S.ar, cash: S.cash, day: S.day, seed: S.seed });
+      return JSON.stringify({ npc, ar: S.ar, cash: S.cash, day: S.day, dice: { ...S.dice, words: 0 } }); // every system's dice but the words'
     };
     ok(world(0) === world(3) && world(3) === world(20), 'what the player hears changed what happened in the world');
   }
@@ -2008,6 +2008,10 @@ function main() {
   }
   console.log('Commands and replay (tests/commands.js)');
   require('./commands.js')
+    .check(module.exports)
+    .forEach(m => ok(false, m));
+  console.log('Separate dice (tests/dice.js)');
+  require('./dice.js')
     .check(module.exports)
     .forEach(m => ok(false, m));
   console.log(fails ? `\n${fails} failure(s), ${warns} warning(s)` : `\nAll passed, ${warns} warning(s)`);

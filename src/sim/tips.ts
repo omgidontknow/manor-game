@@ -66,7 +66,7 @@ function oppGame(S: GameState, o: GameOpp) {
     ok: (s: GameState) => s.cash >= o.stake,
     run: (s: GameState) => {
       s.cash -= o.stake;
-      if (chance(S, o.p)) {
+      if (chance(S, 'tips', o.p)) {
         s.cash += o.win;
         s.earned += o.win - o.stake;
         addRep(S, 0.5);
@@ -118,7 +118,7 @@ function oppDay(S: GameState, news: Said[]) {
       T.jobs.tipsMax,
       1 +
         (keys(NPCS).filter(id => aw(S, id) >= 2).length >= 4 ? 1 : 0) +
-        (met >= 8 && chance(S, 0.5) ? 1 : 0) +
+        (met >= 8 && chance(S, 'tips', 0.5) ? 1 : 0) +
         Math.floor(close / T.jobs.closePerTip)
     ) -
     S.opps.length -
@@ -136,7 +136,7 @@ function oppDay(S: GameState, news: Said[]) {
   for (let i = 0; i < n && pool.length; i++) {
     // people who know you better are likelier to think of you
     const wts = pool.map(o => 1 + closeness(S, o.who) * T.jobs.tipCloseWeight);
-    let x = rnd(S) * wts.reduce((a, b) => a + b, 0),
+    let x = rnd(S, 'tips') * wts.reduce((a, b) => a + b, 0),
       j = 0;
     while (j < pool.length - 1 && (x -= wts[j]) > 0) j++;
     const o = pool.splice(j, 1)[0];
@@ -318,8 +318,8 @@ function visit(S: GameState, loc: PlaceId) {
 // Asking someone what they've heard: they may have something for you there and then.
 function askTip(S: GameState, id: NpcId) {
   const mine = OPPS.filter(o => o.who === id && S.seen.includes(o.loc) && tipFree(S, o.k));
-  if (!mine.length || tipRoom(S, S.day) <= 0 || !chance(S, T.jobs.tipOnAsk)) return;
-  const o = pick(S, mine);
+  if (!mine.length || tipRoom(S, S.day) <= 0 || !chance(S, 'tips', T.jobs.tipOnAsk)) return;
+  const o = pick(S, 'tips', mine);
   openTip(S, o);
   const n0 = S.today.length;
   log(S, `${short(id)}: “${tipSaid(S, o)}”`, 'tip');

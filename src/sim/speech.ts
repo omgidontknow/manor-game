@@ -17,7 +17,7 @@ import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { AROUND, BANK, CROWDS, OWN, TAGS } from '../content/lines.ts';
 import { N, byName, keys, short } from '../state.ts';
-import { dayAgo, rndF, weekdayOf } from '../core.ts';
+import { dayAgo, rnd, weekdayOf } from '../core.ts';
 import { memText, mood } from '../reveal.ts';
 import { BAD } from './memory.ts';
 import { locOf } from './people.ts';
@@ -115,7 +115,7 @@ function around(S: GameState, id: NpcId) {
     here = keys(NPCS).filter(o => o !== id && present(S, o) && locOf(S, o) === loc && N(S, o).met),
     wd = weekdayOf(S.day);
   return {
-    other: here.length ? short(here[Math.floor(rndF(S) * here.length)]) : null,
+    other: here.length ? short(here[Math.floor(rnd(S, 'words') * here.length)]) : null,
     heat: (S.area[loc] || 0) >= 6,
     morning: S.slot === 0,
     evening: S.slot >= 2,
@@ -163,7 +163,7 @@ function speak(S: GameState, id: NpcId, moment: string, ctx?: { first?: boolean;
   let fresh = pool.filter(l => !mine.includes(l) && !town.includes(l));
   if (!fresh.length) fresh = pool.filter(l => !mine.includes(l));
   if (!fresh.length) fresh = pool;
-  const core = fresh[Math.floor(rndF(S) * fresh.length)];
+  const core = fresh[Math.floor(rnd(S, 'words') * fresh.length)];
   x.lru = [core].concat(mine).slice(0, T.speech.personMemory);
   S.lru = [core].concat(town).slice(0, T.speech.townMemory);
   const addr = addrOf(id, band),
@@ -171,22 +171,27 @@ function speak(S: GameState, id: NpcId, moment: string, ctx?: { first?: boolean;
   let s = tidyAddr(fillLine(core, v), addr);
   // Small additions, each sometimes, never all at once.
   const soft = band === 'warm' || band === 'neutral' || crowd === 'firm' || crowd === 'police'; // openers and sign-offs don't suit a cold or scared line
-  if (moment === 'talk' && band !== 'first' && rndF(S) < T.speech.aroundChance) {
+  if (moment === 'talk' && band !== 'first' && rnd(S, 'words') < T.speech.aroundChance) {
     const a = around(S, id),
       kinds = Object.keys(AROUND).filter(k => byName(a)[k] && (soft || k === 'other' || k === 'heat'));
     if (kinds.length) {
-      const k = kinds[Math.floor(rndF(S) * kinds.length)],
-        l = AROUND[k][Math.floor(rndF(S) * AROUND[k].length)];
+      const k = kinds[Math.floor(rnd(S, 'words') * kinds.length)],
+        l = AROUND[k][Math.floor(rnd(S, 'words') * AROUND[k].length)];
       s += ' ' + fillLine(l, { other: a.other, wd: a.weekend, item: a.item });
     }
-  } else if (soft && tags.open.length && rndF(S) < T.speech.openChance && !/^[A-Z][a-z]+[,!]/.test(s)) {
-    const o = tags.open[Math.floor(rndF(S) * tags.open.length)],
+  } else if (soft && tags.open.length && rnd(S, 'words') < T.speech.openChance && !/^[A-Z][a-z]+[,!]/.test(s)) {
+    const o = tags.open[Math.floor(rnd(S, 'words') * tags.open.length)],
       w = s.split(/[ ,.!?]/)[0];
     s = o + ' ' + (/\.$/.test(o) || PROPER_WORD(w) ? s : s.charAt(0).toLowerCase() + s.slice(1));
   }
-  if (soft && tags.close.length && rndF(S) < T.speech.closeChance && /[.]$/.test(s))
-    s = s.replace(/\.$/, '.') + tags.close[Math.floor(rndF(S) * tags.close.length)];
-  if (addr && band === 'warm' && !new RegExp('\\b' + addr + '\\b', 'i').test(s) && rndF(S) < T.speech.addrChance)
+  if (soft && tags.close.length && rnd(S, 'words') < T.speech.closeChance && /[.]$/.test(s))
+    s = s.replace(/\.$/, '.') + tags.close[Math.floor(rnd(S, 'words') * tags.close.length)];
+  if (
+    addr &&
+    band === 'warm' &&
+    !new RegExp('\\b' + addr + '\\b', 'i').test(s) &&
+    rnd(S, 'words') < T.speech.addrChance
+  )
     s = s.replace(/([.!?])$/, `, ${addr}$1`);
   return s.replace(/ +/g, ' ').trim();
 }

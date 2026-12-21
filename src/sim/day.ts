@@ -36,32 +36,32 @@ function wordOnStreet(S: GameState) {
       t,
       Object.assign({ direct: 1, w: 0.5, until: S.day, about: null }, m || {})
     ];
-  if (f.hoodie && !f.hoodie.known && chance(S, 0.6))
+  if (f.hoodie && !f.hoodie.known && chance(S, 'people', 0.6))
     return said('Sully', "PC Reid was asking me about someone in a grey hoodie. That's not you, is it?", {
       w: 1.5,
       reveal: 'hoodie'
     });
-  if (str >= WARN_AT && chance(S, 0.7))
+  if (str >= WARN_AT && chance(S, 'people', 0.7))
     return said(
-      ...pick<[string, string]>(S, [
+      ...pick<[string, string]>(S, 'people', [
         ['Jaz', 'Someone in a suit was asking about you on the estate today. Be careful.'],
         ['Taz', "Pike reckons CID have got a name. Didn't say whose. Didn't have to."]
       ]),
       { w: 1.5 }
     );
-  if (hidden.length && chance(S, 0.25)) {
-    const k = pick(S, hidden);
+  if (hidden.length && chance(S, 'people', 0.25)) {
+    const k = pick(S, 'people', hidden);
     return said('Sully', `Heard Pike talking. They know this: ${factText(S, k).toLowerCase()}.`, { w: 1.5, reveal: k });
   }
   const hot = keys(S.area).filter(k => S.area[k]! >= 4);
-  if (hot.length && chance(S, 0.5)) {
-    const k = pick(S, hot);
+  if (hot.length && chance(S, 'people', 0.5)) {
+    const k = pick(S, 'people', hot);
     return said('Taz', `${LOCS[k].n}'s crawling with police. Someone's been taking the mick there.`);
   }
-  if (soldRecently(S, 'phone') >= 3 && chance(S, 0.5))
+  if (soldRecently(S, 'phone') >= 3 && chance(S, 'people', 0.5))
     return said('Bernie', "Everyone's bringing me phones. Too many. Prices are going to drop.");
   const g = trueTalk(S, GOSSIP);
-  return g.length ? said(...pick(S, g)) : null;
+  return g.length ? said(...pick(S, 'people', g)) : null;
 }
 
 function endDay(S: GameState) {

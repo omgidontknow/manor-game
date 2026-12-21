@@ -8,7 +8,7 @@ import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { ASKS, TEXTS } from '../content/asks.ts';
 import { N, isOut, keys, regard, short } from '../state.ts';
-import { chance, dateShort, dayAgo, fillDays, log, pick, pickF } from '../core.ts';
+import { chance, dateShort, dayAgo, fillDays, log, pick } from '../core.ts';
 import { memText } from '../reveal.ts';
 import { BAD, GOOD, memTop, remember } from './memory.ts';
 import { cornerOf } from './people.ts';
@@ -60,8 +60,8 @@ function askDay(S: GameState, news: Said[]) {
         closeness(S, id) >= T.character.askCloseness
     );
   for (const id of who) {
-    if (!chance(S, T.character.askChance)) continue;
-    const a = pick(S, ASKS[id]!);
+    if (!chance(S, 'people', T.character.askChance)) continue;
+    const a = pick(S, 'people', ASKS[id]!);
     N(S, id).askDay = S.day;
     S.asks.push({ id, k: a.k, made: S.day, due: S.day + a.days, heard: false });
     news.push([
@@ -115,7 +115,7 @@ function textDay(S: GameState, news: Said[]) {
   let sent = 0;
   for (const id of cands) {
     if (sent >= T.character.textsPerNight) break;
-    if (!chance(S, T.character.textChance)) continue;
+    if (!chance(S, 'people', T.character.textChance)) continue;
     const g = regard(S, id),
       pool =
         N(S, id).crew && g >= 0
@@ -132,7 +132,7 @@ function textDay(S: GameState, news: Said[]) {
     if (!pool) continue;
     const fresh = pool.filter(l => !news.some(n => n[1] === l));
     if (!fresh.length) continue;
-    news.push([short(id), pickF(S, fresh), { direct: 1, w: 1, channel: 'text', until: S.day + 1 }]);
+    news.push([short(id), pick(S, 'words', fresh), { direct: 1, w: 1, channel: 'text', until: S.day + 1 }]);
     sent++;
   }
 }

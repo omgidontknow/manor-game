@@ -81,7 +81,7 @@ function succession(S: GameState, why: string) {
         ? 'shona'
         : S.ar.backed === 'dex'
           ? 'dex'
-          : chance(S, 0.6)
+          : chance(S, 'firms', 0.6)
             ? 'dex'
             : 'shona'
       : cands[0] || 'taz';
@@ -94,7 +94,7 @@ function succession(S: GameState, why: string) {
   lines.push(`${short(next)} runs the Arches now.`);
   const other = cands.find(c => c !== next);
   if (other) {
-    if (regard(S, other) >= 0 && chance(S, 0.5)) {
+    if (regard(S, other) >= 0 && chance(S, 'firms', 0.5)) {
       leave(S, other, 'Walked away from the Arches crew');
       lines.push(`${short(other)} won't work for ${short(next)} and has walked away.`);
       (S.ar.free = S.ar.free || []).push(other);
@@ -137,12 +137,12 @@ function coup(S: GameState, there: PlaceId) {
   let out = '';
   if (there) {
     heat(S, 'arches', 3);
-    if (chance(S, 0.4)) {
+    if (chance(S, 'firms', 0.4)) {
       S.slot = Math.min(2, S.slot + 1);
       out += "You took a fist to the face in the middle of it. You'll lose tomorrow morning. ";
     }
   }
-  if (dex + between(S, -2, 2) >= ray) {
+  if (dex + between(S, 'firms', -2, 2) >= ray) {
     leave(S, 'ray', 'Retired to Spain. Nobody believes it');
     const l = succession(S, `Dex took the Arches. Ray is “retiring to Spain”.`);
     out += l.join(' ');
@@ -196,16 +196,16 @@ function arDay(S: GameState, news: Said[]) {
   for (const k of myCorners(S)) {
     const w = a.work[k];
     if (!w || !N(S, w).crew || isOut(S, N(S, w))) continue;
-    const v = between(S, ...T.arches.cornerTake);
+    const v = between(S, 'firms', ...T.arches.cornerTake);
     take += v;
     N(S, w).h += 1;
     heat(S, CORNER_LOC[k], 0.5);
-    if (chance(S, Math.min(0.25, (S.area[CORNER_LOC[k]] || 0) * 0.03 + N(S, w).h * 0.02))) {
+    if (chance(S, 'police', Math.min(0.25, (S.area[CORNER_LOC[k]] || 0) * 0.03 + N(S, w).h * 0.02))) {
       N(S, w).out = S.day + 3;
       delete a.work[k];
       remember(S, w, 'got-nicked-on-your-corner', 3, 'talk', { t: -1.5 });
       news.push(['The estate', `${short(w)} got lifted on the ${CORNERS[k]}.`, { must: 1, about: w }]);
-      if (regard(S, w) < 3 && chance(S, 0.6))
+      if (regard(S, w) < 3 && chance(S, 'firms', 0.6))
         addFact(S, `named-${w}`, false, `${NPCS[w].n} named you in a police interview`);
     }
   }

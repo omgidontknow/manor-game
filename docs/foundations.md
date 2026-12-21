@@ -194,6 +194,27 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
 - Rerecord the baseline. Write the bot numbers before and after into this file and the commit message.
 - **Done when:** adding a dice roll in one system leaves the other systems' replay fixtures unchanged. Add a test
   for exactly that.
+- **Progress, 21 December 2026: step 4 done.** Seven streams (`DICE` in `src/core.ts`): police, people (and
+  perception), jobs, firms, tips, events, words. Each starts from the game's seed mixed with its name and lives in
+  the save as `dice`. Every one of the 109 rolls in the rules names its stream (`chance(S, 'police', p)`).
+  - Decided which roll belongs where by what it decides: being searched, stopped, raided, crew lifted and evidence
+    left are police; a job's success and loot are jobs; who talks, asks, warns, joins or turns on you is people;
+    the firms' own moves (successions, coups, corners, rackets, tribute) are firms; tips and investments are tips;
+    story conditions and choices are events. A `chance` written in content rolls the jobs' dice in an action and the
+    events' dice in a story. Rolls that only choose a line of text moved to words, including a few that used the
+    world's dice before (a refusal, a threat, a gazette filler, gossip).
+  - The old word dice (`fseed`) are gone: words are one of the seven. `seed` no longer moves.
+  - `tests/dice.js`: at every command of three recorded games, a roll in each system leaves the other six where
+    they were; extra word rolls after every command leave the world the same (all but its wording); each system
+    starts differently. It fails on a planted bug where a word roll moved the people dice.
+  - Bot numbers, 32 games each, before → after (net £ / arrests / became boss):
+    random −424 → −410 / 1.6 → 1.9 / 0 → 0; grinder −544 → −544 / 13.1 → 13.0 / 0 → 0;
+    varied 43 → 26 / 3.3 → 3.8 / 0 → 0; planner 117 → 115 / 2.6 → 2.9 / 0 → 0;
+    climber 33 → 27 / 4.0 → 3.8 / 1 → 1; novaks −27 → −17 / 5.0 → 5.4 / 0 → 0;
+    ownfirm 9 → −6 / 2.3 → 2.4 / 0 → 0; everything −251 → −247 / 1.5 → 1.9 / 0 → 0.
+    Arrests are up slightly for six of eight bots. No rule changed, only which numbers come up, so this is likely
+    chance over 32 games, but it is not proven: worth watching in the arrest review. The audit's two findings
+    (a memory witnessed by someone who had left) no longer occur.
 
 ### 5. The day as a pipeline
 - The night runs as an ordered list of registered systems (police, perception, memory, firms, tips, gossip, wages
