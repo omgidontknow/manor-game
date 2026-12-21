@@ -130,7 +130,7 @@ export interface HomeDef {
     tell?: string;
     l: string;
     h: string;
-    ok?: () => boolean;
+    ok?: (s: GameState) => boolean;
     no?: string;
   };
 }
@@ -212,9 +212,9 @@ export interface JobDef {
   cash?: number;
   rep?: number;
   deliver?: Delivery; // stolen to order: who pays for it, and by when
-  gotIt?: { you: string; crew: string } | ((cid?: NpcId | null) => string); // the line for a prize that isn't goods or cash
-  onWin?: Clause[] | ((cid?: NpcId | null) => void);
-  win?: string | ((cash: number) => string);
+  gotIt?: { you: string; crew: string } | ((s: GameState, cid?: NpcId | null) => string); // the line for a prize that isn't goods or cash
+  onWin?: Clause[] | ((s: GameState, cid?: NpcId | null) => void);
+  win?: string | ((s: GameState, cash: number) => string);
   ok?: (s: GameState) => unknown;
   deal?: number;
   busy?: string;
@@ -223,9 +223,9 @@ export interface JobDef {
 
 // A job once compiled (sim/verbs.ts job): its words and effects are functions.
 export interface Job extends Omit<JobDef, 'gotIt' | 'onWin' | 'win' | 'hint'> {
-  gotIt?: (cid?: NpcId | null) => string;
-  onWin?: (cid?: NpcId | null) => void;
-  win?: (cash: number) => string;
+  gotIt?: (s: GameState, cid?: NpcId | null) => string;
+  onWin?: (s: GameState, cid?: NpcId | null) => void;
+  win?: (s: GameState, cash: number) => string;
   hint?: (s: GameState) => string | undefined;
 }
 
@@ -275,7 +275,8 @@ export interface Action {
   id?: string;
   ok?: (s: GameState) => unknown; // callers always pass the state; truthy means you can
   hint?: ((s: GameState) => string | undefined) | string;
-  hide?: () => boolean;
+  hide?: (s: GameState) => boolean;
+  label?: (s: GameState) => string; // a label that depends on the state (filled in by actsFor)
   run: (s: GameState) => unknown; // called with the state (sim/turn.ts)
   free?: number;
   job?: number;
@@ -292,16 +293,16 @@ export interface EventChoice {
   l: string;
   h?: string;
   src: StoryDef['choices'][number];
-  ok?: () => unknown;
-  run: () => string;
+  ok?: (s: GameState) => unknown;
+  run: (s: GameState) => string;
 }
 export interface StoryEvent {
   id: string;
   repeats: boolean;
   src: StoryDef;
-  when: () => unknown;
-  title: (() => string) | string;
-  text: () => string;
+  when: (s: GameState) => unknown;
+  title: ((s: GameState) => string) | string;
+  text: (s: GameState) => string;
   choices: EventChoice[];
 }
 

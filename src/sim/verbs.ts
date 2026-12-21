@@ -1,3 +1,4 @@
+import type { GameState } from '../types.ts';
 // ---------- Actions as data ----------
 // Content declares actions and jobs as plain data: what they need, what they cost, what they do, and the words.
 // This file holds the fixed vocabulary they're written in. New verbs and conditions are code; new actions are data.
@@ -19,7 +20,7 @@ import { HOME_ACTS } from '../content/homes.ts';
 import { exRate } from '../content/money.ts';
 import { MEMS } from '../content/memories.ts';
 import { BUYERS } from '../content/boroughs.ts';
-import { N, S, byName, keys, npc, regard, short } from '../state.ts';
+import { N, byName, keys, npc, regard, short } from '../state.ts';
 import {
   addFact,
   bernieRate,
@@ -50,203 +51,213 @@ import { catchUp, nearHere } from './news.ts';
 import { isBoss } from './boss.ts';
 import { home, homeRoom, roomWords, stashAtHome } from './home.ts';
 
-const archesCrewMet = () => [npc(S.ar.boss)].concat(firmMembers('arches')).filter(id => id && present(id) && N(id).met);
-const archesVouch = () => archesCrewMet().filter(id => regard(id) >= 1);
+const archesCrewMet = (S: GameState) =>
+  [npc(S.ar.boss)].concat(firmMembers(S, 'arches')).filter(id => id && present(S, id) && N(S, id).met);
+const archesVouch = (S: GameState) => archesCrewMet(S).filter(id => regard(S, id) >= 1);
 // Other modules add their own entries (sim/init.ts), so the table is open.
 const NEEDS: Record<string, (...a: any[]) => boolean> = {
-  cash: n => S.cash >= n,
-  goods: (n = 1) => S.goods.length >= n,
-  sellableTo: k => S.goods.some(g => (BUYERS[k].rates[g.k] || 0) > 0 || forBuyer(g, BUYERS[k].who)),
-  flagUntil: k => S.flags[k] >= S.day,
-  doneThisWeek: (ids, b, n) =>
+  cash: (S: GameState, n) => S.cash >= n,
+  goods: (S: GameState, n = 1) => S.goods.length >= n,
+  sellableTo: (S: GameState, k) => S.goods.some(g => (BUYERS[k].rates[g.k] || 0) > 0 || forBuyer(S, g, BUYERS[k].who)),
+  flagUntil: (S: GameState, k) => S.flags[k] >= S.day,
+  doneThisWeek: (S: GameState, ids, b, n) =>
     S.hist.filter(h => ids.includes(h.a) && !h.c && (!b || boroOfLoc(h.loc) === b) && S.day - h.d < 7).length >= n,
-  supply: (n = 1) => S.supply >= n,
-  carrying: () => S.goods.length > 0 || S.supply > 0,
-  notBoss: () => !isBoss() && !firmIsYours('arches'), // the Arches is someone else's (not yours, nor run for you)
-  boss: () => isBoss(),
-  notWar: () => !S.ar.war,
-  war: () => !!S.ar.war,
-  flag: k => !!S.flags[k],
-  expired: k => !(byName(S)[k] > S.day), // nothing of this kind still running (a burner, a solicitor…)
-  running: k => byName(S)[k] > S.day,
-  noOrder: () => !S.order,
-  onDay: d => weekdayOf(S.day) === d,
+  supply: (S: GameState, n = 1) => S.supply >= n,
+  carrying: (S: GameState) => S.goods.length > 0 || S.supply > 0,
+  notBoss: (S: GameState) => !isBoss(S) && !firmIsYours(S, 'arches'), // the Arches is someone else's (not yours, nor run for you)
+  boss: (S: GameState) => isBoss(S),
+  notWar: (S: GameState) => !S.ar.war,
+  war: (S: GameState) => !!S.ar.war,
+  flag: (S: GameState, k) => !!S.flags[k],
+  expired: (S: GameState, k) => !(byName(S)[k] > S.day), // nothing of this kind still running (a burner, a solicitor…)
+  running: (S: GameState, k) => byName(S)[k] > S.day,
+  noOrder: (S: GameState) => !S.order,
+  onDay: (S: GameState, d) => weekdayOf(S.day) === d,
   // Bernie gives orders only to people he's done business with: you've sold him a few things
-  bernieOrders: () => !!N('bernie').met && (S.toBernie || 0) >= T.jobs.ordersAfter,
-  homeless: () => !home(),
-  hostelFree: () => S.hostel !== S.day,
-  hostelCash: () => S.cash >= T.homeless.hostel,
-  orderToSteal: () => !!S.order && !S.order.got,
-  orderReady: () => !!(S.order && S.order.got),
-  driverFree: () => S.driver !== S.day,
-  yardAccess: () => S.gate > S.day || !!S.flags.connie,
+  bernieOrders: (S: GameState) => !!N(S, 'bernie').met && (S.toBernie || 0) >= T.jobs.ordersAfter,
+  homeless: (S: GameState) => !home(S),
+  hostelFree: (S: GameState) => S.hostel !== S.day,
+  hostelCash: (S: GameState) => S.cash >= T.homeless.hostel,
+  orderToSteal: (S: GameState) => !!S.order && !S.order.got,
+  orderReady: (S: GameState) => !!(S.order && S.order.got),
+  driverFree: (S: GameState) => S.driver !== S.day,
+  yardAccess: (S: GameState) => S.gate > S.day || !!S.flags.connie,
   // The Arches know you: someone there rates you (Dex hands out the runs), or you've already run for them.
-  archesKnows: () => (S.ar.runs || 0) >= 1 || archesVouch().length > 0, // anyone in the crew who knows you can put you forward
+  archesKnows: (S: GameState) => (S.ar.runs || 0) >= 1 || archesVouch(S).length > 0, // anyone in the crew who knows you can put you forward
   // ...and trust you: several clean runs, and the people who matter rate you.
-  archesTrusts: () =>
+  archesTrusts: (S: GameState) =>
     (S.ar.runs || 0) >= T.boss.runsForTrust &&
-    (regard(npc(S.ar.boss)) >= 2 || firmMembers('arches').some((id: NpcId) => N(id).met && regard(id) >= 3)),
-  rayTrusts: () =>
-    !(S.ar.boss === 'ray' && (has_mem('ray', 'backed-dex-against-me') || has_mem('ray', 'promised-dex-your-backing'))),
-  bossKnowsYou: (gate: string) => aw(S.ar.boss) >= byName(T.gates)[gate],
-  archesCorner: () => Object.values(S.ar.corners).includes('arches'),
-  stashHas: () => S.stash.goods.length > 0 || S.stash.supply > 0,
-  hoodieKnown: () => !!(S.facts.hoodie && S.facts.hoodie.known),
-  homeHas: () => S.hs.goods.length > 0 || S.hs.supply > 0,
-  homeRoom: () => homeRoom() > 0,
-  inDebt: () => S.debt > 0,
-  notLocked: () => !S.locked
+    (regard(S, npc(S.ar.boss)) >= 2 ||
+      firmMembers(S, 'arches').some((id: NpcId) => N(S, id).met && regard(S, id) >= 3)),
+  rayTrusts: (S: GameState) =>
+    !(
+      S.ar.boss === 'ray' &&
+      (has_mem(S, 'ray', 'backed-dex-against-me') || has_mem(S, 'ray', 'promised-dex-your-backing'))
+    ),
+  bossKnowsYou: (S: GameState, gate: string) => aw(S, S.ar.boss) >= byName(T.gates)[gate],
+  archesCorner: (S: GameState) => Object.values(S.ar.corners).includes('arches'),
+  stashHas: (S: GameState) => S.stash.goods.length > 0 || S.stash.supply > 0,
+  hoodieKnown: (S: GameState) => !!(S.facts.hoodie && S.facts.hoodie.known),
+  homeHas: (S: GameState) => S.hs.goods.length > 0 || S.hs.supply > 0,
+  homeRoom: (S: GameState) => homeRoom(S) > 0,
+  inDebt: (S: GameState) => S.debt > 0,
+  notLocked: (S: GameState) => !S.locked
 };
 // A condition starting with ! means its opposite.
-const meets = (needs: Clause[] | undefined) =>
+const meets = (S: GameState, needs: Clause[] | undefined) =>
   (needs || []).every(([k, ...a]: Clause) => {
     const neg = k[0] === '!',
       n = neg ? k.slice(1) : k;
     if (!NEEDS[n]) throw new Error('Unknown condition: ' + n);
-    return neg !== !!NEEDS[n](...a);
+    return neg !== !!NEEDS[n](S, ...a);
   });
 
 // Words that depend on the state, for {placeholders} in action text.
 const WEEKDAY_WORDS = {
-  crowd: () => (weekdayOf(S.day) === 'Saturday' ? 'the Saturday crush' : 'the crush round the stalls'),
-  nextSunday: () => {
+  crowd: (S: GameState) => (weekdayOf(S.day) === 'Saturday' ? 'the Saturday crush' : 'the crush round the stalls'),
+  nextSunday: (S: GameState) => {
     let d = S.day + 1;
     while (weekdayOf(d) !== 'Sunday') d++;
-    return dayAhead(d) === 'tomorrow' ? 'tomorrow' : dateShort(d);
+    return dayAhead(S, d) === 'tomorrow' ? 'tomorrow' : dateShort(d);
   }
 };
 // Other modules add their own entries (sim/init.ts), so the table is open.
 const WORDS: Record<string, (...a: any[]) => string | number> = {
   ...WEEKDAY_WORDS,
-  cash: c => money(c.cash),
-  archesNoVouch: () => {
-    const m = archesCrewMet();
+  cash: (S: GameState, c) => money(c.cash),
+  archesNoVouch: (S: GameState) => {
+    const m = archesCrewMet(S);
     return m.length
       ? `${m.map(short).join(' and ')} know${m.length > 1 ? '' : 's'} you, but won't put you forward. Get on better with one of them`
       : 'Nobody at the Arches knows you yet. Get to know one of the crew first';
   },
-  archesPayer: () => {
-    const m = firmMembers('arches');
+  archesPayer: (S: GameState) => {
+    const m = firmMembers(S, 'arches');
     if (m.includes('dex')) return 'Dex';
-    const v = archesVouch().find(id => id !== S.ar.boss) || m[0];
+    const v = archesVouch(S).find(id => id !== S.ar.boss) || m[0];
     return v ? short(v) : short(npc(S.ar.boss));
   }, // whoever hands out the runs now
-  order: () => (S.order ? S.order.item : ''),
-  orderAt: () => (S.order ? LOCS[S.order.at || 'retail'].n : ''),
-  who: c => (c && c.cid ? short(c.cid) : 'You'),
-  orderPay: () => (S.order ? money(S.order.pay) : ''),
+  order: (S: GameState) => (S.order ? S.order.item : ''),
+  orderAt: (S: GameState) => (S.order ? LOCS[S.order.at || 'retail'].n : ''),
+  who: (S: GameState, c) => (c && c.cid ? short(c.cid) : 'You'),
+  orderPay: (S: GameState) => (S.order ? money(S.order.pay) : ''),
   // the last day each still works (they stop working on the day stored)
-  burnerUntil: () => dateShort(S.burner - 1),
-  solicitorUntil: () => dateShort(S.solicitor - 1),
-  fakeIdUntil: () => dateShort(S.fakeId - 1),
-  lockupUntil: () => dateShort(S.lockup - 1),
-  supply: () => S.supply,
-  deals: () => `${S.supply} deal${S.supply === 1 ? '' : 's'}`,
-  fit: () => S.fit || 0,
-  stashed: () =>
+  burnerUntil: (S: GameState) => dateShort(S.burner - 1),
+  solicitorUntil: (S: GameState) => dateShort(S.solicitor - 1),
+  fakeIdUntil: (S: GameState) => dateShort(S.fakeId - 1),
+  lockupUntil: (S: GameState) => dateShort(S.lockup - 1),
+  supply: (S: GameState) => S.supply,
+  deals: (S: GameState) => `${S.supply} deal${S.supply === 1 ? '' : 's'}`,
+  fit: (S: GameState) => S.fit || 0,
+  stashed: (S: GameState) =>
     `${S.stash.goods.length} item${S.stash.goods.length === 1 ? '' : 's'} and ${S.stash.supply} deal${S.stash.supply === 1 ? '' : 's'}`,
-  homeStashed: () =>
+  homeStashed: (S: GameState) =>
     `${S.hs.goods.length} item${S.hs.goods.length === 1 ? '' : 's'} and ${S.hs.supply} deal${S.hs.supply === 1 ? '' : 's'}`,
-  debt: () => money(S.debt),
-  room: () => roomWords(),
-  lockedNote: () => (S.locked ? '. Pay it all to get back in' : ''),
-  exchangeRates: () =>
-    `Pays about ${Math.round(exRate('phone') * 100)}% for phones and ${Math.round(exRate('goods') * 100)}% for goods. Bernie never hears about it`,
-  bernieRates: () => {
+  debt: (S: GameState) => money(S.debt),
+  room: (S: GameState) => roomWords(S),
+  lockedNote: (S: GameState) => (S.locked ? '. Pay it all to get back in' : ''),
+  exchangeRates: (S: GameState) =>
+    `Pays about ${Math.round(exRate(S, 'phone') * 100)}% for phones and ${Math.round(exRate(S, 'goods') * 100)}% for goods. Bernie never hears about it`,
+  bernieRates: (S: GameState) => {
     const s = S;
-    return `${s.goods.some(forBernie) ? `Includes what his buyer wants, at the agreed ${money(s.goods.filter(forBernie).reduce((a, g) => a + g.pay!, 0))}. ` : ''}Paying about ${Math.round(bernieRate('phone') * 100)}% for phones and ${Math.round(bernieRate('goods') * 100)}% for other goods this week${s.goods.length > 1 ? `, minus ${Math.round((1 - bulk(s.goods.length)) * 100)}% for taking the lot` : ''}`;
+    return `${s.goods.some(g => forBernie(S, g)) ? `Includes what his buyer wants, at the agreed ${money(s.goods.filter(g => forBernie(S, g)).reduce((a, g) => a + g.pay!, 0))}. ` : ''}Paying about ${Math.round(bernieRate(S, 'phone') * 100)}% for phones and ${Math.round(bernieRate(S, 'goods') * 100)}% for other goods this week${s.goods.length > 1 ? `, minus ${Math.round((1 - bulk(s.goods.length)) * 100)}% for taking the lot` : ''}`;
   }
 };
-const fill = (t: string, c?: Record<string, unknown>) =>
+const fill = (S: GameState, t: string, c?: Record<string, unknown>) =>
   t.replace(/\{(\w+)\}/g, (m: string, k: string) => {
     if (!WORDS[k]) throw new Error('Unknown placeholder: ' + k);
-    return String(WORDS[k](c || {})); // as replace() would
+    return String(WORDS[k](S, c || {})); // as replace() would
   });
+// Text fixed once at load, such as a story choice's label: its placeholders may only use words that never read
+// the game (tuning numbers). There is no game yet when it is filled.
+const fillFixed = (t: string) => fill(null as unknown as GameState, t);
 
 // What actions can do.
 // Other modules add their own entries (sim/init.ts), so the table is open.
 const VERBS: Record<string, (...a: any[]) => unknown> = {
-  hostel: () => {
+  hostel: (S: GameState) => {
     S.cash -= T.homeless.hostel;
     S.spent += T.homeless.hostel;
     S.hostel = S.day;
-    log(`You paid ${money(T.homeless.hostel)} for a bunk at the hostel tonight. A locker, a curfew, and a bed.`);
+    log(S, `You paid ${money(T.homeless.hostel)} for a bunk at the hostel tonight. A locker, a curfew, and a bed.`);
   },
-  spend: n => {
+  spend: (S: GameState, n) => {
     S.cash -= n;
     S.spent += n;
   },
-  earn: n => {
+  earn: (S: GameState, n) => {
     S.cash += n;
     S.earned += n;
   },
-  add: (k, n) => {
+  add: (S: GameState, k, n) => {
     byName(S)[k] = (byName(S)[k] || 0) + n;
   },
-  supply: n => {
+  supply: (S: GameState, n) => {
     S.supply += n;
   },
-  meet: id => {
-    N(id).met = true;
+  meet: (S: GameState, id) => {
+    N(S, id).met = true;
   },
-  remember: (id, k, w, kind, d) => remember(id, k, w, kind, d),
-  heat: (loc, n) => heat(loc, n),
-  fact: (k, p = 1) => {
-    if (p >= 1 || chance(p)) addFact(k);
+  remember: (S: GameState, id, k, w, kind, d) => remember(S, id, k, w, kind, d),
+  heat: (S: GameState, loc, n) => heat(S, loc, n),
+  fact: (S: GameState, k, p = 1) => {
+    if (p >= 1 || chance(S, p)) addFact(S, k);
   },
-  rep: n => addRep(n),
-  until: (k, days) => {
+  rep: (S: GameState, n) => addRep(S, n),
+  until: (S: GameState, k, days) => {
     byName(S)[k] = S.day + days;
   },
-  reveal: loc => {
+  reveal: (S: GameState, loc) => {
     if (!S.seen.includes(loc)) S.seen.push(loc);
   },
-  say: (c, t, cls) => log(fill(t, c), cls),
-  sayOne: (ts, cls) => log(pickF(ts), cls),
-  gossip: pool => {
-    const l = trueTalk(GOSSIPS[pool]);
+  say: (S: GameState, c, t, cls) => log(S, fill(S, t, c), cls),
+  sayOne: (S: GameState, ts, cls) => log(S, pickF(S, ts), cls),
+  gossip: (S: GameState, pool) => {
+    const l = trueTalk(S, GOSSIPS[pool]);
     if (!l.length) return;
-    const g = pick(l);
-    log(`${g[0]}: “${g[1]}”`);
+    const g = pick(S, l);
+    log(S, `${g[0]}: “${g[1]}”`);
   },
   // Catch up on what's been going on round here; if there's nothing waiting, ordinary gossip.
-  catchUp: (teller, pool) => {
-    if (!catchUp(nearHere(S.sel), teller)) VERBS.gossip(pool);
+  catchUp: (S: GameState, teller, pool) => {
+    if (!catchUp(S, nearHere(S, S.sel), teller)) VERBS.gossip(S, pool);
   },
-  chance: (c, p, yes, no) => runEffects(chance(p) ? yes : no || [], c),
-  ifSelf: (c, list) => {
-    if (!c.cid) runEffects(list, c);
+  chance: (S: GameState, c, p, yes, no) => runEffects(S, chance(S, p) ? yes : no || [], c),
+  ifSelf: (S: GameState, c, list) => {
+    if (!c.cid) runEffects(S, list, c);
   },
-  seenBy: (c, id, pMet, pNew, list) => {
-    if (chance(N(id).met ? pMet : pNew)) runEffects(list, c);
+  seenBy: (S: GameState, c, id, pMet, pNew, list) => {
+    if (chance(S, N(S, id).met ? pMet : pNew)) runEffects(S, list, c);
   },
-  spread: (id, good, deed) => spread(id, good, deed),
-  countRun: () => {
+  spread: (S: GameState, id, good, deed) => spread(S, id, good, deed),
+  countRun: (S: GameState) => {
     S.ar.runs = (S.ar.runs || 0) + 1;
-    if (present(S.ar.boss) && S.ar.boss !== 'you')
-      remember(S.ar.boss, 'reliable-on-the-runs', 0.5, 'favour', { t: 0.3 });
+    if (present(S, S.ar.boss) && S.ar.boss !== 'you')
+      remember(S, S.ar.boss, 'reliable-on-the-runs', 0.5, 'favour', { t: 0.3 });
   },
   // Finding out what the police know: someone tells you one fact they've heard.
-  askAround: (who, none) => {
+  askAround: (S: GameState, who, none) => {
     const hid = Object.keys(S.facts).filter(k => !S.facts[k].known);
     if (hid.length) {
-      const k = pick(hid);
+      const k = pick(S, hid);
       S.facts[k].known = true;
-      log(`${who}${factText(k).toLowerCase()}.”`, 'bad');
-    } else log(none);
+      log(S, `${who}${factText(S, k).toLowerCase()}.”`, 'bad');
+    } else log(S, none);
   },
-  gazette: () => {
+  gazette: (S: GameState) => {
     const hid = Object.keys(S.facts).filter(k => !S.facts[k].known);
-    if (hid.length && chance(0.35)) {
-      const k = pick(hid);
+    if (hid.length && chance(S, 0.35)) {
+      const k = pick(S, hid);
       S.facts[k].known = true;
       log(
-        `A Gazette story about a police operation in Kilnfield. Reading between the lines, they know: ${factText(k).toLowerCase()}.`,
+        S,
+        `A Gazette story about a police operation in Kilnfield. Reading between the lines, they know: ${factText(S, k).toLowerCase()}.`,
         'bad'
       );
     } else
       log(
-        pick([
+        S,
+        pick(S, [
           'Gazette: “Velvet nightclub licence review postponed again.”',
           'Gazette: “Council to rezone the old docks for luxury flats.”',
           'Gazette: “Rise in phone thefts across Thamesford, police say.”',
@@ -254,70 +265,71 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
         ])
       );
   },
-  shakeDescription: () => {
+  shakeDescription: (S: GameState) => {
     delete S.facts.hoodie;
     keys(NPCS)
       .filter(id => NPCS[id].police)
       .forEach(id => {
-        N(id).fam = (N(id).fam || 0) / 2;
+        N(S, id).fam = (N(S, id).fam || 0) / 2;
       });
   },
-  ifHoodieKnown: (c, yes, no) => runEffects(NEEDS.hoodieKnown() ? yes : no, c),
-  train: () => {
+  ifHoodieKnown: (S: GameState, c, yes, no) => runEffects(S, NEEDS.hoodieKnown(S) ? yes : no, c),
+  train: (S: GameState) => {
     S.fit = Math.min(5, (S.fit || 0) + 1);
   },
   // Selling and buying.
-  sellAllBernie: () => {
+  sellAllBernie: (S: GameState) => {
     const s = S;
     S.lastSold = (g => (g.length === 1 ? theItem(g[0]) : null))(S.goods.filter(g => g.k !== 'car'));
     let t = 0;
     const cars = s.goods.filter(g => g.k === 'car');
     s.goods = s.goods.filter(g => g.k !== 'car');
     const n = s.goods.length,
-      ord = s.goods.filter(g => forBernie(g)),
-      rest = s.goods.filter(g => !forBernie(g));
-    soldOrderElsewhere(rest, 'bernie');
+      ord = s.goods.filter(g => forBernie(S, g)),
+      rest = s.goods.filter(g => !forBernie(S, g));
+    soldOrderElsewhere(S, rest, 'bernie');
     rest.forEach(g => {
-      t += g.v * bernieRate(g.k);
+      t += g.v * bernieRate(S, g.k);
       s.sales.push({ k: g.k, d: s.day });
     });
     t *= bulk(rest.length);
     t += ord.reduce((a, g) => a + g.pay!, 0);
-    if (ord.length) remember('bernie', 'came-through-for-my-buyer', 1.5, 'favour', { t: 1, r: 0.5 });
+    if (ord.length) remember(S, 'bernie', 'came-through-for-my-buyer', 1.5, 'favour', { t: 1, r: 0.5 });
     s.goods = [];
-    N('bernie').met = true;
-    remember('bernie', 'brings-me-good-stuff', 0.5, 'money', { t: 0.2 });
+    N(S, 'bernie').met = true;
+    remember(S, 'bernie', 'brings-me-good-stuff', 0.5, 'money', { t: 0.2 });
     s.cash += t;
     s.earned += t;
     s.sold += n;
     s.toBernie = (s.toBernie || 0) + n;
     s.goods = cars;
     soldLog(
+      S,
       ord.concat(rest),
-      `Bernie took ${n === 1 && s.lastSold ? s.lastSold : n + ' item' + (n > 1 ? 's' : '')} for ${money(t)}.${n > 1 ? ' He knocked a bit off for taking the lot.' : ''}${glut()}${cars.length ? " He wouldn't go near the car." : ''}`,
+      `Bernie took ${n === 1 && s.lastSold ? s.lastSold : n + ' item' + (n > 1 ? 's' : '')} for ${money(t)}.${n > 1 ? ' He knocked a bit off for taking the lot.' : ''}${glut(S)}${cars.length ? " He wouldn't go near the car." : ''}`,
       'good'
     );
   },
-  sellOneBernie: () => {
+  sellOneBernie: (S: GameState) => {
     const s = S;
     const cars = s.goods.filter(g => g.k === 'car');
     s.goods = s.goods.filter(g => g.k !== 'car');
-    s.goods.sort((a, b) => (forBernie(b) ? b.pay! : b.v) - (forBernie(a) ? a.pay! : a.v));
+    s.goods.sort((a, b) => (forBernie(S, b) ? b.pay! : b.v) - (forBernie(S, a) ? a.pay! : a.v));
     const g = s.goods.shift()!, // only offered while you hold something
-      t = forBernie(g) ? g.pay! : g.v * bernieRate(g.k);
-    if (forBernie(g)) remember('bernie', 'came-through-for-my-buyer', 1.5, 'favour', { t: 1, r: 0.5 });
+      t = forBernie(S, g) ? g.pay! : g.v * bernieRate(S, g.k);
+    if (forBernie(S, g)) remember(S, 'bernie', 'came-through-for-my-buyer', 1.5, 'favour', { t: 1, r: 0.5 });
     s.goods.push(...cars);
     s.sales.push({ k: g.k, d: s.day });
     s.cash += t;
     s.earned += t;
     s.sold += 1;
-    soldLog([g], `Bernie gave you ${money(t)} for ${theItem(g)}.${glut()}`, 'good');
+    soldLog(S, [g], `Bernie gave you ${money(t)} for ${theItem(g)}.${glut(S)}`, 'good');
   },
-  sellAllFergal: () => {
+  sellAllFergal: (S: GameState) => {
     S.lastSold = (g => (g.length === 1 ? theItem(g[0]) : null))(S.goods.filter(g => g.k !== 'car'));
     const cars = S.goods.filter(g => g.k === 'car');
     S.goods = S.goods.filter(g => g.k !== 'car');
-    soldOrderElsewhere(S.goods, 'fergal');
+    soldOrderElsewhere(S, S.goods, 'fergal');
     const soldF = S.goods.slice();
     let t = 0;
     const n = S.goods.length;
@@ -326,24 +338,25 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     S.cash += t;
     S.earned += t;
     S.sold += n;
-    N('fergal').met = true;
-    remember('fergal', 'brings-me-stuff', 0.5, 'money', { t: 0.2 });
+    N(S, 'fergal').met = true;
+    remember(S, 'fergal', 'brings-me-stuff', 0.5, 'money', { t: 0.2 });
     soldLog(
+      S,
       soldF,
       `Fergal weighed ${n === 1 && S.lastSold ? S.lastSold : 'it all'} and paid ${money(t)}. “Same again whenever.”`,
       'good'
     );
   },
-  sellAllExchange: () => {
+  sellAllExchange: (S: GameState) => {
     S.lastSold = (g => (g.length === 1 ? theItem(g[0]) : null))(S.goods.filter(g => g.k !== 'car'));
     const cars = S.goods.filter(g => g.k === 'car');
     S.goods = S.goods.filter(g => g.k !== 'car');
-    soldOrderElsewhere(S.goods, 'exchange');
+    soldOrderElsewhere(S, S.goods, 'exchange');
     const soldE = S.goods.slice();
     let t = 0;
     const n = S.goods.length;
     S.goods.forEach(g => {
-      t += g.v * exRate(g.k);
+      t += g.v * exRate(S, g.k);
       S.sales.push({ k: g.k, d: S.day, at: 'ex' });
     });
     t *= bulk(n);
@@ -352,26 +365,27 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     S.earned += t;
     S.sold += n;
     soldLog(
+      S,
       soldE,
       `The man at the Exchange counted out ${money(t)} for ${n === 1 && S.lastSold ? S.lastSold : n + ' item' + (n > 1 ? 's' : '')} without looking up.`,
       'good'
     );
   },
   // A buyer from BUYERS: takes only the kinds it rates above zero, honours orders promised to it.
-  sellTo: k => {
+  sellTo: (S: GameState, k) => {
     const b = BUYERS[k],
       rate = (g: Good) => b.rates[g.k] || 0,
-      sold = S.goods.filter(g => rate(g) > 0 || forBuyer(g, b.who)),
+      sold = S.goods.filter(g => rate(g) > 0 || forBuyer(S, g, b.who)),
       keep = S.goods.filter(g => !sold.includes(g));
     if (!sold.length) {
-      log(b.none);
+      log(S, b.none);
       return;
     }
-    soldOrderElsewhere(sold, b.who);
+    soldOrderElsewhere(S, sold, b.who);
     let t = 0,
       ord = 0;
     sold.forEach(g => {
-      if (forBuyer(g, b.who)) {
+      if (forBuyer(S, g, b.who)) {
         t += g.pay!;
         ord++;
       } else t += g.v * rate(g);
@@ -380,8 +394,9 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     S.cash += t;
     S.earned += t;
     S.sold += sold.length;
-    N(b.who).met = true;
+    N(S, b.who).met = true;
     remember(
+      S,
       b.who,
       ord ? 'came-through-for-my-buyer' : b.memory,
       ord ? 1.5 : 0.5,
@@ -389,6 +404,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
       ord ? { t: 1, r: 0.5 } : { t: 0.2 }
     );
     soldLog(
+      S,
       sold,
       (sold.length === 1
         ? b.line.replace(/\{n\} \w+\{s\}/, theItem(sold[0]))
@@ -397,62 +413,63 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
       'good'
     );
   },
-  addGoods: (n, item, k, lo, hi) => {
-    for (let i = 0; i < n; i++) S.goods.push({ n: item, v: between(lo, hi), k });
+  addGoods: (S: GameState, n, item, k, lo, hi) => {
+    for (let i = 0; i < n; i++) S.goods.push({ n: item, v: between(S, lo, hi), k });
   },
-  newOrder: () => {
+  newOrder: (S: GameState) => {
     const known = ORDERS.filter(o => (S.seen || []).includes(o.at) && o.item !== S.lastOrder),
-      o = pick(known.length ? known : ORDERS.filter(o => o.at === 'retail'));
-    S.order = { item: o.item, at: o.at, pay: between(...T.jobs.orderPay), got: false };
+      o = pick(S, known.length ? known : ORDERS.filter(o => o.at === 'retail'));
+    S.order = { item: o.item, at: o.at, pay: between(S, ...T.jobs.orderPay), got: false };
     S.lastOrder = o.item;
-    log(`Bernie wants a ${o.item} from ${LOCS[o.at].n}. He'll pay ${money(S.order.pay)}.`);
+    log(S, `Bernie wants a ${o.item} from ${LOCS[o.at].n}. He'll pay ${money(S.order.pay)}.`);
   },
-  gotOrder: c => {
+  gotOrder: (S: GameState, c) => {
     S.order!.got = true;
     if (c && c.cid) S.order!.by = c.cid;
   },
-  deliverOrder: () => {
+  deliverOrder: (S: GameState) => {
     const o = S.order!,
-      by = o.by && N(o.by) && N(o.by).crew ? o.by : null,
+      by = o.by && N(S, o.by) && N(S, o.by).crew ? o.by : null,
       v = by ? o.pay * T.jobs.crewShare : o.pay;
     S.cash += v;
     S.earned += v;
     log(
+      S,
       `Bernie paid ${money(o.pay)} for the ${o.item}.${by ? ` ${short(by)} took a cut for getting it: you keep ${money(v)}.` : ''}`,
       'good'
     );
     S.order = null;
   },
-  takeCorner: () => {
+  takeCorner: (S: GameState) => {
     const s = S,
       k = Object.keys(CORNERS).find(k => s.ar.corners[k] === 'arches')!; // only offered while they hold one
     s.ar.corners[k] = 'you';
     s.ar.war = true;
-    heat('ferndale', 2);
-    addRep(1);
-    remember(npc(s.ar.boss), 'took-a-corner-off-us', 4, 'threat', { t: -3, r: 1 });
-    if (present('taz')) remember('taz', 'pushed-me-off-my-corner', 3, 'threat', { fe: 2, t: -2 });
-    log(`You took the ${CORNERS[k]}. The Arches will want it back.`, 'bad');
+    heat(S, 'ferndale', 2);
+    addRep(S, 1);
+    remember(S, npc(s.ar.boss), 'took-a-corner-off-us', 4, 'threat', { t: -3, r: 1 });
+    if (present(S, 'taz')) remember(S, 'taz', 'pushed-me-off-my-corner', 3, 'threat', { fe: 2, t: -2 });
+    log(S, `You took the ${CORNERS[k]}. The Arches will want it back.`, 'bad');
   },
   // Storage.
-  stashLockup: () => {
+  stashLockup: (S: GameState) => {
     S.stash.goods.push(...S.goods);
     S.stash.supply += S.supply;
     S.goods = [];
     S.supply = 0;
   },
-  collectLockup: () => {
+  collectLockup: (S: GameState) => {
     S.goods.push(...S.stash.goods);
     S.supply += S.stash.supply;
     S.stash = { goods: [], supply: 0 };
   },
-  stashHome: () => stashAtHome(),
-  collectHome: () => {
+  stashHome: (S: GameState) => stashAtHome(S),
+  collectHome: (S: GameState) => {
     S.goods.push(...S.hs.goods);
     S.supply += S.hs.supply;
     S.hs = { goods: [], supply: 0 };
   },
-  payLandlord: () => {
+  payLandlord: (S: GameState) => {
     const s = S,
       p = Math.min(s.cash, s.debt);
     s.cash -= p;
@@ -462,35 +479,36 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
       s.arrears = 0;
       if (s.locked) {
         s.locked = false;
-        log(`Paid the landlord ${money(p)}. You got a new key without a word.`, 'good');
+        log(S, `Paid the landlord ${money(p)}. You got a new key without a word.`, 'good');
         return;
       }
     }
-    log(`Paid the landlord ${money(p)}.${s.debt ? ` You still owe ${money(s.debt)}.` : ' All square.'}`);
+    log(S, `Paid the landlord ${money(p)}.${s.debt ? ` You still owe ${money(s.debt)}.` : ' All square.'}`);
   },
-  set: (k, v) => {
+  set: (S: GameState, k, v) => {
     byName(S)[k] = v;
   }
 };
 // Verbs that need the context (who did it, what it paid) take it first.
 const CTX = new Set(['say', 'chance', 'ifSelf', 'seenBy', 'ifHoodieKnown', 'gotOrder']);
-function runEffects(list: Clause[] | undefined, c?: EffectCtx) {
+function runEffects(S: GameState, list: Clause[] | undefined, c?: EffectCtx) {
   c = c || {};
   (list || []).forEach(([v, ...a]) => {
     if (!VERBS[v]) throw new Error('Unknown verb: ' + v);
-    const r = CTX.has(v) ? VERBS[v](c, ...a) : VERBS[v](...a);
+    const r = CTX.has(v) ? VERBS[v](S, c, ...a) : VERBS[v](S, ...a);
     if (typeof r === 'string' && c.lines) c.lines.push(r);
   });
 }
 // Hints: a string (with placeholders), or a list of [condition, text] pairs: the first whose condition holds shows; null always holds.
+// Compiled actions live in shared tables made once at load, so everything they do takes the state it acts on.
 function hintFor(h: ActionDef['hint'], fallback?: string) {
   if (!h) return undefined;
-  if (typeof h === 'string') return () => fill(h);
-  return () => {
+  if (typeof h === 'string') return (S: GameState) => fill(S, h);
+  return (S: GameState) => {
     for (const [need, t] of h) {
-      if (!need || meets([need])) return fill(t);
+      if (!need || meets(S, [need])) return fill(S, t);
     }
-    return fill(fallback || '');
+    return fill(S, fallback || '');
   };
 }
 
@@ -508,30 +526,30 @@ function compile(src: ActionSrc | Action): Action {
     h: def.h || '',
     compiled: 1,
     src: def,
-    hide: def.hideUnless ? () => !!S && !meets(def.hideUnless) : undefined,
-    ok: def.needs ? () => meets(def.needs) : undefined,
+    hide: def.hideUnless ? (S: GameState) => !meets(S, def.hideUnless) : undefined,
+    ok: def.needs ? (S: GameState) => meets(S, def.needs) : undefined,
     hint: hintFor(def.hint, def.h),
     free: def.free,
-    run: () => runEffects(def.do)
+    run: (S: GameState) => runEffects(S, def.do)
   };
 }
 function job(j: JobDef) {
   if (j.gotIt && typeof j.gotIt !== 'function') {
     const g = j.gotIt;
-    j.gotIt = (cid?: NpcId | null) => fill(cid ? g.crew : g.you, { cid });
+    j.gotIt = (S: GameState, cid?: NpcId | null) => fill(S, cid ? g.crew : g.you, { cid });
   }
   if (Array.isArray(j.needs)) {
     const n = j.needs;
-    j.ok = () => meets(n);
+    j.ok = (S: GameState) => meets(S, n);
   }
   if (j.hint && typeof j.hint !== 'function') j.hint = hintFor(j.hint, j.h);
   if (typeof j.win === 'string') {
     const w = j.win;
-    j.win = (c: number) => fill(w, { cash: c });
+    j.win = (S: GameState, c: number) => fill(S, w, { cash: c });
   }
   if (Array.isArray(j.onWin)) {
     const l = j.onWin;
-    j.onWin = (cid?: NpcId | null) => runEffects(l, { cid });
+    j.onWin = (S: GameState, cid?: NpcId | null) => runEffects(S, l, { cid });
   }
   const c = j as Job; // every word and effect is a function now
   return {
@@ -544,28 +562,29 @@ function job(j: JobDef) {
     def: c,
     compiled: 1,
     src: { job: j },
-    run: () => runJob(c, null)
+    run: (S: GameState) => runJob(S, c, null)
   };
 }
 
 // A sale that takes everything a buyer wants reads as selling the one thing when there's only one:
 // "Sell the power drill", not "Sell everything". The label follows what you're actually carrying.
-const SELLS: Record<string, (...a: string[]) => Good[]> = {
-  sellAllBernie: () => S.goods.filter(g => g.k !== 'car'),
-  sellAllFergal: () => S.goods.filter(g => g.k !== 'car'),
-  sellAllExchange: () => S.goods.filter(g => g.k !== 'car'),
-  sellTo: (k: string) => S.goods.filter(g => (BUYERS[k].rates[g.k] || 0) > 0 || forBuyer(g, BUYERS[k].who))
+const SELLS: Record<string, (S: GameState, ...a: string[]) => Good[]> = {
+  sellAllBernie: (S: GameState) => S.goods.filter(g => g.k !== 'car'),
+  sellAllFergal: (S: GameState) => S.goods.filter(g => g.k !== 'car'),
+  sellAllExchange: (S: GameState) => S.goods.filter(g => g.k !== 'car'),
+  sellTo: (S: GameState, k: string) =>
+    S.goods.filter(g => (BUYERS[k].rates[g.k] || 0) > 0 || forBuyer(S, g, BUYERS[k].who))
 };
 const theItem = (g: Good) => (g.k === 'phone' ? 'the phone' : `the ${g.n.charAt(0).toLowerCase() + g.n.slice(1)}`);
 
 // Stealing to order happens where the thing is: the order's own place, with that place's police facts.
-const orderPlace = () => S.order && (S.order.at || 'retail');
+const orderPlace = (S: GameState) => S.order && (S.order.at || 'retail');
 const placeFacts = (at: PlaceId) => {
   const j = (ACTS[at] || []).find(a => a.def && a.def.facts);
   return j ? j.def!.facts : ['retailcctv'];
 };
-function orderActs(id: PlaceId): Action[] {
-  if (!S.order || S.order.got || orderPlace() !== id) return [];
+function orderActs(S: GameState, id: PlaceId): Action[] {
+  if (!S.order || S.order.got || orderPlace(S) !== id) return [];
   return [compile({ job: Object.assign({}, ORDER_JOB, { facts: placeFacts(id) }) })];
 }
 
@@ -607,7 +626,7 @@ function lintAction(def: Partial<ActionDef> & { job?: JobDef; win?: string }) {
 // What this module adds to the shared tables. sim/init.js runs it once all content has loaded.
 function initVerbs() {
   keys(ACTS).forEach(k => {
-    ACTS[k] = ACTS[k]!.map(compile);
+    ACTS[k] = ACTS[k]!.map(a => compile(a));
   });
   HOME_ACTS.forEach((a, i) => {
     HOME_ACTS[i] = compile(a);
@@ -620,16 +639,12 @@ function initVerbs() {
           v = d && d[0];
         if (!v || !SELLS[v[0]]) return;
         const base = a.l,
-          to = (base.match(/ (to|at|through) .*$/) || [''])[0],
-          sold = () => SELLS[v[0]](...(v.slice(1) as string[]));
-        Object.defineProperty(a, 'l', {
-          get: () => {
-            if (typeof S === 'undefined' || !S || !S.goods) return base;
-            const g = sold();
-            return g.length === 1 ? `Sell ${theItem(g[0])}${to}` : base;
-          },
-          configurable: true
-        });
+          to = (base.match(/ (to|at|through) .*$/) || [''])[0];
+        // The label is worked out from the state each time the place's actions are listed (actsFor).
+        a.label = (S: GameState) => {
+          const g = SELLS[v[0]](S, ...(v.slice(1) as string[]));
+          return g.length === 1 ? `Sell ${theItem(g[0])}${to}` : base;
+        };
       })
     );
 }
@@ -641,6 +656,7 @@ export {
   WEEKDAY_WORDS,
   WORDS,
   fill,
+  fillFixed,
   VERBS,
   CTX,
   runEffects,

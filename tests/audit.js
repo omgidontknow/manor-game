@@ -46,7 +46,7 @@ function audit(strategyName, strategy, seed) {
   while (S().day <= DAYS && guard++ < DAYS * 20) {
     if (S().event) {
       const ev = M.EVENTS[S().event],
-        cs = ev.choices.map((c, i) => i).filter(i => !ev.choices[i].ok || ev.choices[i].ok());
+        cs = ev.choices.map((c, i) => i).filter(i => !ev.choices[i].ok || ev.choices[i].ok(S()));
       const pref = strategy.events && strategy.events[S().event];
       const i = pref != null && cs.includes(pref) ? pref : (cs[Math.floor(r() * cs.length)] ?? 0);
       ctx = `event ${S().event}: ${ev.choices[i] ? ev.choices[i].l : '?'}`;

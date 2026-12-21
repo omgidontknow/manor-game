@@ -1,4 +1,4 @@
-import { S } from '../state.ts';
+import { S } from '../current.ts';
 import { KEY } from '../core.ts';
 import { $ } from './dom.ts';
 import { LOG_KEY } from './platform.ts';

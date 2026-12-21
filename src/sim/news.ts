@@ -1,3 +1,4 @@
+import type { GameState } from '../types.ts';
 // ---------- Closeness, and how news reaches you ----------
 // The world runs in full every night. What changes here is only how much of it reaches the player, and when.
 //
@@ -6,7 +7,7 @@
 // you're close to, and living in the same borough as you.
 import { T } from '../tuning.ts';
 import { NPCS, RELS } from '../content/people.ts';
-import { N, S, isNpc, keys, short } from '../state.ts';
+import { N, isNpc, keys, short } from '../state.ts';
 import { boroOfLoc, dayAgo, log } from '../core.ts';
 import { stillTrue } from '../reveal.ts';
 import { locOf } from './people.ts';
@@ -15,26 +16,26 @@ import { home } from './home.ts';
 import { noticeLead } from './kostas.ts';
 import type { News, NpcId, PlaceId, Said, Word } from '../types.ts';
 
-function closenessOwn(id: NpcId) {
+function closenessOwn(S: GameState, id: NpcId) {
   if (!S.npc || !S.npc[id] || (NPCS[id].police && !['webb'].includes(id))) return 0;
-  const x = N(id);
+  const x = N(S, id);
   let c = 0;
   x.mem.forEach(m => {
     if (!m.src) c += m.w * Math.pow(0.5, (S.day - m.d) / T.news.halfLife);
   });
   c *= T.news.memoryWeight;
   c += Object.values(x.gist || {}).reduce((a, n) => a + n, 0) * T.news.pastWeight;
-  if (x.crew && present(id)) c += T.news.crew;
+  if (x.crew && present(S, id)) c += T.news.crew;
   if (S.ar && S.ar.roles && Object.values(S.ar.roles).includes(id)) c += T.news.role;
   if (S.ar && S.ar.boss === id) c += T.news.role;
-  const h = home();
-  if (h && boroOfLoc(locOf(id)) === h.b) c += T.news.neighbour;
+  const h = home(S);
+  if (h && boroOfLoc(locOf(S, id)) === h.b) c += T.news.neighbour;
   return c;
 }
-function closeness(id: NpcId) {
+function closeness(S: GameState, id: NpcId) {
   if (!NPCS[id]) return 0;
-  let c = closenessOwn(id);
-  const ties = (RELS[id] || []).map(([o]) => closenessOwn(o));
+  let c = closenessOwn(S, id);
+  const ties = (RELS[id] || []).map(([o]) => closenessOwn(S, o));
   if (ties.length) c += Math.max(...ties) * T.news.viaTies;
   return Math.max(0, Math.min(10, c));
 }
@@ -42,7 +43,7 @@ const idOf = (label: string) => (isNpc(label) ? label : keys(NPCS).find(id => sh
 
 // A piece of news, stored as a fact: who said it, about whom, when it happened, how much it matters, and the words.
 // news.push([speaker, words, {about, must, w}]) anywhere in the night adds one.
-function newsItem(n: Said): News {
+function newsItem(S: GameState, n: Said): News {
   const meta = n[2] || {},
     by = n[0],
     about = meta.about !== undefined ? meta.about : idOf(by);
@@ -65,31 +66,31 @@ function newsItem(n: Said): News {
 }
 // How long news about someone takes to reach you: none for the people closest to you, weeks for strangers.
 // Big news travels faster: the delay is divided by how much it matters.
-const delayFor = (about: NpcId | null | undefined, w: number) =>
-  about ? Math.round((Math.max(0, T.news.closeEnough - closeness(about)) * T.news.daysPerStep) / (w || 1)) : 0;
+const delayFor = (S: GameState, about: NpcId | null | undefined, w: number) =>
+  about ? Math.round((Math.max(0, T.news.closeEnough - closeness(S, about)) * T.news.daysPerStep) / (w || 1)) : 0;
 
-function deliverNews(raw: Said[]): Word[] {
+function deliverNews(S: GameState, raw: Said[]): Word[] {
   const S_ = S,
-    fresh = raw.map(newsItem);
+    fresh = raw.map(n => newsItem(S, n));
   S_.held = S_.held || [];
   // Things that happen to you directly always reach you. Everything else waits its turn.
   // Nobody who has left talks to you: drop anything they'd have said that hasn't reached you yet.
   const gone = (n: News) => {
     const id = idOf(n.by);
-    return (id && !present(id)) || (!n.must && !stillTrue(n.t)) || (n.home && n.home !== S.home);
+    return (id && !present(S, id)) || (!n.must && !stillTrue(S, n.t)) || (n.home && n.home !== S.home);
   }; // or it's about a home you've left  // or what they said is no longer true
   const must = fresh.filter((n: News) => n.must && !gone(n));
   // Said to your face (tips, introductions) arrives at once if there's room; the rest travels at the speed of closeness.
   fresh
     .filter((n: News) => !n.must)
     .forEach((n: News) => {
-      n.due = n.d! + (n.you || n.direct ? 0 : delayFor(n.about, n.w));
+      n.due = n.d! + (n.you || n.direct ? 0 : delayFor(S, n.about, n.w));
       S_.held!.push(n);
     });
   S_.held = S_.held.filter(n => S.day - n.d! <= T.news.forgetAfter && !(n.until && S.day > n.until) && !gone(n));
   const due = S_.held.filter(n => n.due! <= S.day);
   const score = (n: News) =>
-    n.w * 2 + (n.you ? 2 : 0) + (n.direct ? 1 : 0) + (n.about ? closeness(n.about) : 0) * 0.5 - (S.day - n.d) * 0.05;
+    n.w * 2 + (n.you ? 2 : 0) + (n.direct ? 1 : 0) + (n.about ? closeness(S, n.about) : 0) * 0.5 - (S.day - n.d) * 0.05;
   // Never the same words twice in one night: a repeat is dropped, not saved for later.
   const said = new Set(must.map((n: News) => n.t)),
     pickd: News[] = [],
@@ -105,34 +106,34 @@ function deliverNews(raw: Said[]): Word[] {
     });
   S_.held = S_.held.filter(n => !pickd.includes(n) && !dup.includes(n));
   const shown = must.concat(pickd);
-  shown.forEach(heard);
-  shown.forEach((n: News) => noticeLead(n.t));
+  shown.forEach(n => heard(S, n));
+  shown.forEach((n: News) => noticeLead(S, n.t));
   return shown.map((n: News) => {
-    const r = told(n);
+    const r = told(S, n);
     if (n.channel) r[2] = n.channel;
     if (n.note) r[3] = n.note;
     return r;
   });
 }
 // News that arrives late comes secondhand, from someone you're close to who'd plausibly have heard.
-function told(n: News): Word {
+function told(S: GameState, n: News): Word {
   if (S.day - n.d <= 1) return [n.by, n.t];
-  const b = n.about ? boroOfLoc(locOf(n.about)) : null;
+  const b = n.about ? boroOfLoc(locOf(S, n.about)) : null;
   const who = keys(NPCS)
     .filter(
       id =>
         !NPCS[id].police &&
-        present(id) &&
+        present(S, id) &&
         S.npc[id] &&
         S.npc[id].met &&
         id !== n.about &&
         !n.t.includes(short(id)) &&
-        (!b || boroOfLoc(locOf(id)) === b || (RELS[id] || []).some(([o]) => o === n.about))
+        (!b || boroOfLoc(locOf(S, id)) === b || (RELS[id] || []).some(([o]) => o === n.about))
     )
-    .sort((x, y) => closeness(y) - closeness(x))[0];
+    .sort((x, y) => closeness(S, y) - closeness(S, x))[0];
   const teller = who ? short(who) : n.by,
-    sure = n.about && closeness(n.about) < 2;
-  const when = dayAgo(n.d);
+    sure = n.about && closeness(S, n.about) < 2;
+  const when = dayAgo(S, n.d);
   return [
     teller,
     n.by === teller || n.by === 'The estate'
@@ -142,7 +143,7 @@ function told(n: News): Word {
 }
 
 // What hearing a piece of news changes: asks become doable, police knowledge becomes known, gossip about you is recorded.
-function heard(n: News) {
+function heard(S: GameState, n: News) {
   if (n.ask) (S.asks || []).filter(a => a.id === n.ask).forEach(a => (a.heard = true));
   if (n.reveal && S.facts[n.reveal]) S.facts[n.reveal].known = true;
   if (n.you) {
@@ -152,19 +153,20 @@ function heard(n: News) {
 }
 // Going looking for news (a pint, hanging about, asking someone) doesn't use the nightly budget: the action is the cost.
 // It pulls waiting news from that place or person, sooner than it would otherwise have reached you.
-function catchUp(match: (n: News) => unknown, teller: string) {
+function catchUp(S: GameState, match: (n: News) => unknown, teller: string) {
   const held = S.held || [];
   const score = (n: News) =>
-    n.w * 2 + (n.you ? 2 : 0) + (n.about ? closeness(n.about) : 0) * 0.5 - (S.day - n.d) * 0.05;
+    n.w * 2 + (n.you ? 2 : 0) + (n.about ? closeness(S, n.about) : 0) * 0.5 - (S.day - n.d) * 0.05;
   const got = held
     .filter(n => !n.channel && !n.ask && match(n))
     .sort((a, b) => score(b) - score(a))
     .slice(0, T.character.catchUp);
   S.held = held.filter(n => !got.includes(n));
   got.forEach(n => {
-    heard(n);
-    const when = n.d === S.day ? 'today' : dayAgo(n.d);
+    heard(S, n);
+    const when = n.d === S.day ? 'today' : dayAgo(S, n.d);
     log(
+      S,
       n.by === teller || n.by === 'The estate'
         ? `${teller}: “${n.t}” That was ${when}.`
         : `${teller}: “${n.by} was saying ${when}: ${n.t}”`
@@ -172,12 +174,12 @@ function catchUp(match: (n: News) => unknown, teller: string) {
   });
   return got.length;
 }
-const nearHere = (loc: PlaceId) => (n: News) => {
+const nearHere = (S: GameState, loc: PlaceId) => (n: News) => {
   const b = boroOfLoc(loc),
     by = idOf(n.by);
   return (
-    (n.about && boroOfLoc(locOf(n.about)) === b) ||
-    (by && boroOfLoc(locOf(by)) === b) ||
+    (n.about && boroOfLoc(locOf(S, n.about)) === b) ||
+    (by && boroOfLoc(locOf(S, by)) === b) ||
     (!n.about && !by && b === 'kf')
   );
 };

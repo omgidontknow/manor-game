@@ -1,7 +1,7 @@
 import { T } from './tuning.ts';
 import { LOCS } from './content/places.ts';
 import { NPCS } from './content/people.ts';
-import { S, setS } from './state.ts';
+import { S, setS } from './current.ts';
 import { KEY } from './core.ts';
 import { takeOver } from './sim/boss.ts';
 import { endDay } from './sim/day.ts';
@@ -19,7 +19,7 @@ const start = (d: GameState | null) => {
     saved = JSON.parse(localStorage.getItem(KEY) ?? 'null');
   } catch (e) {}
   const isNew = !isSave(d) && !isSave(saved);
-  loadState(d, saved, newSeed());
+  setS(loadState(d, saved, newSeed()));
   // The commands that made this game, kept with the save. A save from before they were kept starts a log here.
   setLog(loadLog(S.seed0!) ?? { seed: S.seed0!, whole: isNew, cmds: [] });
   window.claude?.hot?.snapshot?.(() => S);
@@ -42,8 +42,9 @@ if (location.hash.includes('dev'))
     LOCS,
     NPCS,
     T,
-    takeOver,
-    endDay,
+    // Rules act on the game they are given: here, the one on screen.
+    takeOver: (...a: Parameters<typeof takeOver> extends [unknown, ...infer A] ? A : never) => takeOver(S, ...a),
+    endDay: () => endDay(S),
     showEvent
   };
 export { start };

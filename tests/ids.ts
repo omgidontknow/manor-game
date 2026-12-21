@@ -17,4 +17,4 @@ export const borough: BoroughId = 'kfx';
 export const boroughAsPlace: PlaceId = 'kf';
 export const ownRacket: RacketFirm = 'own'; // fine
 // @ts-expect-error not a person
-export const lookup = () => N('rey');
+export const lookup = () => N(S, 'rey');

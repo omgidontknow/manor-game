@@ -2,7 +2,7 @@
 import { T } from './tuning.ts';
 import { LOCS } from './content/places.ts';
 import { FACTS } from './content/facts.ts';
-import { S, byName, keys, regard } from './state.ts';
+import { byName, keys, regard } from './state.ts';
 import { initNpc } from './sim/people.ts';
 import { initAr } from './sim/arches.ts';
 import { knowAddress } from './sim/home.ts';
@@ -112,23 +112,23 @@ const migrate = (s: GameState) => {
     }
   return s;
 };
-const rnd = () => {
+const rnd = (S: GameState) => {
   let t = (S.seed += 0x6d2b79f5);
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const between = (a: number, b: number) => Math.round(a + rnd() * (b - a));
-const chance = (p: number) => rnd() < p;
-const pick = <T>(a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
+const between = (S: GameState, a: number, b: number) => Math.round(a + rnd(S) * (b - a));
+const chance = (S: GameState, p: number) => rnd(S) < p;
+const pick = <T>(S: GameState, a: readonly T[]): T => a[Math.floor(rnd(S) * a.length)];
 // Separate dice for words only (which line someone says), so showing text never changes what happens in the world.
-const rndF = () => {
+const rndF = (S: GameState) => {
   let t = (S.fseed = ((S.fseed ?? S.seed ^ 0x5bd1e995) + 0x6d2b79f5) | 0);
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const pickF = <T>(a: readonly T[]): T => a[Math.floor(rndF() * a.length)];
+const pickF = <T>(S: GameState, a: readonly T[]): T => a[Math.floor(rndF(S) * a.length)];
 const money = (n: number) => '£' + Math.round(n);
 // The calendar: day 1 is Monday 3 March. Players see dates, never day numbers.
 const CAL_START = Date.UTC(2025, 2, 3),
@@ -160,13 +160,13 @@ const weekdayOf = (d: number) => DAYN[dateOf(d).getUTCDay()];
 const ordinal = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 // A coming day as people say it: "today", "tomorrow", "Friday" within the week, "the 21st" beyond.
 // from: the day it's said, if not today (overnight news is heard tomorrow).
-const dayAhead = (d: number, from?: number) => {
+const dayAhead = (S: GameState, d: number, from?: number) => {
   const n = d - (from || S.day);
   return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : n < 7 ? weekdayOf(d) : `the ${ordinal(dateOf(d).getUTCDate())}`;
 };
 // A past day as people say it: "earlier", "yesterday", "on Monday" this week, "last Monday", "a couple of weeks back",
 // "earlier this month", "back in March". Vaguer the further back it is, the way people remember.
-const dayAgo = (d: number) => {
+const dayAgo = (S: GameState, d: number) => {
   const n = S.day - d,
     t = dateOf(d),
     now = dateOf(S.day),
@@ -181,16 +181,16 @@ const dayAgo = (d: number) => {
   return `back in ${MONN[t.getUTCMonth()]}`;
 };
 // Fill {dueDay}-style slots in what someone says with how they'd name the day.
-const fillDays = (text: string, map: Record<string, number | null | undefined>, from?: number) =>
-  text.replace(/\{(\w+)\}/g, (m, k: string) => (map[k] != null ? dayAhead(map[k], from) : m));
-const log = (t: string, c?: string, sp?: NpcId | null) => {
+const fillDays = (S: GameState, text: string, map: Record<string, number | null | undefined>, from?: number) =>
+  text.replace(/\{(\w+)\}/g, (m, k: string) => (map[k] != null ? dayAhead(S, map[k], from) : m));
+const log = (S: GameState, t: string, c?: string, sp?: NpcId | null) => {
   const e = { t, c: c || '', id: (S.logN = (S.logN || 0) + 1), ...(sp ? { sp } : {}) };
   S.today.push(e);
-  if (typeof noticeLead === 'function') noticeLead(t);
+  if (typeof noticeLead === 'function') noticeLead(S, t);
   return e;
 };
 // Things picked up by an action are tagged with the line that reported them, so a sale the same day can join that line.
-function tagGot(g0: number, n0: number) {
+function tagGot(S: GameState, g0: number, n0: number) {
   const e = S.today
     .slice(n0)
     .filter(x => x.c !== 'bad')
@@ -204,39 +204,41 @@ function tagGot(g0: number, n0: number) {
     });
 }
 // A sale of things you got today is one update with how you got them: "Got a phone. Bernie took the phone for £48."
-function soldLog(sold: Good[], text: string, c: string) {
+function soldLog(S: GameState, sold: Good[], text: string, c: string) {
   const es = sold.map(g => g.gotDay === S.day && S.today.find(x => x.id === g.gotId)).filter(Boolean) as LogLine[];
-  if (!sold.length || es.length !== sold.length) return log(text, c);
+  if (!sold.length || es.length !== sold.length) return log(S, text, c);
   const uniq = [...new Set(es)],
     first = (t: string) => (t.match(/^[^.!?]*[.!?]/) || [t])[0];
   if (sold.length === 1) text = text.replace(theItem(sold[0]), 'it'); // "Got a phone. Bernie took it for £48."
   S.today = S.today.filter(x => !uniq.includes(x));
-  return log(uniq.map(x => first(x.t)).join(' ') + ' ' + text, c);
+  return log(S, uniq.map(x => first(x.t)).join(' ') + ' ' + text, c);
 }
-const reps = (id: string, loc: PlaceId) => S.hist.filter(h => h.a === id && h.loc === loc && S.day - h.d < 7).length;
-const strength = () => Object.values(S.facts).reduce((a, f) => a + f.w, 0);
-const factText = (k: string) => S.facts[k].t || FACTS[k].t;
-const soldRecently = (k: string) => S.sales.filter(x => x.k === k && !x.at && S.day - x.d < 7).length;
-const bernieRate = (k: string) =>
-  Math.max(0.4, 1 - 0.12 * soldRecently(k)) * (S.npc ? 1 + Math.max(-0.1, Math.min(0.1, regard('bernie') * 0.02)) : 1);
+const reps = (S: GameState, id: string, loc: PlaceId) =>
+  S.hist.filter(h => h.a === id && h.loc === loc && S.day - h.d < 7).length;
+const strength = (S: GameState) => Object.values(S.facts).reduce((a, f) => a + f.w, 0);
+const factText = (S: GameState, k: string) => S.facts[k].t || FACTS[k].t;
+const soldRecently = (S: GameState, k: string) => S.sales.filter(x => x.k === k && !x.at && S.day - x.d < 7).length;
+const bernieRate = (S: GameState, k: string) =>
+  Math.max(0.4, 1 - 0.12 * soldRecently(S, k)) *
+  (S.npc ? 1 + Math.max(-0.1, Math.min(0.1, regard(S, 'bernie') * 0.02)) : 1);
 const bulk = (n: number) => Math.max(0.75, 1 - 0.05 * (n - 1));
-const glut = () =>
-  bernieRate('phone') < 0.7
+const glut = (S: GameState) =>
+  bernieRate(S, 'phone') < 0.7
     ? " “More phones? I can't shift them fast enough.”"
-    : bernieRate('goods') < 0.7
+    : bernieRate(S, 'goods') < 0.7
       ? " “I've got a back room full of this stuff already.”"
       : '';
 
-function addFact(k: string, known?: boolean, text?: string) {
+function addFact(S: GameState, k: string, known?: boolean, text?: string) {
   const f = S.facts[k];
-  if (/^(grass|named)-/.test(k) && !f) knowAddress(2);
+  if (/^(grass|named)-/.test(k) && !f) knowAddress(S, 2);
   if (f) {
     f.w += 1;
     if (known) f.known = true;
   } else S.facts[k] = { w: FACTS[k] ? FACTS[k].w : 3, known: !!known, day: S.day, ...(text ? { t: text } : {}) };
 }
 const boroOfLoc = (loc: PlaceId) => (LOCS[loc] && LOCS[loc].b) || 'kf';
-function heat(loc: PlaceId, amount: number) {
+function heat(S: GameState, loc: PlaceId, amount: number) {
   S.att = Math.min(20, S.att + amount);
   S.area[loc] = Math.min(20, (S.area[loc] || 0) + amount);
   S.attB = S.attB || {};

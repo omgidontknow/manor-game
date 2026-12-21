@@ -1,3 +1,4 @@
+import type { GameState } from '../types.ts';
 // Things worth spending money on, and new places in the outer boroughs.
 // Tips that need money up front: buy: goods you can sell on; supply: deals; fund: money back later, if it lands.
 import type { Place } from '../types.ts';
@@ -5,7 +6,6 @@ import { LOCS } from './places.ts';
 import { FACTS } from './facts.ts';
 import { OPPS } from './tips.ts';
 import { ACTS } from './jobs.ts';
-import { S } from '../state.ts';
 
 OPPS.push(
   {
@@ -120,7 +120,7 @@ Object.assign(FACTS, {
   tube: { t: 'A phone thief is working Ashby Rise station', w: 2 },
   jewellers: { t: "Someone smashed the window at Hartley's jewellers", w: 4 }
 });
-const exRate = (k: string) =>
+const exRate = (S: GameState, k: string) =>
   Math.max(0.35, 0.85 * (1 - 0.12 * S.sales.filter(x => x.k === k && x.at === 'ex' && S.day - x.d < 7).length));
 Object.assign(ACTS, {
   exchange: [

@@ -1,51 +1,236 @@
-// The rules on their own, with no screen: everything they export, for tests and headless runs.
-// Content first, in order: each content file fills shared tables as it loads.
-export * from '../tuning.ts';
-export * from '../content/places.ts';
-export * from '../content/gossip.ts';
-export * from '../content/facts.ts';
-export * from '../content/people.ts';
-export * from '../content/looks.ts';
-export * from '../content/world.ts';
-export * from '../content/tips.ts';
-export * from '../content/mapart.ts';
-export * from '../content/jobs.ts';
-export * from '../content/homes.ts';
-export * from '../content/money.ts';
-export * from '../content/memories.ts';
-export * from '../content/events.ts';
-export * from '../content/voices.ts';
-export * from '../content/asks.ts';
-export * from '../content/boroughs.ts';
-export * from '../content/novaks.ts';
-export * from '../content/rackets.ts';
-export * from '../content/lines.ts';
-export * from '../state.ts';
-export * from '../core.ts';
-export * from '../reveal.ts';
-export * from './police.ts';
-export * from './memory.ts';
-export * from './people.ts';
-export * from './jobs.ts';
-export * from './arches.ts';
-export * from './firm.ts';
-export * from './city.ts';
-export * from './tips.ts';
-export * from './standing.ts';
-export * from './news.ts';
-export * from './boss.ts';
-export * from './home.ts';
-export * from './money.ts';
-export * from './character.ts';
-export * from './day.ts';
-export * from './turn.ts';
-export * from './save.ts';
-export * from './verbs.ts';
-export * from './novaks.ts';
-export * from './own.ts';
-export * from './stories.ts';
-export * from './kostas.ts';
-export * from './speech.ts';
-export * from './step.ts';
-// Last: what the rules add to the shared tables.
-import './init.ts';
+// The rules, plus the game being played (for tests and headless runs: dist/sim.js and tests/modules.mjs).
+// A rule that takes the state is also exported here in a form that acts on the current game (api.ts).
+export * from './rules.ts';
+export { S, setS } from '../current.ts';
+export {
+  loadState,
+  step,
+  N,
+  actsFor,
+  addFact,
+  addRep,
+  addRepBorough,
+  arDay,
+  archesActs,
+  archesCrewMet,
+  archesVouch,
+  archesWordDay,
+  around,
+  arrestMember,
+  ask,
+  askActs,
+  askDay,
+  askTip,
+  aw,
+  backsYou,
+  bandOf,
+  belongs,
+  bernieRate,
+  between,
+  bossDay,
+  bossName,
+  bribePike,
+  bumpInto,
+  bung,
+  burnerDay,
+  callbackFor,
+  callbackLine,
+  callbackLineOld,
+  canRecruit,
+  carried,
+  catchUp,
+  chance,
+  checkIn,
+  chooseEvent,
+  closeness,
+  closenessOwn,
+  commRemark,
+  community,
+  controls,
+  copRemark,
+  cornerActs,
+  cornerHowTo,
+  cornerOf,
+  cornerRentDay,
+  coup,
+  coupHint,
+  coupOdds,
+  crewCanWork,
+  crewFree,
+  crewNow,
+  crewStatus,
+  dayAgo,
+  dayAhead,
+  dayDone,
+  dayName,
+  dayOr,
+  dayOver,
+  dayRoll,
+  daysKnown,
+  daysToThursday,
+  delayFor,
+  deliverNews,
+  directFirm,
+  endDay,
+  exRate,
+  factText,
+  fam,
+  favour,
+  feel,
+  fill,
+  fillDays,
+  firmBossName,
+  firmDay,
+  firmIsYours,
+  firmLabel,
+  firmMembers,
+  firmSucceed,
+  firmTakesRackets,
+  firmsYouControl,
+  forBernie,
+  forBuyer,
+  giveRacket,
+  glut,
+  halveSmall,
+  has_mem,
+  hear,
+  heard,
+  heat,
+  home,
+  homeDay,
+  homeLoad,
+  homeLoc,
+  homeOffers,
+  homeRoom,
+  homeWordDay,
+  homelessNight,
+  initStories,
+  initVerbs,
+  installArches,
+  installBoss,
+  installFrom,
+  isBoss,
+  isOut,
+  isThursday,
+  knowAddress,
+  knowFace,
+  leave,
+  letsYouHelp,
+  lineDay,
+  locOf,
+  log,
+  lookOutKai,
+  meets,
+  memLine,
+  memNote,
+  memPattern,
+  memTally,
+  memTop,
+  members,
+  migrateMemories,
+  mood,
+  moveTo,
+  myCorners,
+  nearHere,
+  newsItem,
+  noteTip,
+  noticeLead,
+  npcDay,
+  npcsAt,
+  offerKnown,
+  officerFor,
+  openTip,
+  oppActs,
+  oppDay,
+  oppDeal,
+  oppGame,
+  oppJob,
+  orderActs,
+  orderPlace,
+  ordersDay,
+  ownManagerDay,
+  ownsFirm,
+  pacts,
+  payoutDay,
+  perceptionDay,
+  pick,
+  pickEvent,
+  pickF,
+  playerCoup,
+  present,
+  putOnCorner,
+  putOnRacket,
+  quitCrew,
+  racketActs,
+  racketDay,
+  racketOf,
+  racketPersonActs,
+  racketsOpen,
+  rayLearns,
+  reach,
+  recallSaid,
+  recruit,
+  refusal,
+  regard,
+  remember,
+  repIn,
+  reps,
+  resolvePlot,
+  revealDay,
+  riseCandidate,
+  rkOf,
+  rnd,
+  rndF,
+  role,
+  roleOf,
+  roomWords,
+  runEffects,
+  runJob,
+  runsAFirm,
+  say,
+  searchChance,
+  sendCrew,
+  setRole,
+  setRoleFor,
+  soldLog,
+  soldOrderElsewhere,
+  soldRecently,
+  speak,
+  spread,
+  standingDay,
+  standsWith,
+  stashAtHome,
+  stillTrue,
+  strength,
+  succession,
+  tagGot,
+  tagTip,
+  takeAction,
+  takeOffCorner,
+  takeOffRacket,
+  takeOver,
+  takeRacketBack,
+  talk,
+  targetView,
+  textDay,
+  threaten,
+  tidyCrew,
+  tie,
+  timeSaid,
+  tipBonus,
+  tipFree,
+  tipRoom,
+  tipSaid,
+  told,
+  trueTalk,
+  vanActs,
+  vanDay,
+  vanOpen,
+  visit,
+  wageOf,
+  weekday,
+  whenVan,
+  whereToSell,
+  whoIs,
+  wordOnStreet
+} from './api.ts';

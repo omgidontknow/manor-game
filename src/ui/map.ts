@@ -1,6 +1,7 @@
 import { LOCS } from '../content/places.ts';
 import { BG, BORO, WIN } from '../content/mapart.ts';
-import { S, keys } from '../state.ts';
+import { keys } from '../state.ts';
+import { S } from '../current.ts';
 import { streetLevel } from '../reveal.ts';
 import { locOf } from '../sim/people.ts';
 import { homeLoc } from '../sim/home.ts';
@@ -43,7 +44,9 @@ function drawMap() {
     k = vw / 400,
     few = k > 1.45,
     fs = (look === 'crew' ? 14 : 11) * k;
-  const seen = S.seen.filter(id => LOCS[id] && !(id === 'lockup' && !S.lockup) && !(LOCS[id].home && id !== homeLoc()));
+  const seen = S.seen.filter(
+    id => LOCS[id] && !(id === 'lockup' && !S.lockup) && !(LOCS[id].home && id !== homeLoc(S))
+  );
   const glow =
     look === 'night'
       ? seen.map(id => `<circle cx="${LOCS[id].x}" cy="${LOCS[id].y}" r="${26 * k}" fill="url(#glow)"/>`).join('')
@@ -276,9 +279,9 @@ function labelPlan(
   fs: number,
   few: boolean
 ) {
-  const tipLocs = new Set([...(S.opps || []).map(o => o.loc), ...(S.tipsHeld || []).map(h => locOf(h.who))]),
+  const tipLocs = new Set([...(S.opps || []).map(o => o.loc), ...(S.tipsHeld || []).map(h => locOf(S, h.who))]),
     been = new Set((S.hist || []).map(h => h.loc));
-  const rank = (id: PlaceId) => (id === S.sel ? 0 : id === homeLoc() ? 1 : tipLocs.has(id) ? 2 : been.has(id) ? 3 : 4);
+  const rank = (id: PlaceId) => (id === S.sel ? 0 : id === homeLoc(S) ? 1 : tipLocs.has(id) ? 2 : been.has(id) ? 3 : 4);
   const inView = (id: PlaceId) => {
     const l = LOCS[id];
     return l.x >= vx && l.x <= vx + vw && l.y >= vy && l.y <= vy + vh;

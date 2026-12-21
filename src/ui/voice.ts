@@ -1,7 +1,8 @@
 // ---------- NPC voices: Claude writes what people say. The rules still decide what happens. ----------
 import { NPCS } from '../content/people.ts';
 import { VOICES } from '../content/voices.ts';
-import { N, S, short } from '../state.ts';
+import { N, short } from '../state.ts';
+import { S } from '../current.ts';
 import { dateLong } from '../core.ts';
 import { memLine, memPattern, mood } from '../reveal.ts';
 import { memTop } from '../sim/memory.ts';
@@ -30,20 +31,20 @@ const esc = (t: unknown) =>
 async function voice(id: NpcId, action: string, entry: LogLine | undefined) {
   if (!SAMPLE || S.voices !== true || !entry) return; // live AI voices are opt-in; the phrasebank speaks otherwise
   if (entry.sp) id = entry.sp;
-  const x = N(id),
+  const x = N(S, id),
     d = NPCS[id],
     q = entry.t.match(/“([^”]*)”/);
   const now = S.actN,
     mem =
-      memTop(id, 8, now)
-        .map(m => '- ' + memLine(id, m, 'spoken'))
+      memTop(S, id, 8, now)
+        .map(m => '- ' + memLine(S, id, m, 'spoken'))
         .join('\n') || 'nothing yet';
-  const pat = memPattern(id, now);
+  const pat = memPattern(S, id, now);
   const prompt = `You write one line of spoken dialogue for a character in "Manor", a grounded crime game set in Thamesford, a fictional London-style city.
-Character: ${d.n}, ${role(id)}. Traits: ${d.tr.join(', ')}.
+Character: ${d.n}, ${role(S, id)}. Traits: ${d.tr.join(', ')}.
 ${VOICES[id] ? `How they talk: ${VOICES[id].speech}. They would never: ${VOICES[id].never}. What they care about: ${VOICES[id].cares}.` : ''}
 ${(x.said || []).length ? `Lines they've said to the player before (stay consistent with these, don't repeat them): ${x.said!.map(s => '"' + s.t + '"').join(' ')}` : ''}
-How they feel about the player right now: ${mood(id)} (trust ${x.t.toFixed(1)}, fear ${x.fe.toFixed(1)}, respect ${x.r.toFixed(1)}, each from -10 to 10).
+How they feel about the player right now: ${mood(S, id)} (trust ${x.t.toFixed(1)}, fear ${x.fe.toFixed(1)}, respect ${x.r.toFixed(1)}, each from -10 to 10).
 Today is ${dateLong(S.day)}. What they remember about the player from before this moment, oldest first (what's happening now is described further down; never talk about it as an earlier occasion):
 ${mem}
 ${pat}

@@ -1,3 +1,4 @@
+import type { GameState } from '../types.ts';
 // ---------- Standing: your name is local, and opinion of you is personal ----------
 // Perception is personal and spreads through relationships.
 // Each NPC has aw: how much they know of the player (0-10). People learn it firsthand (seeing, dealing with,
@@ -8,7 +9,7 @@ import { NPCS, RELS } from '../content/people.ts';
 import { BOROUGHS, COMMUNITIES, COPHE } from '../content/world.ts';
 import { ACTS } from '../content/jobs.ts';
 import { HOME_ACTS } from '../content/homes.ts';
-import { N, S, keys, short } from '../state.ts';
+import { N, keys, short } from '../state.ts';
 import { boroOfLoc, chance, pick, rnd } from '../core.ts';
 import { COMM_SHORT, aboutYou, commWord } from '../reveal.ts';
 import { fam } from './police.ts';
@@ -22,55 +23,56 @@ import { racketActs } from './own.ts';
 import { vanActs } from './kostas.ts';
 import type { Action, BoroughId, BossId, FirmId, NpcId, NpcState, PlaceId, Said } from '../types.ts';
 
-const aw = (id: BossId) => (id !== 'you' && S.npc && S.npc[id] && S.npc[id].aw) || 0;
-function hear(id: NpcId, n: number) {
-  const x = N(id);
+const aw = (S: GameState, id: BossId) => (id !== 'you' && S.npc && S.npc[id] && S.npc[id].aw) || 0;
+function hear(S: GameState, id: NpcId, n: number) {
+  const x = N(S, id);
   x.aw = Math.max(0, Math.min(10, (x.aw || 0) + n));
 }
-const npcsAt = (loc: PlaceId) => keys(NPCS).filter(id => !NPCS[id].police && present(id) && locOf(id) === loc);
+const npcsAt = (S: GameState, loc: PlaceId) =>
+  keys(NPCS).filter(id => !NPCS[id].police && present(S, id) && locOf(S, id) === loc);
 // Word of something you did: whoever is there sees it; if nobody is, it goes round the borough as rumour.
-function addRep(n: number, loc?: PlaceId) {
+function addRep(S: GameState, n: number, loc?: PlaceId) {
   loc = loc || S.sel || 'flat';
-  const here = npcsAt(loc);
-  if (here.length) here.forEach(id => hear(id, n * T.perception.witnessed));
-  else rumour(n, boroOfLoc(loc));
-  toTheirFace(n);
+  const here = npcsAt(S, loc);
+  if (here.length) here.forEach(id => hear(S, id, n * T.perception.witnessed));
+  else rumour(S, n, boroOfLoc(loc));
+  toTheirFace(S, n);
 }
 // Something nobody saw happen, that the whole borough hears about (founding a firm).
-function addRepBorough(n: number, b: BoroughId) {
-  rumour(n, b);
-  toTheirFace(n);
+function addRepBorough(S: GameState, n: number, b: BoroughId) {
+  rumour(S, n, b);
+  toTheirFace(S, n);
 }
-function rumour(n: number, b: BoroughId) {
+function rumour(S: GameState, n: number, b: BoroughId) {
   keys(NPCS)
-    .filter(id => !NPCS[id].police && present(id) && boroOfLoc(locOf(id)) === b)
-    .forEach(id => hear(id, n * T.perception.rumour));
+    .filter(id => !NPCS[id].police && present(S, id) && boroOfLoc(locOf(S, id)) === b)
+    .forEach(id => hear(S, id, n * T.perception.rumour));
 }
-function toTheirFace(n: number) {
-  if (S.person && !NPCS[S.person].police) hear(S.person, n * T.perception.toTheirFace);
-  S.rep = keys(NPCS).reduce((a, id) => a + aw(id), 0);
+function toTheirFace(S: GameState, n: number) {
+  if (S.person && !NPCS[S.person].police) hear(S, S.person, n * T.perception.toTheirFace);
+  S.rep = keys(NPCS).reduce((a, id) => a + aw(S, id), 0);
 }
-const repIn = (b: BoroughId) =>
+const repIn = (S: GameState, b: BoroughId) =>
   keys(NPCS)
-    .filter(id => !NPCS[id].police && boroOfLoc(locOf(id)) === b)
-    .reduce((a, id) => a + aw(id), 0);
+    .filter(id => !NPCS[id].police && boroOfLoc(locOf(S, id)) === b)
+    .reduce((a, id) => a + aw(S, id), 0);
 const linked = (a: NpcId, b: NpcId) => (RELS[a] || []).some(([o]) => o === b) || (RELS[b] || []).some(([o]) => o === a);
-function tie(i: NpcId, j: NpcId) {
+function tie(S: GameState, i: NpcId, j: NpcId) {
   const pi = !!NPCS[i].police,
     pj = !!NPCS[j].police;
   if (pi !== pj) return 0;
-  const bi = boroOfLoc(locOf(i)),
-    bj = boroOfLoc(locOf(j));
+  const bi = boroOfLoc(locOf(S, i)),
+    bj = boroOfLoc(locOf(S, j));
   if (pi) {
     if (['webb', 'nair'].includes(i) || ['webb', 'nair'].includes(j)) return T.perception.copDetective;
     return bi === bj ? T.perception.copSameBorough : T.perception.copCity;
   }
   if (linked(i, j)) return T.perception.tieLinked;
-  if (locOf(i) === locOf(j)) return T.perception.tieSamePlace;
+  if (locOf(S, i) === locOf(S, j)) return T.perception.tieSamePlace;
   return bi === bj ? T.perception.tieSameBorough : T.perception.tieCity;
 }
-function perceptionDay() {
-  const ids = keys(NPCS).filter(present),
+function perceptionDay(S: GameState) {
+  const ids = keys(NPCS).filter(id => present(S, id)),
     nA: Partial<Record<NpcId, number>> = {},
     nF: Partial<Record<NpcId, number>> = {};
   ids.forEach(j => {
@@ -78,31 +80,31 @@ function perceptionDay() {
       f = 0;
     ids.forEach(i => {
       if (i === j) return;
-      const w = tie(i, j);
+      const w = tie(S, i, j);
       if (!w) return;
-      a += w * Math.max(0, aw(i) * T.perception.hearsayCeiling - aw(j));
-      if (NPCS[i].police) f += w * Math.max(0, fam(i) * T.perception.copHearsayCeiling - fam(j));
+      a += w * Math.max(0, aw(S, i) * T.perception.hearsayCeiling - aw(S, j));
+      if (NPCS[i].police) f += w * Math.max(0, fam(S, i) * T.perception.copHearsayCeiling - fam(S, j));
     });
     nA[j] = a * T.perception.spread;
     nF[j] = f * T.perception.copSpread;
   });
   ids.forEach(j => {
-    const x = N(j);
+    const x = N(S, j);
     x.aw = Math.min(10, (x.aw || 0) * T.perception.fade + nA[j]!);
     if (NPCS[j].police) x.fam = Math.min(10, (x.fam || 0) + nF[j]!);
   });
-  S.rep = ids.reduce((a, id) => a + aw(id), 0);
+  S.rep = ids.reduce((a, id) => a + aw(S, id), 0);
 }
 
-function community(ids: NpcId[]) {
-  const m = ids.filter((id: NpcId) => NPCS[id] && N(id).met && present(id));
+function community(S: GameState, ids: NpcId[]) {
+  const m = ids.filter((id: NpcId) => NPCS[id] && N(S, id).met && present(S, id));
   if (!m.length) return null;
-  const avg = (f: (x: NpcState) => number) => m.reduce((a, id: NpcId) => a + f(N(id)), 0) / m.length;
+  const avg = (f: (x: NpcState) => number) => m.reduce((a, id: NpcId) => a + f(N(S, id)), 0) / m.length;
   return { n: m.length, of: ids.length, g: avg(x => x.t * 0.6 + x.r * 0.4), fe: avg(x => x.fe), r: avg(x => x.r) };
 }
 
-function standingDay(news: Said[]) {
-  perceptionDay();
+function standingDay(S: GameState, news: Said[]) {
+  perceptionDay(S);
   for (const b of keys(BOROUGHS)) {
     const sp = BOROUGHS[b].local,
       rows = BOROUGHS[b].milestones;
@@ -110,33 +112,33 @@ function standingDay(news: Said[]) {
       const k = `aw${b}${t}`;
       if (
         !S.flags[k] &&
-        keys(NPCS).filter(id => !NPCS[id].police && boroOfLoc(locOf(id)) === b && aw(id) >= t).length >= n
+        keys(NPCS).filter(id => !NPCS[id].police && boroOfLoc(locOf(S, id)) === b && aw(S, id) >= t).length >= n
       ) {
         S.flags[k] = 1;
-        aboutYou(news, [present(sp) ? short(sp) : 'The street', line]);
+        aboutYou(news, [present(S, sp) ? short(sp) : 'The street', line]);
       }
     });
   }
-  commRemark(news);
-  copRemark(news);
+  commRemark(S, news);
+  copRemark(S, news);
 }
 
-function commRemark(news: Said[]) {
-  if (!chance(0.35)) return;
+function commRemark(S: GameState, news: Said[]) {
+  if (!chance(S, 0.35)) return;
   const said = S.flags.cw || {};
   const opts = COMMUNITIES.map(([n, ids]): [string, NpcId[], ReturnType<typeof community>] => [
     n,
     ids,
-    community(ids)
+    community(S, ids)
   ]).filter(
     ([n, , c]) =>
       c && c.n >= 2 && S.day - ((S.flags.cr || {})[n] || -99) >= 4 && commWord(c) !== (said[n] || 'Undecided about you')
   );
   if (!opts.length) return;
-  const [n, ids, c] = opts[Math.floor(rnd() * opts.length)];
-  const sp = ids.filter(id => N(id).met && present(id) && !NPCS[id].police);
+  const [n, ids, c] = opts[Math.floor(rnd(S) * opts.length)];
+  const sp = ids.filter(id => N(S, id).met && present(S, id) && !NPCS[id].police);
   if (!sp.length) return;
-  const who = pick(sp),
+  const who = pick(S, sp),
     C = COMM_SHORT[n];
   const w = commWord(c!), // the filter kept only communities with a view
     line = {
@@ -152,16 +154,16 @@ function commRemark(news: Said[]) {
   (S.flags.cw = S.flags.cw || {})[n] = w;
   aboutYou(news, [short(who), line]);
 }
-function copRemark(news: Said[]) {
+function copRemark(S: GameState, news: Said[]) {
   keys(NPCS)
     .filter(id => NPCS[id].police)
     .forEach(id => {
       [3, 6].forEach(t => {
         const k = `fam${id}${t}`;
-        if (fam(id) >= t && !S.flags[k]) {
+        if (fam(S, id) >= t && !S.flags[k]) {
           S.flags[k] = 1;
-          const g = (BOROUGHS[boroOfLoc(locOf(id))] || BOROUGHS.kf).local;
-          if (!present(g)) return;
+          const g = (BOROUGHS[boroOfLoc(locOf(S, id))] || BOROUGHS.kf).local;
+          if (!present(S, g)) return;
           aboutYou(news, [
             short(g),
             t === 3
@@ -173,19 +175,20 @@ function copRemark(news: Said[]) {
     });
 }
 
-const actsFor = (id: PlaceId): Action[] =>
-  oppActs(id)
+const actsFor = (S: GameState, id: PlaceId): Action[] =>
+  oppActs(S, id)
     .concat(
-      orderActs(id),
+      orderActs(S, id),
       ACTS[id] || [],
-      homeOffers(id),
-      vanActs(id),
-      archesActs(id),
-      cornerActs(id),
-      racketActs(id),
-      id === homeLoc() ? HOME_ACTS : []
+      homeOffers(S, id),
+      vanActs(S, id),
+      archesActs(S, id),
+      cornerActs(S, id),
+      racketActs(S, id),
+      id === homeLoc(S) ? HOME_ACTS : []
     )
-    .filter(a => !(a.hide && a.hide())); // an action that makes no sense right now isn't shown
+    .filter(a => !(a.hide && a.hide(S))) // an action that makes no sense right now isn't shown
+    .map(a => (a.label ? { ...a, l: a.label(S) } : a)); // an action that makes no sense right now isn't shown
 export {
   aw,
   hear,

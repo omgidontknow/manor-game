@@ -170,6 +170,23 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
     unchanged.
   - The `#dev` page handle still lets test tools set up state directly; it is not part of play.
   - Next: part 2, the rules take state as an argument instead of the global `S`.
+- **Progress, 21 December 2026 (step 3, part 2): step 3 done.** The rules no longer read a global game.
+  - Every rule that reads the game takes it as its first parameter, named `S` so the bodies didn't change, and
+    every call passes it on (about 240 functions). This was done by a codemod on the TypeScript syntax tree,
+    not by hand, so nothing was missed; then the compiler found the rest.
+  - The game being played lives in `src/current.ts`, which only the screen and test tools import.
+    `loadState` returns a game rather than setting one, and `step(state, command)` acts on the state it is given.
+  - Actions and story events are compiled once, at load, into shared tables, when there is no game yet. So
+    everything they hold (ok, run, hint, hide, a job's win and onWin, an event's when, title and text) takes the
+    state when called. A sell action's label depends on what you carry, so it is worked out when the place's
+    actions are listed (`actsFor`); it used to be a getter that read the global.
+  - Tests and the dev handle still say `M.visit('pawn')`: `src/sim/api.ts` wraps each rule to act on the
+    current game. `src/sim/rules.ts` is the rules alone.
+  - New checks in `tests/commands.js`: no rules file imports the current game; every exported rule that takes
+    the state has a wrapper; and three games stepped turn about in one copy of the rules each come out exactly
+    as when played alone. Both checks were shown to fail on a planted bug (a cached action list; a rules file
+    reading the current game).
+  - The baseline matches exactly: world and save hashes are unchanged.
 
 ### 4. Separate dice per system (changes the balance on purpose)
 - Split the dice: one seeded stream for each of police, people and perception, jobs, firms, tips, events and words,

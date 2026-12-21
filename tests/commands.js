@@ -25,7 +25,7 @@ function playByCommands(R, strategy, seed, days, opts, onDay) {
   while (M.S.day <= days && guard++ < days * 20) {
     if (M.S.event) {
       const ev = M.EVENTS[M.S.event],
-        cs = ev.choices.map((c, i) => i).filter(i => !ev.choices[i].ok || ev.choices[i].ok());
+        cs = ev.choices.map((c, i) => i).filter(i => !ev.choices[i].ok || ev.choices[i].ok(M.S));
       const pref = strategy.events && strategy.events[M.S.event];
       send({ type: 'choose', i: pref != null && cs.includes(pref) ? pref : cs[Math.floor(r() * cs.length)] });
       continue;
@@ -181,6 +181,45 @@ function check(R) {
     lines.forEach((l, i) => {
       if (l.trim().startsWith('//')) return;
       if (write.test(l)) fails.push(`${f}:${i + 1} writes game state; send a command instead: ${l.trim()}`);
+    });
+  }
+  // 4. The rules are given the state they work on: no rules file reads the game being played (src/current.ts).
+  const src = d => fs.readdirSync(path.join(__dirname, '..', d)).map(f => `${d}/${f}`);
+  const rules = src('src/sim')
+    .filter(f => !/\/(index|api)\.ts$/.test(f))
+    .concat(src('src/content'), ['src/core.ts', 'src/reveal.ts', 'src/state.ts', 'src/tuning.ts', 'src/types.ts']);
+  for (const f of rules)
+    if (/from '[./]*current\.ts'/.test(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')))
+      fails.push(`${f} imports the current game; a rule must be given the state instead`);
+  // Every exported rule that takes the state has a form that acts on the current game, for tests (src/sim/api.ts).
+  const api = fs.readFileSync(path.join(__dirname, '../src/sim/api.ts'), 'utf8');
+  for (const f of rules) {
+    const text = fs.readFileSync(path.join(__dirname, '..', f), 'utf8'),
+      exported = (text.match(/export \{([^}]*)\}/g) || []).join(' ');
+    for (const m of text.matchAll(/^(?:function (\w+)\(S: GameState|const (\w+) = \(S: GameState)/gm)) {
+      const n = m[1] || m[2];
+      if (new RegExp(`\\b${n}\\b`).test(exported) && !new RegExp(`const ${n} = cur\\(R\\.${n}\\)`).test(api))
+        fails.push(`${f}: ${n} takes the state but has no wrapper in src/sim/api.ts`);
+    }
+  }
+  // 5. Two games in one copy of the rules, stepped turn about, each come out as if played alone:
+  // nothing in the rules holds on to a game between steps.
+  {
+    const logs = [
+      [B.varied, 1],
+      [B.ownfirm, 2],
+      [B.climber, 3]
+    ].map(([[bot, opts], seed]) => ({ seed, cmds: playByCommands(R, bot, seed, 20, opts).cmds }));
+    const solo = logs.map(l => JSON.stringify(R.load().replay(l.seed, l.cmds)));
+    const M = R.load(),
+      games = logs.map(l => M.step(null, { type: 'new', seed: l.seed }).state);
+    for (let i = 0; logs.some(l => i < l.cmds.length); i++)
+      logs.forEach((l, g) => {
+        if (i < l.cmds.length) games[g] = M.step(games[g], l.cmds[i]).state;
+      });
+    games.forEach((g, k) => {
+      if (JSON.stringify(g) !== solo[k])
+        fails.push(`game ${k + 1}, played alongside others, differs from playing it alone`);
     });
   }
   return fails;

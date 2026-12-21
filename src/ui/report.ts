@@ -1,4 +1,4 @@
-import { S } from '../state.ts';
+import { S } from '../current.ts';
 import { dateLong, money } from '../core.ts';
 import { $, wordList } from './dom.ts';
 import { dispatch } from './dispatch.ts';

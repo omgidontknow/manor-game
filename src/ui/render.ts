@@ -6,7 +6,8 @@ import { NPCS } from '../content/people.ts';
 import { CORNERS, FIRMS } from '../content/world.ts';
 import { REPEATS } from '../content/jobs.ts';
 import { RACKETS } from '../content/rackets.ts';
-import { N, S, isOut, keys, npc, short } from '../state.ts';
+import { N, isOut, keys, npc, short } from '../state.ts';
+import { S } from '../current.ts';
 import { ARREST_AT, WARN_AT, bernieRate, dateShort, factText, money, reps, strength } from '../core.ts';
 import { STREET, dayName, famWord, memLine, memPattern, mood, streetLevel } from '../reveal.ts';
 import { fam, searchChance } from '../sim/police.ts';
@@ -38,7 +39,7 @@ function byDay<T>(
   item: (x: T) => string,
   name?: (d: number) => string
 ) {
-  const nm = name || dayName;
+  const nm = name || ((d: number) => dayName(S, d));
   let last: number | undefined | null = null;
   return list
     .map(x => {
@@ -73,7 +74,7 @@ function renderStanding() {
 function render() {
   {
     const nextRent = Math.ceil(S.day / 7) * 7,
-      c = carried();
+      c = carried(S);
     $('sline').innerHTML = [
       `<b>${dateShort(S.day)}</b>`,
       `<b>${SLOTS[S.slot] || 'Night'}</b>`,
@@ -89,31 +90,31 @@ function render() {
   }
   drawMap();
   const l = LOCS[S.sel],
-    acts = actsFor(S.sel),
+    acts = actsFor(S, S.sel),
     lvl = streetLevel(S.area[S.sel] || 0);
   const left = `<p class="who">${S.slot >= 3 ? `Your own actions are done for today, but your crew can still work. Send them from a job, or end the day.` : `${SLOTS[S.slot]}: ${3 - S.slot} action${3 - S.slot > 1 ? 's' : ''} left today.`} Moving between places is free. ${(() => {
-    const c = keys(NPCS).some(id => N(id).crew),
+    const c = keys(NPCS).some(id => N(S, id).crew),
       e = `every ${T.money.rentEvery}th night`;
-    return home()
-      ? `Rent of ${money(home().rent)}${c ? ", and your crew's wages, are" : ' is'} due ${e}.`
+    return home(S)
+      ? `Rent of ${money(home(S).rent)}${c ? ", and your crew's wages, are" : ' is'} due ${e}.`
       : `No rent while you have nowhere to live.${c ? ` Your crew still want paying ${e}.` : ''}`;
   })()}</p>`;
-  if (S.person && locOf(S.person) === S.sel && present(S.person)) {
+  if (S.person && locOf(S, S.person) === S.sel && present(S, S.person)) {
     const id = S.person,
       d = NPCS[id],
-      x = N(id);
-    const mem = memTop(id, 6),
-      pat = memPattern(id);
+      x = N(S, id);
+    const mem = memTop(S, id, 6),
+      pat = memPattern(S, id);
     $('panel').innerHTML = `<button class="end back" id="backBtn">← ${l.n}</button>
-    <div class="phead">${toon(id, 96)}<div><h2>${d.n}</h2><p class="who">${role(id)}. ${d.tr.map(t => t[0].toUpperCase() + t.slice(1)).join(', ')}.</p></div></div>${outcomeHtml()}
-    <p class="street"><b>Seems:</b> ${d.police ? (x.met ? famWord(fam(id)) : "You haven't crossed paths") : mood(id)}${x.crew ? ' · in your crew' : ''}${isOut(x) ? ` · in custody until ${dateShort(x.out)}` : ''}</p>
+    <div class="phead">${toon(id, 96)}<div><h2>${d.n}</h2><p class="who">${role(S, id)}. ${d.tr.map(t => t[0].toUpperCase() + t.slice(1)).join(', ')}.</p></div></div>${outcomeHtml()}
+    <p class="street"><b>Seems:</b> ${d.police ? (x.met ? famWord(fam(S, id)) : "You haven't crossed paths") : mood(S, id)}${x.crew ? ' · in your crew' : ''}${isOut(S, x) ? ` · in custody until ${dateShort(x.out)}` : ''}</p>
     <div><h3 style="font-size:20px;margin-bottom:4px">What ${short(id)} remembers about you</h3>
     <ul class="mem">${
       byDay(
         mem,
         m => m.d,
         m =>
-          `<li class="${m.tag === 'betrayal' ? 'bad' : m.tag === 'amends' ? 'good' : ''}">${esc(memLine(id, m, 1))}</li>`
+          `<li class="${m.tag === 'betrayal' ? 'bad' : m.tag === 'amends' ? 'good' : ''}">${esc(memLine(S, id, m, 1))}</li>`
       ) || '<li class="empty">Nothing yet.</li>'
     }</ul>${pat ? `<p class="who" style="margin-top:6px">${pat}</p>` : ''}</div>${
       (x.said || []).length
@@ -124,7 +125,7 @@ function render() {
           )}</ul></div>`
         : ''
     }
-    <div class="acts">${pacts(id)
+    <div class="acts">${pacts(S, id)
       .map(
         (a, i) =>
           `<button class="act" data-pa="${i}" ${(a.ok && !a.ok(S)) || (S.slot >= 3 && !a.free) ? 'disabled' : ''}>${a.l}<small>${a.h}</small></button>`
@@ -134,28 +135,28 @@ function render() {
   <div class="btns"><button class="end" id="endBtn">End the day</button></div>${left}`;
   } else {
     // (Someone whose page was open and who has gone: the rules close their page after each command.)
-    const here = keys(NPCS).filter(id => locOf(id) === S.sel && present(id) && !isOut(N(id))); // in custody: not about
-    const crew = keys(NPCS).filter(crewFree),
-      mine = keys(NPCS).filter(id => N(id).crew && present(id));
+    const here = keys(NPCS).filter(id => locOf(S, id) === S.sel && present(S, id) && !isOut(S, N(S, id))); // in custody: not about
+    const crew = keys(NPCS).filter(id => crewFree(S, id)),
+      mine = keys(NPCS).filter(id => N(S, id).crew && present(S, id));
     const crewLine = !mine.length
       ? ''
       : `<p class="crewline"><b>Your crew:</b> ${mine
           .map(id => {
-            const s = crewStatus(id);
+            const s = crewStatus(S, id);
             return `${short(id)} (${s.doing})`;
           })
           .join(
             ', '
           )}.${S.burner > S.day ? (crew.length && acts.some(a => a.def) ? ' Send someone free from a job below.' : '') : ' You need a burner to call them.'}</p>`;
     $('panel').innerHTML =
-      `<h2>${l.n}</h2>${outcomeHtml()}${here.length ? '' : `<p class="who">${l.who}</p>`}<p class="desc">${S.sel === homeLoc() && S.locked ? 'The locks have been changed. Your landlord wants his money.' : isBoss() && l.dYou ? l.dYou : l.d}</p>
+      `<h2>${l.n}</h2>${outcomeHtml()}${here.length ? '' : `<p class="who">${l.who}</p>`}<p class="desc">${S.sel === homeLoc(S) && S.locked ? 'The locks have been changed. Your landlord wants his money.' : isBoss(S) && l.dYou ? l.dYou : l.d}</p>
   <p class="street"><b>On the street:</b> ${STREET[lvl]}</p>${crewLine}
-  ${here.length ? `<div><h3 style="font-size:20px;margin-bottom:6px">People here</h3><div class="people">${here.map(id => `<button class="pchip" data-p="${id}">${toon(id, 40)}<span>${short(id)}<small>${NPCS[id].police ? (N(id).met ? famWord(fam(id)) : 'Police') : mood(id)}</small></span></button>`).join('')}</div></div>` : ''}
+  ${here.length ? `<div><h3 style="font-size:20px;margin-bottom:6px">People here</h3><div class="people">${here.map(id => `<button class="pchip" data-p="${id}">${toon(id, 40)}<span>${short(id)}<small>${NPCS[id].police ? (N(S, id).met ? famWord(fam(S, id)) : 'Police') : mood(S, id)}</small></span></button>`).join('')}</div></div>` : ''}
   <div class="acts">${
     acts.length
       ? acts
           .map((a, i) => {
-            const n = a.id ? reps(a.id, S.sel) : 0;
+            const n = a.id ? reps(S, a.id, S.sel) : 0;
             const df = a.def,
               srt = df && REPEATS[df.sort || (df.deal ? 'deal' : 'theft')],
               m = srt && srt.pay ? Math.pow(T.jobs.repeatPay, Math.min(n, T.jobs.repeatPayCap)) : 1;
@@ -217,10 +218,10 @@ function render() {
       `<button class="more" id="diaryLess">Show only the last ${DIARY_START} days</button>`
     );
   $('stash').innerHTML =
-    (homeLoad()
+    (homeLoad(S)
       ? `<li class="who">At home: ${S.hs.goods.length} item${S.hs.goods.length === 1 ? '' : 's'}, ${S.hs.supply} deal${S.hs.supply === 1 ? '' : 's'}</li>`
       : '') +
-      (!home() ? '<li class="who">You have nowhere to live. Find somewhere: Sully, Kostas or Grant & Co</li>' : '') +
+      (!home(S) ? '<li class="who">You have nowhere to live. Find somewhere: Sully, Kostas or Grant & Co</li>' : '') +
       (S.stash.goods.length || S.stash.supply
         ? `<li class="who">In your lock-up: ${S.stash.goods.length} item${S.stash.goods.length === 1 ? '' : 's'}, ${S.stash.supply} deal${S.stash.supply === 1 ? '' : 's'}</li>`
         : '') +
@@ -241,17 +242,17 @@ function render() {
         ? `<li>Bernie wants a ${S.order.item} for ${money(S.order.pay)}. ${S.order.got ? 'You have it. Take it to him.' : 'Steal it at the retail park.'}</li>`
         : '') ||
     '<li class="empty">None right now. People pass on tips at the end of the day, and Bernie sometimes has orders.</li>';
-  const cr = keys(NPCS).filter(id => N(id).crew);
+  const cr = keys(NPCS).filter(id => N(S, id).crew);
   $('crew').innerHTML = cr.length
     ? cr
         .map(id => {
-          const s = crewStatus(id);
-          return `<li><b>${short(id)}</b>${s.role ? ` (your ${s.role})` : ''}: ${s.doing}. <span class="who">${mood(id)}</span></li>`;
+          const s = crewStatus(S, id);
+          return `<li><b>${short(id)}</b>${s.role ? ` (your ${s.role})` : ''}: ${s.doing}. <span class="who">${mood(S, id)}</span></li>`;
         })
         .join('') +
       `<li class="who">${S.burner > S.day ? "Send anyone free on a job or a tip from that place's list. Each can do one a day." : 'You need a burner to call them. Bernie sells them.'}</li>`
     : '<li class="empty">Nobody yet. Jaz, Ricky, Nadia and Sully might be persuaded.</li>';
-  const mc = myCorners();
+  const mc = myCorners(S);
   $('patch').innerHTML =
     mc
       .map(
@@ -264,7 +265,7 @@ function render() {
       ownLines() || '<li class="empty">No territory yet.</li>';
   const known = Object.keys(S.facts).filter(k => S.facts[k].known);
   $('heard').innerHTML =
-    known.map(k => `<li>${factText(k)}</li>`).join('') ||
+    known.map(k => `<li>${factText(S, k)}</li>`).join('') ||
     '<li class="empty">Nothing yet. Ask around at the Crown, or listen to the word on the street.</li>';
   $<HTMLInputElement>('debug').checked = !!S.debug;
   $<HTMLInputElement>('voicesChk').checked = S.voices === true;
@@ -282,10 +283,10 @@ function render() {
   $('dbg').innerHTML = S.debug
     ? `<p>Officers who know your face: ${
         keys(NPCS)
-          .filter(id => NPCS[id].police && fam(id) > 0.05)
-          .map(id => `${short(id)} ${fam(id).toFixed(1)}`)
+          .filter(id => NPCS[id].police && fam(S, id) > 0.05)
+          .map(id => `${short(id)} ${fam(S, id).toFixed(1)}`)
           .join(', ') || 'none'
-      }.</p><p> Case strength: <b>${strength()}</b> (warnings from ${WARN_AT}, arrest at ${ARREST_AT}).</p>
+      }.</p><p> Case strength: <b>${strength(S)}</b> (warnings from ${WARN_AT}, arrest at ${ARREST_AT}).</p>
    <p>Area attention: ${
      keys(S.area)
        .filter(k => S.area[k]! > 0)
@@ -294,12 +295,12 @@ function render() {
    }.</p>
    <p>Police facts: ${
      Object.keys(S.facts)
-       .map(k => `${factText(k)} (weight ${S.facts[k].w}${S.facts[k].known ? ', known' : ''})`)
+       .map(k => `${factText(S, k)} (weight ${S.facts[k].w}${S.facts[k].known ? ', known' : ''})`)
        .join('; ') || 'none'
    }.</p>
-   <p>Bernie pays ${Math.round(bernieRate('phone') * 100)}% for phones, ${Math.round(bernieRate('goods') * 100)}% for goods. Stop-and-search chance here: ${Math.round(searchChance(S.sel) * 100)}%.</p><p>Closest to you (0–10): ${
+   <p>Bernie pays ${Math.round(bernieRate(S, 'phone') * 100)}% for phones, ${Math.round(bernieRate(S, 'goods') * 100)}% for goods. Stop-and-search chance here: ${Math.round(searchChance(S, S.sel) * 100)}%.</p><p>Closest to you (0–10): ${
      keys(NPCS)
-       .map((id): [NpcId, number] => [id, closeness(id)])
+       .map((id): [NpcId, number] => [id, closeness(S, id)])
        .filter(x => x[1] >= 0.5)
        .sort((a, b) => b[1] - a[1])
        .slice(0, 10)
@@ -307,15 +308,15 @@ function render() {
        .join(', ') || 'nobody yet'
    }. News waiting: ${(S.held || []).length}.</p><p>Who knows of you (0–10): ${
      keys(NPCS)
-       .filter(id => aw(id) >= 0.5)
-       .sort((a, b) => aw(b) - aw(a))
-       .map(id => `${short(id)} ${aw(id).toFixed(1)}`)
+       .filter(id => aw(S, id) >= 0.5)
+       .sort((a, b) => aw(S, b) - aw(S, a))
+       .map(id => `${short(id)} ${aw(S, id).toFixed(1)}`)
        .join(', ') || 'nobody yet'
-   } (Ray sees you from 4, Kostas from 6). Arches: boss ${bossName()}, grip ${S.ar.grip.toFixed(1)}, Webb's case on Ray ${S.ar.webbRay!.toFixed(1)}/12${S.ar.backed ? `, you backed ${short(S.ar.backed)}` : ''}${S.ar.war ? ', at war' : ''}.</p><p>People (trust / fear / respect): ${keys(
+   } (Ray sees you from 4, Kostas from 6). Arches: boss ${bossName(S)}, grip ${S.ar.grip.toFixed(1)}, Webb's case on Ray ${S.ar.webbRay!.toFixed(1)}/12${S.ar.backed ? `, you backed ${short(S.ar.backed)}` : ''}${S.ar.war ? ', at war' : ''}.</p><p>People (trust / fear / respect): ${keys(
      NPCS
    )
      .map(id => {
-       const x = N(id);
+       const x = N(S, id);
        return `${short(id)} ${x.t.toFixed(1)}/${x.fe.toFixed(1)}/${x.r.toFixed(1)}`;
      })
      .join(', ')}.</p>`
@@ -325,7 +326,7 @@ function render() {
 // The burner in the status bar: when it runs out, or that you haven't got one (once it matters).
 function burnerStat() {
   const last = (S.burner || 0) - 1,
-    crew = keys(NPCS).some(id => N(id).crew);
+    crew = keys(NPCS).some(id => N(S, id).crew);
   if (S.burner > S.day)
     return last === S.day ? 'Burner <b class="warn">dies tonight</b>' : `Burner <b>to ${dateShort(last)}</b>`;
   return S.burner || crew ? '<span class="owe">No burner</span>' : '';
@@ -334,21 +335,21 @@ function burnerStat() {
 // Firms that answer to you through someone you installed, for the Patch card.
 function firmLines() {
   return keys(S.firms)
-    .filter(f => f !== 'arches' && firmIsYours(f))
+    .filter(f => f !== 'arches' && firmIsYours(S, f))
     .map(f => {
       const F = S.firms[f],
         b = npc(F.boss!), // a firm other than the Arches that answers to you has a boss who isn't you
         away = S.day - (F.seen || S.day);
-      return `<li><b>${FIRMS[f].n.charAt(0).toUpperCase() + FIRMS[f].n.slice(1)}</b>: ${short(b)} runs them for you from ${LOCS[FIRMS[f].base].n}. ${away >= T.firms.neglectDays ? `You haven't been round in ${away} days.` : 'You were round recently.'} <span class="who">${mood(b)}</span></li>`;
+      return `<li><b>${FIRMS[f].n.charAt(0).toUpperCase() + FIRMS[f].n.slice(1)}</b>: ${short(b)} runs them for you from ${LOCS[FIRMS[f].base].n}. ${away >= T.firms.neglectDays ? `You haven't been round in ${away} days.` : 'You were round recently.'} <span class="who">${mood(S, b)}</span></li>`;
     })
     .join('');
 }
 
 // Your own firm and its rackets, for the Patch card.
 function ownLines() {
-  const ctl = firmsYouControl(),
-    open = racketsOpen();
-  if (!S.own && !open.some(k => rkOf(k))) return '';
+  const ctl = firmsYouControl(S),
+    open = racketsOpen(S);
+  if (!S.own && !open.some(k => rkOf(S, k))) return '';
   return (
     (S.own
       ? `<li><b>${S.own.n.charAt(0).toUpperCase() + S.own.n.slice(1)}</b>, your firm since ${dateShort(S.own.day)}${S.own.runBy ? `. ${short(S.own.runBy)} runs it for you` : ''}${S.own.tax ? `. You pay the Arches ${money(S.own.tax)} a week` : ''}</li>`
@@ -357,8 +358,8 @@ function ownLines() {
       ? open
           .map(k => {
             const R = RACKETS[k],
-              r = rkOf(k);
-            return `<li>${R.n.charAt(0).toUpperCase() + R.n.slice(1)} (${LOCS[R.where].n}): ${r ? `${firmLabel(r.firm)}, ${r.worker ? `${short(r.worker)} works it` : `${short(npc(controls(r.firm)!.boss))}'s people work it`}${fit(k, r.firm) > 1 ? ' (suits them)' : fit(k, r.firm) < 1 ? ' (not their kind of work)' : ''}` : 'nobody on it'}</li>`;
+              r = rkOf(S, k);
+            return `<li>${R.n.charAt(0).toUpperCase() + R.n.slice(1)} (${LOCS[R.where].n}): ${r ? `${firmLabel(S, r.firm)}, ${r.worker ? `${short(r.worker)} works it` : `${short(npc(controls(S, r.firm)!.boss))}'s people work it`}${fit(k, r.firm) > 1 ? ' (suits them)' : fit(k, r.firm) < 1 ? ' (not their kind of work)' : ''}` : 'nobody on it'}</li>`;
           })
           .join('')
       : '')

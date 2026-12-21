@@ -2,7 +2,7 @@
 // and replayed. The screen sends commands (ui/dispatch.ts) and draws what comes back; it never changes state.
 // For now the rules still work on the shared state `S`: step points `S` at the state it is given.
 // (docs/foundations.md step 3: passing state in everywhere instead is the follow-up.)
-import { N, S, setS, short as shortName } from '../state.ts';
+import { N, short as shortName } from '../state.ts';
 import { present } from './arches.ts';
 import { locOf, pacts, sendCrew } from './people.ts';
 import { actsFor } from './standing.ts';
@@ -50,42 +50,41 @@ const gameText = (s: GameState) => {
 // something else.
 const pickAct = (list: Action[], i: number, l: string) => (list[i] && list[i].l === l ? list[i] : undefined);
 
-function run(c: Command): StepOut {
+function run(S: GameState, c: Command): StepOut {
   const n0 = S ? S.today.length : 0,
     no = { ok: false, n0 };
   switch (c.type) {
     case 'new':
-      loadState(null, null, c.seed);
-      return { ok: true, n0: 0 };
+      return { ok: true, n0: 0 }; // step() has made the game
     case 'go':
       S.sel = c.at;
       S.person = null;
       S.actFrom = S.logN || 0;
-      visit(c.at);
+      visit(S, c.at);
       return { ok: true, n0 };
     case 'meet':
       S.person = c.who;
       return { ok: true, n0 };
     case 'act': {
-      const r = takeAction(pickAct(actsFor(S.sel), c.i, c.l));
+      const r = takeAction(S, pickAct(actsFor(S, S.sel), c.i, c.l));
       if (!r) return no;
-      return { ok: true, n0, entry: r.entry, dayEnded: endIfDone() };
+      return { ok: true, n0, entry: r.entry, dayEnded: endIfDone(S) };
     }
     case 'ask': {
-      const r = takeAction(pickAct(pacts(c.who), c.i, c.l));
+      const r = takeAction(S, pickAct(pacts(S, c.who), c.i, c.l));
       if (!r) return no;
-      return { ok: true, n0, entry: r.entry, dayEnded: endIfDone() };
+      return { ok: true, n0, entry: r.entry, dayEnded: endIfDone(S) };
     }
     case 'send': {
-      const a = pickAct(actsFor(S.sel), c.i, c.l);
-      if (a) sendCrew(c.who, c.i);
-      return { ok: true, n0, dayEnded: endIfDone() };
+      const a = pickAct(actsFor(S, S.sel), c.i, c.l);
+      if (a) sendCrew(S, c.who, c.i);
+      return { ok: true, n0, dayEnded: endIfDone(S) };
     }
     case 'endDay':
-      endDay();
+      endDay(S);
       return { ok: true, n0, dayEnded: true };
     case 'choose': {
-      const out = chooseEvent(c.i);
+      const out = chooseEvent(S, c.i);
       if (out == null) return no;
       return { ok: true, n0, told: String(out) };
     }
@@ -93,19 +92,19 @@ function run(c: Command): StepOut {
       S.report = null;
       return { ok: true, n0 };
     case 'voiceWait': {
-      const e = lineById(c.line);
+      const e = lineById(S, c.line);
       if (e) e.wait = 1;
       return { ok: !!e, n0 };
     }
     case 'voiced': {
-      const e = lineById(c.line); // gone if the day ended while the voice was being written
+      const e = lineById(S, c.line); // gone if the day ended while the voice was being written
       if (c.t) {
         if (e) {
           const q = e.t.match(/“([^”]*)”/);
           e.t = q ? e.t.replace(q[0], `“${c.t}”`) : `${e.t} ${shortName(c.who)}: “${c.t}”`;
           e.v = 1;
         }
-        const x = N(c.who);
+        const x = N(S, c.who);
         (x.said = x.said || []).unshift({ d: S.day, t: c.t });
         x.said = x.said.slice(0, 5);
       }
@@ -122,19 +121,21 @@ function run(c: Command): StepOut {
   }
 }
 // After an action: the day ends by itself once nobody can do anything more.
-function endIfDone() {
-  if (!dayDone()) return false;
-  endDay();
+function endIfDone(S: GameState) {
+  if (!dayDone(S)) return false;
+  endDay(S);
   return true;
 }
-const lineById = (id: number) => S.today.find(e => e.id === id);
+const lineById = (S: GameState, id: number) => S.today.find(e => e.id === id);
 
 // Run one command on a state. Returns the state (the same object, changed) and what the screen needs.
+// A new game needs no state: it makes one.
 function step(state: GameState | null, c: Command): { state: GameState; out: StepOut } {
-  if (state && state !== S) setS(state);
-  const out = run(c);
+  const S = c.type === 'new' ? loadState(null, null, c.seed) : state;
+  if (!S) throw new Error('Only a new game can start without a state');
+  const out = run(S, c);
   // Someone you were talking to who has gone (or isn't here) closes their page.
-  if (S.person && !(locOf(S.person) === S.sel && present(S.person))) S.person = null;
+  if (S.person && !(locOf(S, S.person) === S.sel && present(S, S.person))) S.person = null;
   return { state: S, out };
 }
 

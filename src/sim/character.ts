@@ -1,3 +1,4 @@
+import type { GameState } from '../types.ts';
 // ---------- Character moments: callbacks, asks and burner texts ----------
 // All of these share the news budget, except callbacks, which only happen when you choose to talk to someone.
 import type { Action, Ask, Memory, NpcId, Said } from '../types.ts';
@@ -6,7 +7,7 @@ import type { Action, Ask, Memory, NpcId, Said } from '../types.ts';
 import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { ASKS, TEXTS } from '../content/asks.ts';
-import { N, S, isOut, keys, regard, short } from '../state.ts';
+import { N, isOut, keys, regard, short } from '../state.ts';
 import { chance, dateShort, dayAgo, fillDays, log, pick, pickF } from '../core.ts';
 import { memText } from '../reveal.ts';
 import { BAD, GOOD, memTop, remember } from './memory.ts';
@@ -15,10 +16,10 @@ import { present } from './arches.ts';
 import { closeness } from './news.ts';
 import { recallSaid } from './speech.ts';
 
-function callbackFor(id: NpcId) {
-  const x = N(id);
+function callbackFor(S: GameState, id: NpcId) {
+  const x = N(S, id);
   if (S.day - (x.cbDay || -99) < T.character.callbackGap) return null;
-  const m = memTop(id, 8)
+  const m = memTop(S, id, 8)
     .filter(m => m.d < S.day && !m.cb && m.w >= T.character.callbackWeight)
     .sort((a, b) => b.w - a.w)[0];
   if (!m) return null;
@@ -26,11 +27,11 @@ function callbackFor(id: NpcId) {
   x.cbDay = S.day;
   return m;
 }
-function callbackLine(id: NpcId, m: Memory) {
-  return recallSaid(id, m);
+function callbackLine(S: GameState, id: NpcId, m: Memory) {
+  return recallSaid(S, id, m);
 }
-function callbackLineOld(id: NpcId, m: Memory) {
-  const w = dayAgo(m.d),
+function callbackLineOld(S: GameState, id: NpcId, m: Memory) {
+  const w = dayAgo(S, m.d),
     when = w.charAt(0).toUpperCase() + w.slice(1),
     t = memText(m);
   if (m.src) return `${t}. ${when}, wasn't it?`;
@@ -40,32 +41,32 @@ function callbackLineOld(id: NpcId, m: Memory) {
 }
 
 // Asks: made overnight by people who are close enough to ask, and who don't already have an ask open.
-function askDay(news: Said[]) {
+function askDay(S: GameState, news: Said[]) {
   S.asks = S.asks || [];
   // Asks that ran out: only a let-down if it actually reached you.
   S.asks = S.asks.filter(a => {
     if (S.day <= a.due) return true;
-    if (a.heard) remember(a.id, 'let-me-down-when-i-asked', 2, 'talk', { t: -1.5 });
+    if (a.heard) remember(S, a.id, 'let-me-down-when-i-asked', 2, 'talk', { t: -1.5 });
     return false;
   });
   if (S.asks.length >= T.character.maxAsks) return;
   const who = keys(ASKS)
-    .filter(id => present(id) && S.npc[id] && S.npc[id].met)
+    .filter(id => present(S, id) && S.npc[id] && S.npc[id].met)
     .filter(
       id =>
         !S.asks!.some(a => a.id === id) &&
-        S.day - (N(id).askDay || -99) >= T.character.askGap &&
-        regard(id) >= 0 &&
-        closeness(id) >= T.character.askCloseness
+        S.day - (N(S, id).askDay || -99) >= T.character.askGap &&
+        regard(S, id) >= 0 &&
+        closeness(S, id) >= T.character.askCloseness
     );
   for (const id of who) {
-    if (!chance(T.character.askChance)) continue;
-    const a = pick(ASKS[id]!);
-    N(id).askDay = S.day;
+    if (!chance(S, T.character.askChance)) continue;
+    const a = pick(S, ASKS[id]!);
+    N(S, id).askDay = S.day;
     S.asks.push({ id, k: a.k, made: S.day, due: S.day + a.days, heard: false });
     news.push([
       short(id),
-      fillDays(a.t, { due: S.day + a.days }, S.day + 1),
+      fillDays(S, a.t, { due: S.day + a.days }, S.day + 1),
       { direct: 1, w: 2, ask: id, until: S.day + a.days }
     ]);
     return;
@@ -73,7 +74,7 @@ function askDay(news: Said[]) {
 }
 const askDef = (a: Ask) => (ASKS[a.id] || []).find(d => d.k === a.k);
 // The action to do an ask, shown on the person's page once you've heard it.
-function askActs(id: NpcId): Action[] {
+function askActs(S: GameState, id: NpcId): Action[] {
   return (S.asks || [])
     .filter(a => a.id === id && a.heard)
     .map(a => {
@@ -88,12 +89,12 @@ function askActs(id: NpcId): Action[] {
             S.cash -= d.cost;
             S.spent += d.cost;
           }
-          remember(id, 'came-through-when-i-asked', 2, 'favour', { t: 1.5, r: 0.3 }, { a: { did: d.mem } });
+          remember(S, id, 'came-through-when-i-asked', 2, 'favour', { t: 1.5, r: 0.3 }, { a: { did: d.mem } });
           (d.also || []).forEach(([o, t]) => {
-            if (present(o)) remember(o, 'looked-out-for-someone-i-care', 1, 'favour', { t });
+            if (present(S, o)) remember(S, o, 'looked-out-for-someone-i-care', 1, 'favour', { t });
           });
           S.asks = S.asks!.filter(x => x !== a);
-          log(d.done, 'good');
+          log(S, d.done, 'good');
         }
       };
     })
@@ -101,20 +102,24 @@ function askActs(id: NpcId): Action[] {
 }
 
 // Burner texts: only if you have a burner. From whoever you're closest to, in their mood.
-function textDay(news: Said[]) {
+function textDay(S: GameState, news: Said[]) {
   if (!(S.burner > S.day)) return;
   const cands = keys(NPCS).filter(
     id =>
-      !NPCS[id].police && present(id) && !isOut(N(id)) && S.npc[id].met && closeness(id) >= T.character.textCloseness
+      !NPCS[id].police &&
+      present(S, id) &&
+      !isOut(S, N(S, id)) &&
+      S.npc[id].met &&
+      closeness(S, id) >= T.character.textCloseness
   ); // not from custody
   let sent = 0;
   for (const id of cands) {
     if (sent >= T.character.textsPerNight) break;
-    if (!chance(T.character.textChance)) continue;
-    const g = regard(id),
+    if (!chance(S, T.character.textChance)) continue;
+    const g = regard(S, id),
       pool =
-        N(id).crew && g >= 0
-          ? cornerOf(id)
+        N(S, id).crew && g >= 0
+          ? cornerOf(S, id)
             ? TEXTS.corner.concat(TEXTS.crew)
             : TEXTS.crew
           : g >= 3
@@ -127,7 +132,7 @@ function textDay(news: Said[]) {
     if (!pool) continue;
     const fresh = pool.filter(l => !news.some(n => n[1] === l));
     if (!fresh.length) continue;
-    news.push([short(id), pickF(fresh), { direct: 1, w: 1, channel: 'text', until: S.day + 1 }]);
+    news.push([short(id), pickF(S, fresh), { direct: 1, w: 1, channel: 'text', until: S.day + 1 }]);
     sent++;
   }
 }

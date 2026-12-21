@@ -1,15 +1,16 @@
+import type { GameState } from '../types.ts';
 // Gradual reveal of the city: one new place a night once your reach is big enough.
 import { T } from '../tuning.ts';
 import { LOCS } from '../content/places.ts';
-import { S, keys } from '../state.ts';
+import { keys } from '../state.ts';
 import type { PlaceId, Said } from '../types.ts';
 
-const reach = () =>
+const reach = (S: GameState) =>
   (S.rep || 0) * T.reach.perAwareness +
   (S.day - 1) * T.reach.perDay +
   Object.values(S.npc).filter(x => x.met).length * T.reach.perPersonMet;
-function revealDay(news: Said[]) {
-  const r = reach();
+function revealDay(S: GameState, news: Said[]) {
+  const r = reach(S);
   const next = keys(LOCS)
     .filter(id => !S.seen.includes(id) && LOCS[id].rv != null && LOCS[id].rv! <= r)
     .sort((a, b) => LOCS[a].rv! - LOCS[b].rv!)[0];
@@ -17,14 +18,14 @@ function revealDay(news: Said[]) {
     S.seen.push(next);
     if (LOCS[next].intro) news.push([...LOCS[next].intro, { direct: 1, w: 2 }]);
   }
-  const t = targetView();
+  const t = targetView(S);
   S.vb = S.vb!.map((v, i) => v + (t[i] - v) * 0.35);
   if (S.lockup && S.lockup <= S.day - 7 && (S.stash.goods.length || S.stash.supply)) {
     S.stash = { goods: [], supply: 0 };
     news.push(['Ollie', "Your lock-up rent ran out a week ago. I've cleared it. Rules are rules.", { must: 1 }]);
   }
 }
-function targetView() {
+function targetView(S: GameState) {
   let x0 = 1e9,
     y0 = 1e9,
     x1 = -1e9,

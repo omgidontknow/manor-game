@@ -1,3 +1,4 @@
+import type { GameState } from '../types.ts';
 // ---------- Speaking from the phrasebank (content/lines.js) ----------
 // speak(id, moment, ctx) gives what a person says, in their own register, without any AI. Variety comes from:
 //  - their crowd's bank plus their own lines (preferred), chosen by how they feel about you;
@@ -15,7 +16,7 @@ import type { Memory, Npc, NpcId } from '../types.ts';
 import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { AROUND, BANK, CROWDS, OWN, TAGS } from '../content/lines.ts';
-import { N, S, byName, keys, short } from '../state.ts';
+import { N, byName, keys, short } from '../state.ts';
 import { dayAgo, rndF, weekdayOf } from '../core.ts';
 import { memText, mood } from '../reveal.ts';
 import { BAD } from './memory.ts';
@@ -52,8 +53,8 @@ function inferCrowd(id: NpcId) {
 }
 const crowdOf = (id: NpcId) => (NPCS[id] && CROWDS.includes(NPCS[id].crowd) && NPCS[id].crowd) || inferCrowd(id);
 const CROWD = Object.fromEntries(CROWDS.map(c => [c, keys(NPCS).filter(id => crowdOf(id) === c)]));
-function bandOf(id: NpcId) {
-  const m = mood(id);
+function bandOf(S: GameState, id: NpcId) {
+  const m = mood(S, id);
   if (m === 'Scared of you') return 'scared';
   if (['Hostile', 'Wary', 'Contemptuous'].includes(m)) return 'cold';
   if (['Warm', 'Friendly', 'Loyal'].includes(m)) return 'warm';
@@ -109,12 +110,12 @@ function addrOf(id: NpcId, band: string) {
 }
 
 // Facts a line may mention, only when they're true now.
-function around(id: NpcId) {
-  const loc = locOf(id) || S.sel,
-    here = keys(NPCS).filter(o => o !== id && present(o) && locOf(o) === loc && N(o).met),
+function around(S: GameState, id: NpcId) {
+  const loc = locOf(S, id) || S.sel,
+    here = keys(NPCS).filter(o => o !== id && present(S, o) && locOf(S, o) === loc && N(S, o).met),
     wd = weekdayOf(S.day);
   return {
-    other: here.length ? short(here[Math.floor(rndF() * here.length)]) : null,
+    other: here.length ? short(here[Math.floor(rndF(S) * here.length)]) : null,
     heat: (S.area[loc] || 0) >= 6,
     morning: S.slot === 0,
     evening: S.slot >= 2,
@@ -141,15 +142,15 @@ function tidyAddr(s: string, addr: string) {
     .replace(/\{Addr\}/g, '');
 }
 
-function speak(id: NpcId, moment: string, ctx?: { first?: boolean; m?: Memory }) {
+function speak(S: GameState, id: NpcId, moment: string, ctx?: { first?: boolean; m?: Memory }) {
   ctx = ctx || {};
-  const x = N(id),
+  const x = N(S, id),
     crowd = crowdOf(id);
-  const band = moment === 'talk' ? (ctx.first ? 'first' : bandOf(id)) : moment,
+  const band = moment === 'talk' ? (ctx.first ? 'first' : bandOf(S, id)) : moment,
     own = (OWN[id] || {})[band] || [],
     bank = (BANK[crowd] || BANK.local)[band] || [];
   const v = {
-    when: ctx.m ? dayAgo(ctx.m.d) : null,
+    when: ctx.m ? dayAgo(S, ctx.m.d) : null,
     did: ctx.m ? didSaid(ctx.m) : null,
     didLower: ctx.m ? didSaid(ctx.m) : null,
     wd: weekdayOf(S.day)
@@ -162,7 +163,7 @@ function speak(id: NpcId, moment: string, ctx?: { first?: boolean; m?: Memory })
   let fresh = pool.filter(l => !mine.includes(l) && !town.includes(l));
   if (!fresh.length) fresh = pool.filter(l => !mine.includes(l));
   if (!fresh.length) fresh = pool;
-  const core = fresh[Math.floor(rndF() * fresh.length)];
+  const core = fresh[Math.floor(rndF(S) * fresh.length)];
   x.lru = [core].concat(mine).slice(0, T.speech.personMemory);
   S.lru = [core].concat(town).slice(0, T.speech.townMemory);
   const addr = addrOf(id, band),
@@ -170,30 +171,30 @@ function speak(id: NpcId, moment: string, ctx?: { first?: boolean; m?: Memory })
   let s = tidyAddr(fillLine(core, v), addr);
   // Small additions, each sometimes, never all at once.
   const soft = band === 'warm' || band === 'neutral' || crowd === 'firm' || crowd === 'police'; // openers and sign-offs don't suit a cold or scared line
-  if (moment === 'talk' && band !== 'first' && rndF() < T.speech.aroundChance) {
-    const a = around(id),
+  if (moment === 'talk' && band !== 'first' && rndF(S) < T.speech.aroundChance) {
+    const a = around(S, id),
       kinds = Object.keys(AROUND).filter(k => byName(a)[k] && (soft || k === 'other' || k === 'heat'));
     if (kinds.length) {
-      const k = kinds[Math.floor(rndF() * kinds.length)],
-        l = AROUND[k][Math.floor(rndF() * AROUND[k].length)];
+      const k = kinds[Math.floor(rndF(S) * kinds.length)],
+        l = AROUND[k][Math.floor(rndF(S) * AROUND[k].length)];
       s += ' ' + fillLine(l, { other: a.other, wd: a.weekend, item: a.item });
     }
-  } else if (soft && tags.open.length && rndF() < T.speech.openChance && !/^[A-Z][a-z]+[,!]/.test(s)) {
-    const o = tags.open[Math.floor(rndF() * tags.open.length)],
+  } else if (soft && tags.open.length && rndF(S) < T.speech.openChance && !/^[A-Z][a-z]+[,!]/.test(s)) {
+    const o = tags.open[Math.floor(rndF(S) * tags.open.length)],
       w = s.split(/[ ,.!?]/)[0];
     s = o + ' ' + (/\.$/.test(o) || PROPER_WORD(w) ? s : s.charAt(0).toLowerCase() + s.slice(1));
   }
-  if (soft && tags.close.length && rndF() < T.speech.closeChance && /[.]$/.test(s))
-    s = s.replace(/\.$/, '.') + tags.close[Math.floor(rndF() * tags.close.length)];
-  if (addr && band === 'warm' && !new RegExp('\\b' + addr + '\\b', 'i').test(s) && rndF() < T.speech.addrChance)
+  if (soft && tags.close.length && rndF(S) < T.speech.closeChance && /[.]$/.test(s))
+    s = s.replace(/\.$/, '.') + tags.close[Math.floor(rndF(S) * tags.close.length)];
+  if (addr && band === 'warm' && !new RegExp('\\b' + addr + '\\b', 'i').test(s) && rndF(S) < T.speech.addrChance)
     s = s.replace(/([.!?])$/, `, ${addr}$1`);
   return s.replace(/ +/g, ' ').trim();
 }
 
 // A memory brought back, in the words of the person remembering it.
-function recallSaid(id: NpcId, m: Memory) {
+function recallSaid(S: GameState, id: NpcId, m: Memory) {
   const k = m.src ? 'heard' : BAD.includes(m.kind) || m.tag === 'betrayal' || m.sgn! < 0 ? 'bad' : 'good';
-  return speak(id, k, { m });
+  return speak(S, id, k, { m });
 }
 export {
   inferCrowd,

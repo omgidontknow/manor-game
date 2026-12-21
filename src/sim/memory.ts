@@ -1,3 +1,4 @@
+import type { GameState } from '../types.ts';
 // ---------- Episodic memory ----------
 // Each NPC keeps every significant incident as a structured entry. Nothing here is stored as a sentence:
 //   {id, k: memory type (content/memories.js), a: details, kind, d: day, loc, w: weight,
@@ -9,7 +10,7 @@
 // x.gist, a tally by type; weighty ones stay.
 import { NPCS, RELS } from '../content/people.ts';
 import { MEMS } from '../content/memories.ts';
-import { N, S, keys } from '../state.ts';
+import { N, keys } from '../state.ts';
 import { feel, has, locOf } from './people.ts';
 import { present } from './arches.ts';
 import type { FirmId, Memory, MemoryArgs, MemoryOpts, NpcFeel, NpcId, NpcState } from '../types.ts';
@@ -25,9 +26,9 @@ const setAudit = (f: typeof AUDIT) => {
   AUDIT = f;
 };
 const sig = (k: string, a?: MemoryArgs) => (a ? k + JSON.stringify(a) : k);
-function remember(id: NpcId, k: string, w: number, kind: string, d: Partial<NpcFeel>, o?: MemoryOpts) {
+function remember(S: GameState, id: NpcId, k: string, w: number, kind: string, d: Partial<NpcFeel>, o?: MemoryOpts) {
   o = o || {};
-  const x = N(id);
+  const x = N(S, id);
   d = Object.assign({}, d); // a copy: callers and content data must not change
   x.mc = (x.mc || 0) + 1;
   if (!MEMS[k]) throw new Error('Unknown memory type: ' + k);
@@ -87,7 +88,7 @@ function remember(id: NpcId, k: string, w: number, kind: string, d: Partial<NpcF
   if (!prev.filter(m => !m.src).length && !o.src) e.first = 1;
   if (e.loc && !o.src && !o.chain && kind !== 'talk') {
     const wit = keys(NPCS)
-      .filter(p => p !== id && locOf(p) === e.loc && present(p) && N(p).met !== undefined)
+      .filter(p => p !== id && locOf(S, p) === e.loc && present(S, p) && N(S, p).met !== undefined)
       .slice(0, 3);
     if (wit.length) {
       e.wit = wit;
@@ -95,10 +96,11 @@ function remember(id: NpcId, k: string, w: number, kind: string, d: Partial<NpcF
     }
   }
   x.mem.push(e);
-  feel(id, kind, d);
+  feel(S, id, kind, d);
   if (e.wit && BAD.includes(kind) && !o.chain)
     e.wit.forEach(p =>
       remember(
+        S,
         p,
         'saw-you-lean-on',
         1,
@@ -127,17 +129,17 @@ function trimMem(x: NpcState) {
   }
 }
 // Word travels along ties: friends of the person think better or worse of you.
-function spread(id: NpcId, good: boolean, deed: string) {
+function spread(S: GameState, id: NpcId, good: boolean, deed: string) {
   (RELS[id] || []).forEach(([o, sign]) => {
     const v = good ? sign : -sign;
-    remember(o, 'heard', 1, 'heard', { t: 0.8 * v }, { src: id, a: { deed, who: id } });
+    remember(S, o, 'heard', 1, 'heard', { t: 0.8 * v }, { src: id, a: { deed, who: id } });
   });
 }
-const has_mem = (id: NpcId, k: string) =>
-  N(id).mem.some(m => m.k === k) || Object.keys(N(id).gist || {}).some(s => s === k || s.startsWith(k + '{'));
+const has_mem = (S: GameState, id: NpcId, k: string) =>
+  N(S, id).mem.some(m => m.k === k) || Object.keys(N(S, id).gist || {}).some(s => s === k || s.startsWith(k + '{'));
 // The entries worth showing: weighty, recent, or turning points.
-function memTop(id: NpcId, n: number, skipAct?: number) {
-  const x = N(id),
+function memTop(S: GameState, id: NpcId, n: number, skipAct?: number) {
+  const x = N(S, id),
     score = (m: Memory) => m.w + (m.tag === 'betrayal' ? 2 : 0) + (m.first ? 1 : 0) - (S.day - m.d) * 0.08;
   return x.mem
     .filter(m => m.k !== 'dealt-with' && !(skipAct && m.act === skipAct))
@@ -146,8 +148,8 @@ function memTop(id: NpcId, n: number, skipAct?: number) {
     .sort((a, b) => a.d - b.d || a.id - b.id);
 }
 // A tally of what you've done to them, by kind.
-function memTally(id: NpcId, skipAct?: number) {
-  const x = N(id),
+function memTally(S: GameState, id: NpcId, skipAct?: number) {
+  const x = N(S, id),
     c: Record<string, number> = {};
   x.mem.filter(m => !m.src && !(skipAct && m.act === skipAct)).forEach(m => (c[m.kind] = (c[m.kind] || 0) + 1));
   Object.entries(x.gist || {}).forEach(([s, n]) => {

@@ -3,7 +3,7 @@ import { FAVOURS, NPCS } from '../content/people.ts';
 import { CORNERS } from '../content/world.ts';
 import { OPPS } from '../content/tips.ts';
 import { MEMS } from '../content/memories.ts';
-import { N, S, keys, setS, short } from '../state.ts';
+import { N, keys, short } from '../state.ts';
 import { boroOfLoc, fresh, migrate } from '../core.ts';
 import { locOf } from './people.ts';
 import { tidyCrew } from './arches.ts';
@@ -15,23 +15,24 @@ import type { GameState } from '../types.ts';
 
 // A saved game this version can load.
 const isSave = (x: GameState | null): x is GameState => !!x && [1, 2, 3].includes(x.v);
-function loadState(d: GameState | null, saved: GameState | null, seed?: number) {
+// Returns the game to play: the save, tidied, or a new game from the seed.
+function loadState(d: GameState | null, saved: GameState | null, seed?: number): GameState {
   const ok = isSave;
   if (!ok(d) && !ok(saved) && seed == null) throw new Error('A new game needs a seed');
   // A new game goes through the same tidy-up as a save, so loading it back changes nothing (a replay depends on it).
   const s = migrate(ok(d) ? d : ok(saved) ? saved : fresh(seed!));
-  setS(setupFirms(s));
+  const S = setupFirms(s);
   if (!S.seen) S.seen = KF_IDS.slice();
   if (!S.awInit) {
     S.awInit = 1;
     const rb = S.repB || { kf: S.rep || 0 };
     keys(NPCS).forEach(id => {
       if (NPCS[id].police) return;
-      const x = N(id);
-      x.aw = Math.max(x.aw || 0, Math.min(8, (rb[boroOfLoc(locOf(id))] || 0) * 0.4 * (x.met ? 1 : 0.5)));
+      const x = N(S, id);
+      x.aw = Math.max(x.aw || 0, Math.min(8, (rb[boroOfLoc(locOf(S, id))] || 0) * 0.4 * (x.met ? 1 : 0.5)));
     });
   }
-  if (S.memv !== 2) migrateMemories();
+  if (S.memv !== 2) migrateMemories(S);
   // Fix-ups for saves made before a rule existed. They run once per save (and once as a new game is made, as they
   // always have), never again: run on a current game they can change it, and a reload must change nothing.
   // (Two did: rent started on a corner taken by force, and the dealer's phone came back after an arrest.)
@@ -85,7 +86,7 @@ function loadState(d: GameState | null, saved: GameState | null, seed?: number) 
   }
   S.fixups = 1;
   migrateRackets(S);
-  if (S.ar) tidyCrew();
+  if (S.ar) tidyCrew(S);
   if (S.seed0 == null) S.seed0 = S.seed; // a fixed number for rolls that mustn't use the world's dice
   // Older saves tracked tips by 10-day window and didn't tag pending payouts with their tip.
   if (S.oppSeen) {
@@ -104,17 +105,17 @@ function loadState(d: GameState | null, saved: GameState | null, seed?: number) 
   });
   if (!S.opps) {
     S.opps = [];
-    oppDay([]);
+    oppDay(S, []);
   }
   if (!S.vb || S.vbv !== 2) {
-    S.vb = targetView();
+    S.vb = targetView(S);
     S.vbv = 2;
   }
   return S;
 }
 
 // Saves from before memory types stored each memory as its sentence. Map them to types; keep any we can't as 'said'.
-function migrateMemories() {
+function migrateMemories(S: GameState) {
   const byText: Record<string, string> = {};
   Object.entries(MEMS).forEach(([k, d]) => {
     if (typeof d.t === 'string') byText[d.t] = k;

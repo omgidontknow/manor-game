@@ -1,5 +1,5 @@
 // Where the game is kept between visits: the state, and the commands that made it (for replays).
-import { S } from '../state.ts';
+import { S } from '../current.ts';
 import { KEY } from '../core.ts';
 import type { Command } from '../sim/step.ts';
 

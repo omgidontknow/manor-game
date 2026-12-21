@@ -1,5 +1,5 @@
 // Player input → command → screen. The rules decide what happens (sim/step.ts); this only shows it.
-import { S } from '../state.ts';
+import { S } from '../current.ts';
 import { pacts } from '../sim/people.ts';
 import { actsFor } from '../sim/standing.ts';
 import { setLastOut, voice } from './voice.ts';
@@ -19,7 +19,7 @@ function after(out: StepOut) {
 // An action on someone's page.
 function pact(i: number) {
   const who = S.person!, // a person's page is open
-    a = pacts(who)[i];
+    a = pacts(S, who)[i];
   if (!a) return;
   const out = dispatch({ type: 'ask', who, i, l: a.l });
   if (!out.ok) return;
@@ -30,7 +30,7 @@ function pact(i: number) {
 }
 // An action at the place you're at.
 function act(i: number) {
-  const a = actsFor(S.sel)[i];
+  const a = actsFor(S, S.sel)[i];
   if (!a) return;
   const out = dispatch({ type: 'act', i, l: a.l });
   if (!out.ok) return;
@@ -39,7 +39,7 @@ function act(i: number) {
 }
 // Sending a crew member to do an action here.
 function send(who: NpcId, i: number) {
-  const a = actsFor(S.sel)[i];
+  const a = actsFor(S, S.sel)[i];
   if (!a) return;
   const out = dispatch({ type: 'send', who, i, l: a.l });
   if (S.today.length > out.n0) noteOut(out.n0);

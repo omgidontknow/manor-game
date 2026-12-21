@@ -53,7 +53,7 @@ const HOMES: Record<string, HomeDef> = {
       tell: "The room upstairs is empty. I don't rent it to just anyone.",
       l: "Rent Kostas's room upstairs",
       h: "Small, but only Kostas sees who comes and goes. He'll know your business",
-      ok: () => N('kostas').met && regard('kostas') >= 2,
+      ok: S => N(S, 'kostas').met && regard(S, 'kostas') >= 2,
       no: 'Kostas only rents to people he trusts'
     }
   },

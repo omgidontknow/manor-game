@@ -715,8 +715,8 @@ function lint() {
     while (M.weekday(S.day) !== 'Wednesday') S.day++;
     ok(
       van('olympia', /Buy off/) &&
-        !van('olympia', /Buy off/).ok() &&
-        /comes on Thursday. Today's Wednesday/.test(van('olympia', /Buy off/).hint()),
+        !van('olympia', /Buy off/).ok(M.S) &&
+        /comes on Thursday. Today's Wednesday/.test(van('olympia', /Buy off/).hint(M.S)),
       'not Thursday: told when the van comes'
     );
     S.day++;
@@ -725,7 +725,7 @@ function lint() {
     S.cash = 200;
     S.sel = 'olympia';
     ok(
-      !van('olympia', /Buy off/).ok() && /doesn't trust you/.test(van('olympia', /Buy off/).hint()),
+      !van('olympia', /Buy off/).ok(M.S) && /doesn't trust you/.test(van('olympia', /Buy off/).hint(M.S)),
       'Kostas must trust you first'
     );
     S.npc.kostas.t = 5;
@@ -1010,20 +1010,20 @@ function lint() {
     S.slot = 0;
     M.takeAction(M.pacts('billy').find(a => /^Talk to/.test(a.l)));
     ok(
-      !help().ok() && /doesn't know you well enough/.test(help().h),
+      !help().ok(M.S) && /doesn't know you well enough/.test(help().h),
       "just met, Billy won't take your help: " + help().h
     );
     S.day++;
     S.slot = 0;
     M.takeAction(M.pacts('billy').find(a => /^Talk to/.test(a.l)));
-    ok(help().ok(), 'after talking on two days, Billy lets you buy him a pint');
+    ok(help().ok(M.S), 'after talking on two days, Billy lets you buy him a pint');
     S.npc.dawn.met = true;
     S.npc.dawn.mem = [];
     S.npc.dawn.t = 3;
     ok(
       M.pacts('dawn')
         .find(a => /Dawn/.test(a.l) && /barrel/.test(a.l))
-        .ok(),
+        .ok(M.S),
       'someone who already thinks well of you lets you help'
     );
   }
@@ -1177,11 +1177,11 @@ function lint() {
       ['marek', 'ilona', 'vince', 'gaz'].forEach(id => (M.S.npc[id].met = true));
       return M;
     };
-    const can = (M, id) => M.EVENTS[id].when();
+    const can = (M, id) => M.EVENTS[id].when(M.S);
     const choose = (M, id, label) => {
       const e = M.EVENTS[id];
       const i = e.choices.findIndex(c => c.l.startsWith(label));
-      ok(i >= 0 && (!e.choices[i].ok || e.choices[i].ok()), `${id}: "${label}" not available`);
+      ok(i >= 0 && (!e.choices[i].ok || e.choices[i].ok(M.S)), `${id}: "${label}" not available`);
       M.S.event = id;
       return M.chooseEvent(i);
     };
@@ -1276,11 +1276,11 @@ function lint() {
     M.loadState({}, null, 71);
     const S = M.S;
     S.seen = Object.keys(M.LOCS);
-    const can = id => M.EVENTS[id].when(),
+    const can = id => M.EVENTS[id].when(M.S),
       choose = (id, label) => {
         const e = M.EVENTS[id],
           i = e.choices.findIndex(c => c.l.startsWith(label));
-        ok(i >= 0 && (!e.choices[i].ok || e.choices[i].ok()), `${id}: "${label}" not available`);
+        ok(i >= 0 && (!e.choices[i].ok || e.choices[i].ok(M.S)), `${id}: "${label}" not available`);
         S.event = id;
         return M.chooseEvent(i);
       };
@@ -1345,7 +1345,7 @@ function lint() {
     M.takeOver('coup');
     ok(can('archesInstall'), 'with your own firm, taking the Arches asks who runs it');
     const ch = M.EVENTS.archesInstall.choices,
-      pick = ch.findIndex(c => !c.ok || c.ok());
+      pick = ch.findIndex(c => !c.ok || c.ok(M.S));
     ok(pick >= 0, 'someone should be available to run the Arches');
     S.event = 'archesInstall';
     M.chooseEvent(pick);
@@ -1354,7 +1354,7 @@ function lint() {
       M.firmIsYours('arches') && who !== 'you' && S.firms.arches.installed === who && !M.isBoss(),
       'someone you chose runs the Arches for you: ' + who
     );
-    ok(!M.EVENTS.tax.when(), 'your own Arches never taxes you');
+    ok(!M.EVENTS.tax.when(M.S), 'your own Arches never taxes you');
     // and you can't found a second own firm
     const M2 = require('../dist/sim.js')();
     M2.loadState({}, null, 72);
@@ -1365,18 +1365,18 @@ function lint() {
     M2.S.sold = 20;
     M2.S.seen = Object.keys(M2.LOCS);
     M2.S.npc.steve.met = true;
-    ok(M2.EVENTS.ownFirm.when(), 'you can found a firm while running the Arches (with two crew)');
+    ok(M2.EVENTS.ownFirm.when(M2.S), 'you can found a firm while running the Arches (with two crew)');
     const c2 = (id, label) => {
       const e = M2.EVENTS[id],
         i = e.choices.findIndex(c => c.l.startsWith(label));
-      ok(i >= 0 && (!e.choices[i].ok || e.choices[i].ok()), `${id}: "${label}" not available`);
+      ok(i >= 0 && (!e.choices[i].ok || e.choices[i].ok(M2.S)), `${id}: "${label}" not available`);
       M2.S.event = id;
       return M2.chooseEvent(i);
     };
     c2('ownFirm', 'Set it up properly: the Ferndale');
-    ok(M2.EVENTS.ownSplit.when(), 'founding while running the Arches asks which one gets a manager');
+    ok(M2.EVENTS.ownSplit.when(M2.S), 'founding while running the Arches asks which one gets a manager');
     c2('ownSplit', 'Keep running the Arches');
-    ok(M2.EVENTS.ownInstall.when(), 'then who runs the new firm');
+    ok(M2.EVENTS.ownInstall.when(M2.S), 'then who runs the new firm');
     c2('ownInstall', 'Ricky');
     ok(
       M2.isBoss() && M2.S.own.runBy === 'ricky' && !M2.S.npc.ricky.crew,
@@ -1758,7 +1758,7 @@ function play(strategy, seed, days, check, opts, game) {
     if (M.S.event) {
       const cs = M.EVENTS[M.S.event].choices
         .map((c, i) => i)
-        .filter(i => !M.EVENTS[M.S.event].choices[i].ok || M.EVENTS[M.S.event].choices[i].ok());
+        .filter(i => !M.EVENTS[M.S.event].choices[i].ok || M.EVENTS[M.S.event].choices[i].ok(M.S));
       const pref = strategy.events && strategy.events[M.S.event];
       M.chooseEvent(pref != null && cs.includes(pref) ? pref : cs[Math.floor(r() * cs.length)]);
       continue;
@@ -1954,7 +1954,7 @@ function main() {
         S.slot = 3;
         M.endDay();
         S.report = null;
-        if (S.event) M.chooseEvent(M.EVENTS[S.event].choices.findIndex(c => !c.ok || c.ok()));
+        if (S.event) M.chooseEvent(M.EVENTS[S.event].choices.findIndex(c => !c.ok || c.ok(M.S)));
       }
       const npc = {};
       Object.entries(S.npc).forEach(([id, x]) => (npc[id] = [x.t, x.fe, x.r, x.aw, x.fam, x.mem.length]));

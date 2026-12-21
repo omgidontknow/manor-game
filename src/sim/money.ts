@@ -1,7 +1,7 @@
 // Money pressures: wages, crew who want more, tips that need money up front, returns that may not land.
 import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
-import { N, S, keys, regard, short } from '../state.ts';
+import { N, keys, regard, short } from '../state.ts';
 import { between, chance, dateShort, log, money } from '../core.ts';
 import { remember } from './memory.ts';
 import { has } from './people.ts';
@@ -9,19 +9,21 @@ import { present } from './arches.ts';
 import { addRep } from './standing.ts';
 import type { DealOpp, GameState, NpcId, Said } from '../types.ts';
 
-const wageOf = (id: NpcId) => N(id).wage || T.money.crewWage;
-function riseCandidate() {
+const wageOf = (S: GameState, id: NpcId) => N(S, id).wage || T.money.crewWage;
+function riseCandidate(S: GameState) {
   return keys(NPCS).find(id => {
-    const x = N(id);
-    if (!x.crew || !present(id) || S.day - (x.asked || -99) < T.money.askGap) return false;
+    const x = N(S, id);
+    if (!x.crew || !present(S, id) || S.day - (x.asked || -99) < T.money.askGap) return false;
     const busy = x.jobs.filter(d => S.day - d < 14).length >= 4 || Object.values(S.ar.work).includes(id);
     return (
-      busy && (has(id, 'greedy') || has(id, 'ambitious') || has(id, 'desperate') || regard(id) < 4) && chance(0.35)
+      busy &&
+      (has(id, 'greedy') || has(id, 'ambitious') || has(id, 'desperate') || regard(S, id) < 4) &&
+      chance(S, 0.35)
     );
   });
 }
 // A tip that costs money up front.
-function oppDeal(o: DealOpp) {
+function oppDeal(S: GameState, o: DealOpp) {
   const what = o.line
     ? `his phone, about ${o.line} regular customers and ${o.supply} deals. They buy off you every night you've got deals`
     : o.buy
@@ -36,21 +38,23 @@ function oppDeal(o: DealOpp) {
     run: (s: GameState) => {
       s.cash -= o.stake;
       s.spent += o.stake;
-      remember(o.who, 'did-business-with-me', 1, 'money', { t: 0.5, r: 0.5 });
-      addRep(o.rep || 0.5);
+      remember(S, o.who, 'did-business-with-me', 1, 'money', { t: 0.5, r: 0.5 });
+      addRep(S, o.rep || 0.5);
       if (o.buy) {
-        for (let i = 0; i < o.buy.n; i++) s.goods.push({ n: o.buy.item, v: between(o.buy.lo, o.buy.hi), k: 'goods' });
-        log(`Paid ${short(o.who)} ${money(o.stake)} for ${what}. Bernie should pay well for them.`, 'good');
+        for (let i = 0; i < o.buy.n; i++)
+          s.goods.push({ n: o.buy.item, v: between(S, o.buy.lo, o.buy.hi), k: 'goods' });
+        log(S, `Paid ${short(o.who)} ${money(o.stake)} for ${what}. Bernie should pay well for them.`, 'good');
       } else if (o.line) {
         s.supply += o.supply || 0;
         S.line = { c: (S.line ? S.line.c : 0) + o.line, since: S.day };
         log(
+          S,
           `Paid ${short(o.who)} ${money(o.stake)} for the phone, ${o.line} regular customers and ${o.supply} deals. It'll ring tonight: every night you've got deals, they'll buy some.`,
           'good'
         );
       } else if (o.supply) {
         s.supply += o.supply;
-        log(`Paid ${short(o.who)} ${money(o.stake)} for ${what}.`, 'good');
+        log(S, `Paid ${short(o.who)} ${money(o.stake)} for ${what}.`, 'good');
       } else {
         const fund = o.fund!; // what's left: a stake in someone's venture
         (s.payouts = s.payouts || []).push({
@@ -60,22 +64,22 @@ function oppDeal(o: DealOpp) {
           who: o.who,
           k: o.k
         });
-        log(`Gave ${short(o.who)} ${money(o.stake)}. Now you wait.`);
+        log(S, `Gave ${short(o.who)} ${money(o.stake)}. Now you wait.`);
       }
     }
   };
 }
-function payoutDay(news: Said[]) {
+function payoutDay(S: GameState, news: Said[]) {
   S.payouts = (S.payouts || []).filter(p => {
     if (S.day < p.d) return true;
     if (p.k) (S.oppLast = S.oppLast || {})[p.k] = S.day;
-    if (chance(p.p)) {
+    if (chance(S, p.p)) {
       S.cash += p.back;
       S.earned += p.back;
-      remember(p.who, 'paid-you-back', 1, 'favour', { t: 0.5 });
+      remember(S, p.who, 'paid-you-back', 1, 'favour', { t: 0.5 });
       news.push([short(p.who), `It landed. ${money(p.back)}, like I said.`, { must: 1 }]);
     } else {
-      remember(p.who, 'lost-your-money', 2, 'talk', { t: -1 });
+      remember(S, p.who, 'lost-your-money', 2, 'talk', { t: -1 });
       news.push([short(p.who), "It didn't land. Customs. The money's gone, and I'm not happy either.", { must: 1 }]);
     }
     return false;
@@ -84,7 +88,7 @@ function payoutDay(news: Said[]) {
 
 // A dealer's phone: regular customers who ring every night and buy whatever deals you're carrying.
 // Keep them stocked and word spreads; leave them dry and they drift off. An arrest loses the phone.
-function lineDay(news: Said[], arrest: unknown) {
+function lineDay(S: GameState, news: Said[], arrest: unknown) {
   const L = S.line;
   if (!L) return;
   const P = T.money.line;
@@ -110,14 +114,14 @@ function lineDay(news: Said[], arrest: unknown) {
     return;
   }
   let n = 0;
-  for (let i = 0; i < L.c; i++) if (chance(P.buy)) n++;
+  for (let i = 0; i < L.c; i++) if (chance(S, P.buy)) n++;
   n = Math.min(Math.max(n, 1), S.supply);
   let v = 0;
-  for (let i = 0; i < n; i++) v += between(P.price[0], P.price[1]);
+  for (let i = 0; i < n; i++) v += between(S, P.price[0], P.price[1]);
   S.supply -= n;
   S.cash += v;
   S.earned += v;
-  const grew = L.c < P.max && chance(P.grow);
+  const grew = L.c < P.max && chance(S, P.grow);
   if (grew) L.c++;
   news.push([
     '',
@@ -127,10 +131,10 @@ function lineDay(news: Said[], arrest: unknown) {
 }
 
 // The burner running out: a warning the night before its last day, and word when it's dead.
-function burnerDay(news: Said[]) {
+function burnerDay(S: GameState, news: Said[]) {
   if (!S.burner) return;
   const last = S.burner - 1,
-    crew = keys(NPCS).some(id => N(id).crew && present(id));
+    crew = keys(NPCS).some(id => N(S, id).crew && present(S, id));
   if (last === S.day + 1)
     news.push([
       '',

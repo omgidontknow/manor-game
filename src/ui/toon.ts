@@ -1,11 +1,12 @@
 import { LOOK } from '../content/looks.ts';
 import { MOODBG, mood } from '../reveal.ts';
 import type { NpcId } from '../types.ts';
+import { S } from '../current.ts';
 
 function toon(id: NpcId, size: number) {
   const L = LOOK[id];
   if (!L) return '';
-  const m = mood(id),
+  const m = mood(S, id),
     x = L.x,
     has2 = (k: string) => x.includes(k),
     hc = L.hc,
