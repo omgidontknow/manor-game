@@ -758,4 +758,39 @@ const LOCK_ACTS = [
   }
 ] satisfies ActionSrc[];
 Object.assign(ACTS, SALT_ACTS, ASH_ACTS, { lockup: LOCK_ACTS });
-export { ORDERS, ORDER_JOB, REPEATS, ACTS, SALT_ACTS, ASH_ACTS, LOCK_ACTS };
+// What each job is practice at. Doing one sort of crime makes you better at that sort only: snatching phones
+// teaches you nothing about cars. Jobs not named here go by their sort (dealing, running a parcel, collecting).
+const SKILL: Record<string, string> = {
+  lift: 'shoplifting',
+  boutique: 'shoplifting',
+  order: 'shoplifting',
+  'opp-trainers': 'shoplifting',
+  snatch: 'phones',
+  vine: 'phones',
+  pickpocket: 'pickpocketing',
+  'opp-rolex': 'pickpocketing',
+  car: 'cars',
+  golfcar: 'cars',
+  'opp-scooter': 'cars',
+  copper: 'metal',
+  converter: 'metal',
+  site: 'metal',
+  'opp-converters': 'metal',
+  burgle: 'burglary',
+  burglecode: 'burglary',
+  burglespec: 'burglary',
+  'opp-flat': 'burglary',
+  pallet: 'lorries',
+  container: 'lorries',
+  conniejob: 'lorries',
+  'opp-van': 'lorries',
+  'opp-fags': 'lorries',
+  laundrette: 'robbery',
+  smash: 'robbery',
+  diesel: 'lorries',
+  'opp-party': 'dealing',
+  'opp-collect': 'collecting',
+  'opp-locker': 'running',
+  'opp-boat': 'running'
+};
+export { ORDERS, ORDER_JOB, REPEATS, ACTS, SALT_ACTS, ASH_ACTS, LOCK_ACTS, SKILL };

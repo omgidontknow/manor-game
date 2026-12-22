@@ -49,6 +49,7 @@ const fresh = (seed: number) => ({
   area: {},
   facts: {},
   hist: [],
+  skill: {},
   sales: [],
   low: false,
   debug: false,

@@ -288,6 +288,7 @@ export interface Action {
   src?: Partial<ActionDef> & { job?: JobDef };
   do?: Clause[];
   risk?: 'low' | 'high'; // a job's word on how hard the police chase it (sim/jobs.ts jobRisk)
+  skill?: string; // the sort of crime a job is, for practice (sim/jobs.ts skillOf)
   once?: string; // once a day: the key it's remembered by in S.did
   opp?: number; // a tip being acted on
   oppK?: string;
@@ -671,6 +672,7 @@ export interface GameState {
   area: Partial<Record<PlaceId, number>>;
   facts: Record<string, Fact>;
   hist: { a: string; loc: PlaceId; d: number; c?: unknown }[];
+  skill: Record<string, number>; // jobs you've done yourself, by sort of crime (content/jobs.ts SKILL): practice
   sales: { k: string; d: number; at?: string }[];
   low: boolean;
   knock?: number; // the night Webb decided to come for you: he knocks the night after

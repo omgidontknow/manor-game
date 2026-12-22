@@ -7,6 +7,7 @@ import { RACKETS } from './content/rackets.ts';
 import { short } from './state.ts';
 import { dateShort, money, theItem, weekdayOf } from './words.ts';
 import { words } from './tell.ts';
+import { skillStage } from './sim/jobs.ts';
 import type { Doing, Label, Offer } from './offer.ts';
 import type { Action, BossId, GameState, NpcId, Words } from './types.ts';
 
@@ -137,12 +138,22 @@ const menu = (o: Offer): Menu => (MENU[o.k] as (o: Offer) => Menu)(o);
 // What a menu entry says, and its hint. A content action's hint can depend on the moment (its conditions are content).
 const labelText = (l: Label) => (typeof l === 'string' ? l : menu(l).l);
 const labelOf = (a: Pick<Action, 'l'>) => labelText(a.l);
-// A job's hint ends with how hard the police chase that sort of thing, when it's little or a lot (sim/jobs.ts jobRisk).
+// A job's hint ends with how hard the police chase that sort of thing, when it's little or a lot (sim/jobs.ts jobRisk),
+// and how practised you are at that sort of crime (skillStage).
+// How practice reads on a job's hint, stage by stage (stage 0: never done it; sim/jobs.ts skillStage).
+const SKILL_SAY = [
+  "You've never done this",
+  "You've done this before",
+  'You know how this goes',
+  "You're good at this",
+  'You could do this in your sleep'
+];
 const RISK = { low: 'Small enough that nobody chases it hard', high: 'The police take this sort of thing seriously' };
-function hintOf(a: Pick<Action, 'l' | 'h' | 'hint' | 'risk'>, S: GameState): string | undefined {
+function hintOf(a: Pick<Action, 'l' | 'h' | 'hint' | 'risk' | 'skill'>, S: GameState): string | undefined {
   const h0 = typeof a.l === 'string' ? undefined : menu(a.l).h,
-    h = h0 != null ? h0 : typeof a.hint === 'function' ? a.hint(S) : a.h;
-  return a.risk ? (h ? `${h}. ${RISK[a.risk]}` : RISK[a.risk]) : h;
+    h = h0 != null ? h0 : typeof a.hint === 'function' ? a.hint(S) : a.h,
+    say = [h, a.risk && RISK[a.risk], a.skill && SKILL_SAY[skillStage(S, a.skill)]].filter(Boolean);
+  return say.length ? say.join('. ') : h;
 }
 
 // What a crew member is up to, in words.

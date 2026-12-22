@@ -45,6 +45,7 @@ const bribePike = cur(R.bribePike);
 const bumpInto = cur(R.bumpInto);
 const bung = cur(R.bung);
 const burnerDay = cur(R.burnerDay);
+const skillStage = cur(R.skillStage);
 const callbackFor = cur(R.callbackFor);
 const callbackLine = cur(R.callbackLine);
 const canRecruit = cur(R.canRecruit);
@@ -276,6 +277,7 @@ export {
   bumpInto,
   bung,
   burnerDay,
+  skillStage,
   callbackFor,
   callbackLine,
   canRecruit,

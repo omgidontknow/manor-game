@@ -3,7 +3,7 @@ import { T } from '../tuning.ts';
 import { LOCS } from '../content/places.ts';
 import { NPCS } from '../content/people.ts';
 import { COPHE } from '../content/world.ts';
-import { REPEATS } from '../content/jobs.ts';
+import { REPEATS, SKILL } from '../content/jobs.ts';
 import { NO_BUYER, SELL_TO } from '../content/boroughs.ts';
 import type { Buyers } from '../happened.ts';
 import { N, regard, short } from '../state.ts';
@@ -28,6 +28,16 @@ const jobRisk = (j: Pick<Job, 'att' | 'lo' | 'hi'>): 'low' | 'high' | undefined 
   const t = attemptHeat(j) + (j.hi ? haulHeat(mid(j)) : 0);
   return t <= T.jobs.lowRisk ? 'low' : t >= T.jobs.highRisk ? 'high' : undefined;
 };
+// Practice: what sort of crime a job is, how far along you are at it, and what that does to your odds. Only jobs you
+// do yourself count, and only for you: your crew's work is theirs.
+const skillOf = (j: Pick<Job, 'id' | 'deal' | 'sort'>): string | undefined =>
+  SKILL[j.id] ||
+  (j.deal ? 'dealing' : j.sort === 'errand' ? 'running' : j.sort === 'squeeze' ? 'collecting' : undefined);
+function skillStage(S: GameState, k: string) {
+  const n = (S.skill || {})[k] || 0;
+  return T.jobs.skillSteps.filter(s => n >= s).length;
+}
+const skillOdds = (S: GameState, k: string | undefined) => (k ? T.jobs.skillOdds[skillStage(S, k)] : 0);
 function runJob(S: GameState, j: Job, cid?: NpcId | null) {
   const s = S,
     loc = s.sel,
@@ -97,7 +107,10 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
     } else heat(S, loc, x);
   };
   const nOdds = sort.odds ? n : 0,
-    nPay = sort.pay ? n : 0;
+    nPay = sort.pay ? n : 0,
+    sk = cid ? undefined : skillOf(j),
+    practised = skillOdds(S, sk);
+  if (sk) s.skill = { ...(s.skill || {}), [sk]: ((s.skill || {})[sk] || 0) + 1 }; // tried, whatever comes of it
   draw(hm);
   if (
     chance(
@@ -105,7 +118,7 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
       'jobs',
       Math.min(
         0.95,
-        Math.max(0.15, j.p - T.jobs.repeatOdds * nOdds) +
+        Math.max(0.15, j.p - T.jobs.repeatOdds * nOdds + practised) +
           (drv ? 0.15 : 0) +
           (j.busy && weekdayOf(S.day) === j.busy ? T.jobs.busyOdds : 0)
       )
@@ -179,4 +192,4 @@ function buyersFor(S: GameState, k: string): Buyers {
   const b = (SELL_TO[k] || SELL_TO.goods).filter(([id, loc]) => S.seen.includes(loc) && present(S, id));
   return { full: b.filter(x => x[2] >= 0.9).map(x => x[0]), less: b.filter(x => x[2] < 0.9).map(x => x[0]) };
 }
-export { runJob, buyersFor, jobRisk, attemptHeat, haulHeat };
+export { runJob, buyersFor, jobRisk, attemptHeat, haulHeat, skillOf, skillStage };

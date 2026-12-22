@@ -2140,6 +2140,50 @@ function main() {
     );
   }
 
+  console.log('Practice: each sort of crime is learnt by doing it');
+  {
+    // Every crime teaches its own sort, and only that sort: snatching phones does nothing for your shoplifting. The
+    // odds move with it (worse than the job's own the first time, better with practice), and the hint says so in words.
+    const M = load();
+    M.loadState({}, null, 21);
+    const S = M.S,
+      none = [];
+    for (const loc of Object.keys(M.LOCS)) {
+      S.sel = loc;
+      for (const a of M.ACTS[loc] || []) if (a.job && !a.skill) none.push(loc + ':' + a.id);
+    }
+    ok(!none.length, 'every job should be practice at some sort of crime: ' + none.join(', '));
+    const H = (loc, id) => M.hintOf(M.ACTS[loc].find(a => a.def && a.def.id === id)) || '';
+    ok(/never done this/.test(H('high', 'lift')), 'a first shoplift says you have never done it: ' + H('high', 'lift'));
+    const lift = M.ACTS.high.find(a => a.def && a.def.id === 'lift').def,
+      snatch = M.ACTS.high.find(a => a.def && a.def.id === 'snatch').def;
+    S.sel = 'high';
+    for (let i = 0; i < 12; i++) {
+      S.goods = [];
+      M.runJob(snatch, null);
+    }
+    ok(/never done this/.test(H('high', 'lift')), 'snatching phones should teach nothing about shoplifting');
+    ok(!/never done this/.test(H('high', 'snatch')), 'snatching phones should teach snatching: ' + H('high', 'snatch'));
+    const rate = n => {
+      let won = 0;
+      for (let i = 0; i < 400; i++) {
+        M.loadState({}, null, 100 + i);
+        M.S.sel = 'high';
+        M.S.skill = n ? { shoplifting: n } : {};
+        M.S.area = {};
+        M.runJob(lift, null);
+        won += M.S.goods.length;
+      }
+      return won / 400;
+    };
+    const green = rate(0),
+      old = rate(25);
+    ok(
+      green < lift.p - 0.04 && old > lift.p + 0.06,
+      `practice should move the odds: never done ${green}, practised ${old}, the job's own ${lift.p}`
+    );
+  }
+
   console.log('"Make your move" says what is missing');
   {
     // The gate is how much of a name you are to the boss, not how close you are: warm with Shona or not, the hint

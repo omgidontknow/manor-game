@@ -48,6 +48,10 @@ const T = {
     repeatPay: 0.85,
     repeatPayCap: 5, // pay multiplies by this per repeat, up to the cap
     repeatOdds: 0.08, // success chance lost per repeat
+    // Practice (sim/jobs.ts): jobs you've done yourself of the same sort. Never done: worse odds than the job's own;
+    // then the job's own odds, then a little better at each step. INVENTED numbers; the idea is plain learning.
+    skillSteps: [1, 4, 10, 20] as number[], // done this many times or more: the next stage
+    skillOdds: [-0.1, 0, 0.04, 0.08, 0.12] as number[], // what each stage adds to the odds (stage 0: never done)
     crewShare: 0.7, // what you keep when crew do the job
     crewArrestMax: 0.35,
     crewArrestPer: 0.03, // crew arrest chance per point of (place attention + their own heat)
