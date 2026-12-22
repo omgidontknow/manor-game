@@ -45,6 +45,26 @@ def run(seed=3, steps=150, w=390, h=844):
         pg.click('#diaryMore'); n.append(pg.locator('#diary details').count())
         pg.click('#diaryLess'); n.append(pg.locator('#diary details').count())
         if n != [5, 12, 5]: fails.append(f'History should show 5 days, then 12, then 5 again: got {n}')
+        # The Phone tab is message threads (mobile step 5): one per sender, newest first, the dealer's phone its own
+        # thread, messages oldest first inside, only texts (not things said in person), an open thread stays open across a
+        # redraw, and without a burner the tab says so.
+        pg.evaluate("""()=>{const M=window.__manor,S=M.S,d=S.day;S.burner=0;S.diary=[
+          {day:d-1,lines:[],word:[['Jaz','Two.','text'],['','x',''],['',{k:'phoneRang',n:2,cash:80,grew:false,out:false},'line']],earned:0,spent:0,repaid:0,debt:0,end:0,arrest:false},
+          {day:d-2,lines:[],word:[['Sully','Said in person.','line'],['Jaz','One.','text']],earned:0,spent:0,repaid:0,debt:0,end:0,arrest:false},
+          {day:d-3,lines:[],word:[['Sully','Old text.','text']],earned:0,spent:0,repaid:0,debt:0,end:0,arrest:false}];M.render()}""")
+        pg.click('#tab-phone')
+        names = pg.eval_on_selector_all('.thread summary b', 'els=>els.map(e=>e.textContent)')
+        if names != ['Jaz', "Dealer's phone", 'Sully']: fails.append(f'threads should be Jaz, the dealer\'s phone, Sully: got {names}')
+        pg.click('.thread summary')
+        bub = pg.eval_on_selector_all('.thread[open] .bubble', 'els=>els.map(e=>e.textContent)')
+        if bub != ['One.', 'Two.']: fails.append(f"Jaz's thread should read One. then Two.: got {bub}")
+        pg.evaluate("window.__manor.render()")
+        if not pg.is_visible('.thread[open] .bubble'): fails.append('a redraw closed an open thread')
+        if 'Said in person' in pg.inner_text('#texts'): fails.append('something said in person shows as a text')
+        if not pg.is_visible('.nophone'): fails.append('without a burner the Phone tab should say so')
+        pg.evaluate("(()=>{const M=window.__manor;M.S.burner=M.S.day+3;M.S.diary=[];M.render()})()")
+        if pg.is_visible('.nophone') or 'No messages yet' not in pg.inner_text('#texts'): fails.append('with a burner and no texts the tab should say no messages yet')
+        pg.click('#tab-today')
         # The night report is cards (mobile step 4): an arrest first, Next steps through them and closes after the last,
         # a swipe moves the dots, a card with nothing to say is left out, and the text stays selectable.
         pg.evaluate("()=>{const M=window.__manor,S=M.S;S.facts={hoodie:{w:9,known:true},retailcctv:{w:7}};S.knock=S.day-1;S.slot=3;M.endDay();S.event=null;M.save()}")

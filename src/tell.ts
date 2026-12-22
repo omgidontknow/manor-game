@@ -135,6 +135,12 @@ const TELL: Tellers = {
   landed: f => `It landed. ${money(f.cash)}, like I said.`,
   phoneRang: f =>
     `The dealer's phone rang. You sold ${f.n} deal${f.n > 1 ? 's' : ''} for ${money(f.cash)}.${f.grew ? " A new number, too: word's getting round." : ''}${f.out ? " That's you out." : ''}`,
+  phoneDry: f =>
+    f.gone
+      ? "The dealer's phone has gone quiet. Those customers buy elsewhere now."
+      : "The dealer's phone kept ringing. You had nothing to sell, and one customer won't call again.",
+  phoneSeized: () =>
+    "When they arrested you, the police kept the dealer's phone. Its customers will buy elsewhere now.",
   gossip: f => `${f.who}: “${f.said}”`,
   news: f => {
     const when = f.d === f.day ? 'today' : daysAgo(f.day, f.d);

@@ -146,6 +146,20 @@ svg.map{display:block;width:100%;height:auto}
 .card h3{font-size:24px;margin-bottom:8px}
 .card ul{margin:0;padding-left:18px}.card li{margin:4px 0}
 .empty{color:var(--dim)}
+/* The burner's messages: threads like a phone's (src/ui/cards.tsx Texts). */
+.card .threads{list-style:none;margin:0;padding:0}.threads>li{margin:0;border-top:1px solid var(--line)}.threads>li:first-child{border-top:0}
+.thread summary{list-style:none;display:flex;gap:10px;align-items:center;cursor:pointer;min-height:52px;padding:6px 0}
+.thread summary::-webkit-details-marker{display:none}
+.tav{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1.5px solid var(--line);font:700 17px "Barlow Condensed",sans-serif;color:var(--dim)}
+.tbody{flex:1;display:grid;min-width:0}.tbody b{font-weight:600}
+.tlast{color:var(--dim);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thread time{flex:none;align-self:start;margin-top:4px;font-size:12px;color:var(--dim)}
+.thread.fresh .tav{border-color:var(--brick);color:var(--brick)}.thread.fresh time{color:var(--brick);font-weight:600}
+.thread[open] .tlast{display:none}
+.card .bubbles{list-style:none;margin:2px 0 12px 46px;padding:0;display:grid;gap:6px;justify-items:start}
+.bubble{background:var(--bg);border-radius:4px 14px 14px 14px;padding:8px 12px;max-width:92%;font-size:15px;margin:0!important}
+.bday{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin:6px 0 0!important}
+.nophone{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:var(--bg);color:var(--dim);font-size:14px}
 /* A section with nothing in it yet is one quiet line, not a box of its own. */
 .card ul:has(>li.empty:only-child){padding-left:0;list-style:none}
 .card h3:has(+ul>li.empty:only-child){font-size:17px;color:var(--dim);margin-bottom:0}
@@ -186,6 +200,7 @@ svg.map{display:block;width:100%;height:auto}
   <div class="card" data-pane="today"><h3>Today</h3><ul id="log"></ul><h3 style="margin-top:16px">History</h3><div id="diary"></div></div>
   <div class="card" data-pane="you"><h3>On you</h3><ul id="stash"></ul></div>
   <div class="card" data-pane="phone"><h3>Jobs on</h3><ul id="jobs"></ul></div>
+  <div class="card" data-pane="phone"><h3>Messages</h3><div id="texts"></div></div>
   <div class="card" data-pane="crew"><h3>Your crew</h3><ul id="crew"></ul><h3 style="margin-top:14px">Your patch</h3><ul id="patch"></ul></div>
   <div class="card" data-pane="you"><h3>What people say about you</h3><ul class="mem" id="talkabout"></ul></div>
   <div class="card" data-pane="you"><h3>What you've heard the police know</h3><ul id="heard"></ul><p class="who" style="margin-top:8px">Only what people have told you. They may know more.</p></div>

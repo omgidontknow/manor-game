@@ -89,22 +89,12 @@ function lineDay(S: GameState, news: Said[], arrest: unknown) {
   const P = T.money.line;
   if (arrest) {
     S.line = null;
-    news.push([
-      '',
-      "When they arrested you, the police kept the dealer's phone. Its customers will buy elsewhere now.",
-      { must: 1, channel: 'line' }
-    ]);
+    news.push(['', { k: 'phoneSeized' }, { must: 1, channel: 'line' }]);
     return;
   }
   if (S.supply <= 0) {
     L.c--;
-    news.push([
-      '',
-      L.c > 0
-        ? "The dealer's phone kept ringing. You had nothing to sell, and one customer won't call again."
-        : "The dealer's phone has gone quiet. Those customers buy elsewhere now.",
-      { must: 1, channel: 'line' }
-    ]);
+    news.push(['', { k: 'phoneDry', gone: L.c <= 0 }, { must: 1, channel: 'line' }]);
     if (L.c <= 0) S.line = null;
     return;
   }

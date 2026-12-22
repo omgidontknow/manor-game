@@ -249,6 +249,15 @@ function check(R_) {
       { k: 'phoneRang', n: 2, cash: 50, grew: true, out: true },
       "The dealer's phone rang. You sold 2 deals for £50. A new number, too: word's getting round. That's you out."
     ],
+    [
+      { k: 'phoneDry', gone: false },
+      "The dealer's phone kept ringing. You had nothing to sell, and one customer won't call again."
+    ],
+    [{ k: 'phoneDry', gone: true }, "The dealer's phone has gone quiet. Those customers buy elsewhere now."],
+    [
+      { k: 'phoneSeized' },
+      "When they arrested you, the police kept the dealer's phone. Its customers will buy elsewhere now."
+    ],
     [{ k: 'landed', cash: 400 }, 'It landed. £400, like I said.'],
     [{ k: 'unpaid', cash: 40 }, "Where's my £40? I don't work for free."],
     [{ k: 'tipWon', cash: 120 }, 'It came off. £120.'],

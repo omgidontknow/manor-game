@@ -22,6 +22,7 @@ import { arrestShort, lineText, words } from '../tell.ts';
 import { $, wordList } from './dom.ts';
 import { Line, byDay, cap } from './bits.tsx';
 import type { ComponentChildren } from 'preact';
+import type { Words } from '../types.ts';
 
 // The burner in the status bar: when it runs out, or that you haven't got one (once it matters).
 function Burner() {
@@ -247,6 +248,75 @@ function Jobs() {
   );
 }
 
+// The burner's messages, a thread per sender like a real phone: texts (tips with where they are), and the dealer's
+// phone as its own thread. Read from History (the last 90 nights), so nothing new is kept. Newest thread first;
+// a thread with something from last night is marked new. Each thread opens and closes on its own.
+const DEALER = new Set(['phoneRang', 'phoneDry', 'phoneSeized']);
+type Msg = { d: number; t: Words; note?: string };
+function threads() {
+  const by = new Map<string, Msg[]>();
+  for (const day of S.diary || [])
+    for (const w of wordList(day.word)) {
+      const dealer = typeof w[1] === 'object' && DEALER.has(w[1].k);
+      if (w[2] !== 'text' && !dealer) continue;
+      const who = dealer ? "Dealer's phone" : w[0];
+      if (!by.has(who)) by.set(who, []);
+      by.get(who)!.unshift({ d: day.day, t: w[1], note: w[3] }); // History is newest first: read oldest first
+    }
+  return [...by.entries()]
+    .map(([who, ms]) => ({ who, ms, last: ms[ms.length - 1] }))
+    .sort((a, b) => b.last.d - a.last.d);
+}
+function Texts() {
+  const ts = threads(),
+    on = S.burner > S.day;
+  return (
+    <>
+      {on ? null : (
+        <p class="nophone">
+          No burner. Texts can't reach you without one, so people tell you in person instead. Bernie sells them at
+          Lyle's Pawn & Gold.
+        </p>
+      )}
+      {ts.length ? (
+        <ul class="threads">
+          {ts.map(th => (
+            <li key={th.who}>
+              <details class={'thread' + (th.last.d >= S.day - 1 ? ' fresh' : '')}>
+                <summary>
+                  <span class="tav" aria-hidden="true">
+                    {th.who.charAt(0)}
+                  </span>
+                  <span class="tbody">
+                    <b>{th.who}</b>
+                    <span class="tlast">{words(th.last.t)}</span>
+                  </span>
+                  <time>{th.last.d >= S.day - 1 ? 'Last night' : dateShort(th.last.d)}</time>
+                </summary>
+                <ol class="bubbles">
+                  {th.ms.map((m, i) => (
+                    <>
+                      {i === 0 || th.ms[i - 1].d !== m.d ? (
+                        <li class="bday">{m.d >= S.day - 1 ? 'Last night' : dateShort(m.d)}</li>
+                      ) : null}
+                      <li class="bubble">
+                        {words(m.t)}
+                        {m.note ? <span class="tipwhere">★ {m.note}</span> : null}
+                      </li>
+                    </>
+                  ))}
+                </ol>
+              </details>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="empty">No messages yet.{on ? ' Texts come in at night.' : ''}</p>
+      )}
+    </>
+  );
+}
+
 function Crew() {
   const cr = keys(NPCS).filter(id => N(S, id).crew);
   if (!cr.length) return <li class="empty">Nobody yet. Jaz, Ricky, Nadia and Sully might be persuaded.</li>;
@@ -349,4 +419,4 @@ function Heard() {
   );
 }
 
-export { StatusLine, Talk, Today, Diary, OnYou, Jobs, Crew, Patch, Heard };
+export { StatusLine, Talk, Today, Diary, OnYou, Jobs, Texts, Crew, Patch, Heard };

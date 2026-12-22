@@ -6,7 +6,7 @@ import { S } from '../current.ts';
 import { $ } from './dom.ts';
 import { drawMap } from './map.ts';
 import { Panel } from './panel.tsx';
-import { Crew, Diary, Heard, Jobs, OnYou, Patch, StatusLine, Talk, Today } from './cards.tsx';
+import { Crew, Diary, Heard, Jobs, OnYou, Patch, StatusLine, Talk, Texts, Today } from './cards.tsx';
 import { Playtest } from './playtest.tsx';
 import { redrawSheet } from './sheet.tsx';
 import { Tabs, showPanes } from './tabs.tsx';
@@ -21,6 +21,7 @@ const PARTS: [string, () => VNode][] = [
   ['diary', () => <Diary />],
   ['stash', () => <OnYou />],
   ['jobs', () => <Jobs />],
+  ['texts', () => <Texts />],
   ['crew', () => <Crew />],
   ['patch', () => <Patch />],
   ['heard', () => <Heard />],

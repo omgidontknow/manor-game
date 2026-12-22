@@ -144,6 +144,13 @@ Steps 1 and 2 give most of the improvement.
   The smoke test checks the arrangement at 1280×800 and 1920×1000, no page scroll, one tab's cards, End the day in view,
   and that a wheel zoom keeps the place under the pointer.
 
+- **22 December 2026: step 5 done (the Phone tab as threads).** Under Jobs on, a Messages card: a thread per sender,
+  newest first, like a phone. Texts only (things said in person stay in the night report and History), and the
+  dealer's phone as its own thread. A thread with something from last night is marked. Each opens on its own and
+  reads oldest first, by night. Built from History (90 nights), so the game keeps nothing new; the dealer's phone
+  messages became happenings so the thread can tell them apart. Without a burner the tab says so and where to get one.
+  Bot games show texts are rare: a tip comes by text only from someone close to you.
+
 ## Questions for you
 Answered by the owner, 22 December 2026:
 1. **Tab names:** Map · Today · Phone · You · Crew. "Phone" stays.

@@ -81,6 +81,8 @@ export type Happened =
   | { k: 'unpaid'; cash: number } // said: a crew member you didn't pay
   | { k: 'landed'; cash: number } // said: a stake that paid off
   | { k: 'phoneRang'; n: number; cash: number; grew: boolean; out: boolean }
+  | { k: 'phoneDry'; gone: boolean } // the dealer's phone rang with nothing to sell; gone: the last customer gave up
+  | { k: 'phoneSeized' } // arrested: the police kept the dealer's phone
   | { k: 'gossip'; who: string; said: string }
   | { k: 'news'; teller: string; by: string; said: Words; d: number; day: number }
   | { k: 'retold'; by: string; teller: string; said: Words; d: number; day: number; hearsay: boolean } // news heard late, secondhand
