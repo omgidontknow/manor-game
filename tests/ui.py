@@ -96,6 +96,14 @@ def run(seed=3, steps=150, w=390, h=844):
         if place['gly'] < place['locs'] - place['homes'] - 2: fails.append(f"each place should show what it is: {place['gly']} drawings for {place['locs']} places")
         drawn = sorted(re.findall(r'<text[^>]*class="[^"]*\brn\b[^"]*"[^>]*>([^<]*)<', open('src/content/mapart.ts').read()))
         if sorted(place['names']) != drawn: fails.append(f"street names should appear as drawn, once each: {sorted(place['names'])}")
+        # Places you hold carry a tag, and only those; the key explains it once there is one.
+        tags = "(()=>{const M=window.__manor,S=M.S;S.lockup=0;S.rk={};S.ar.corners={};M.render();return [document.querySelectorAll('#map .tag').length,document.getElementById('key').textContent.includes('Yours')]})()"
+        t0 = pg.evaluate(tags); t1 = pg.evaluate(tags.replace('S.ar.corners={};', "S.ar.corners={rec:'you'};"))
+        if t0 != [0, False] or t1 != [1, True]: fails.append(f'a corner you hold should be tagged on the map (and in the key): {t0} then {t1}')
+        # What you've heard the police know is stamped as hearsay once there's something, and the stamp is selectable text.
+        pg.evaluate("(()=>{const M=window.__manor,S=M.S;S.facts.hoodie={w:9,known:true};M.render()})()")
+        st = pg.evaluate("(()=>{const s=document.querySelector('#heard .stamp');return s&&[s.textContent.trim(),getComputedStyle(s).userSelect]})()")
+        if not st or st[0] != 'Hearsay' or st[1] == 'none': fails.append(f'heard police facts should carry a selectable hearsay stamp: {st}')
         pg.evaluate("(()=>{const M=window.__manor;M.S.slot=0;M.render()})()")
         # Reload with a night report waiting, so the sheet opens with it (and must close once it's dealt with).
         pg.evaluate("()=>{const M=window.__manor;M.S.event=null;M.S.slot=3;M.endDay();M.save()}"); pg.reload(); pg.wait_for_timeout(300)
@@ -131,6 +139,7 @@ def run(seed=3, steps=150, w=390, h=844):
         pg.evaluate("()=>{const M=window.__manor,S=M.S;S.facts={hoodie:{w:9,known:true},retailcctv:{w:7}};S.knock=S.day-1;S.slot=3;M.endDay();S.event=null;M.save()}")
         pg.reload(); pg.wait_for_timeout(300)
         cards = pg.eval_on_selector_all('#rCards .rcard', 'els=>els.map(e=>e.getAttribute("aria-label"))')
+        if not pg.evaluate("document.getElementById('sheet').classList.contains('wet')"): fails.append('the night report should be on a wet night')
         want = ['Arrested', 'The money'] + [c for c in ['What happened', 'Word on the street'] if c in cards]
         if cards != want: fails.append(f'report cards should be the arrest, then the money, ...: got {cards}')
         dots = lambda: pg.get_attribute('.dots', 'aria-label')

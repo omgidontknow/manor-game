@@ -6,6 +6,10 @@ import { S } from '../current.ts';
 import { streetLevel } from '../reveal.ts';
 import { locOf } from '../sim/people.ts';
 import { homeLoc } from '../sim/home.ts';
+import { myCorners } from '../sim/arches.ts';
+import { firmsYouControl } from '../sim/own.ts';
+import { CORNER_LOC, FIRMS } from '../content/world.ts';
+import { RACKETS } from '../content/rackets.ts';
 import { $ } from './dom.ts';
 import { save } from './platform.ts';
 import { dispatch } from './dispatch.ts';
@@ -83,6 +87,20 @@ if (typeof document !== 'undefined' && document.fonts) {
   document.fonts.ready.then(again);
   document.fonts.addEventListener?.('loadingdone', again);
 }
+// Your territory: corners you hold, your lock-up, where your rackets are run from, and the bases of firms you run.
+function heldPlaces(): Set<PlaceId> {
+  const out = new Set<PlaceId>(myCorners(S).map(k => CORNER_LOC[k]));
+  if (S.lockup) out.add('lockup');
+  Object.keys(S.rk || {}).forEach(k => RACKETS[k] && out.add(RACKETS[k].where as PlaceId));
+  firmsYouControl(S).forEach(c => c.f !== 'own' && FIRMS[c.f] && out.add(FIRMS[c.f].base));
+  return out;
+}
+// A tag sprayed by a place you hold, like a crew's mark on a wall: a crown over a looped scrawl, with a haze of
+// overspray. Under the place's dot and name, so it never hides them.
+const TAG =
+  'M-3 -4.4 L-1.6 -6.6 L0 -4.8 L1.6 -6.6 L3 -4.4 M-5.6 1.8 C-5 -3.6 -1.6 -3.8 -0.6 0.6 C0.4 4.6 3.2 3.6 4.2 -1.8 M-6.4 4.6 Q0 2.6 6.6 3.6';
+const tagAt = (x: number, y: number, k: number) =>
+  `<g class="tag" transform="translate(${x} ${y}) rotate(-9) scale(${k * 1.25})"><path class="spray" d="${TAG}"/><path d="${TAG}"/></g>`;
 function drawMap() {
   const look = S.mapStyle === 'crew' ? 'crew' : S.mapStyle === 'night' ? 'night' : 'day';
   const [vx, vy, vw, vh] = curView(),
@@ -100,6 +118,11 @@ function drawMap() {
   // Places you've never been to are drawn faint until you go; your flat has a house in its dot.
   const home = homeLoc(S),
     been = new Set<PlaceId>([...(S.been || []), S.sel, S.loc, ...(home ? [home] : [])]);
+  const held = heldPlaces(),
+    tags = seen
+      .filter(id => held.has(id))
+      .map(id => tagAt(LOCS[id].x + 1 * k, LOCS[id].y - 16 * k, k))
+      .join('');
   const pts = seen
     .map(id => {
       const l = LOCS[id],
@@ -174,7 +197,7 @@ function drawMap() {
   const svg = $('map');
   keepMood(svg);
   svg.setAttribute('viewBox', `${vx} ${vy} ${vw} ${vh}`);
-  svg.innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>${MOODS}${look === 'day' ? DECO_DEFS : ''}</defs>${look === 'day' ? BG_BASE + DECO_OVER : BG}${look === 'night' ? WIN : ''}${look === 'day' ? mood(vx, vy, vw, vh) + litWindows(litWas ?? String(LIT_OF[Math.min(S.slot, 3)])) : ''}${glow}${boros}${pts}${extra}`;
+  svg.innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>${MOODS}${look === 'day' ? DECO_DEFS : ''}</defs>${look === 'day' ? BG_BASE + DECO_OVER : BG}${look === 'night' ? WIN : ''}${look === 'day' ? mood(vx, vy, vw, vh) + litWindows(litWas ?? String(LIT_OF[Math.min(S.slot, 3)])) : ''}${glow}${boros}${tags}${pts}${extra}`;
   const wrap = $('mapwrap');
   wrap.classList.toggle('crew', look === 'crew');
   wrap.classList.toggle('night', look === 'night');
@@ -214,7 +237,8 @@ function drawMap() {
               '<circle r="5" style="fill:var(--panel);stroke:var(--dim)" stroke-width="1.5"/><circle r="9.5" fill="none" style="stroke:var(--brick)" stroke-width="1.5" stroke-dasharray="3 3"/>'
             ),
             'Police about (bigger ring: crawling with police)'
-          ]
+          ],
+          ...(tags ? [[sw(tagAt(0, 0, 1.25)), 'Yours: a corner, racket, lock-up or firm you run']] : [])
         ]
   )
     .map(([i, t]) => `<li>${i}${t}</li>`)

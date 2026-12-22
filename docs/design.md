@@ -220,6 +220,8 @@ No two places share a map label (Kilnfield station and Ashby Rise station, not t
 
 **The day map as a place** (`src/ui/mapdeco.ts`). Every building casts a shadow and has a roof, in three tones; tower blocks on the estates are darker with rows of windows; shops near the High Street, the parade and the market have coloured awnings. Each place's dot holds a small drawing of what it is (a pint for a pub, a train, a lock-up, a pawn sign). Cars drive the main roads both ways and a few people walk near the shops (hidden zoomed right out and for anyone who asks for less motion). Windows light up as the evening comes in, fading like the light. All of it follows from the drawing: no dice, the same every game. Street names stay on top.
 
+**The criminal feel.** Places you hold (corners, your lock-up, where your rackets run, the bases of firms you run) carry a sprayed tag above their dot, on every map look, and the key explains it once there is one. The night's report comes on a wet night: dark, streetlight from above, rain on the glass, whatever the theme. An arrest card looks like it came off a camera, with grain and scan lines. What you've heard the police know is set out like a leaked file: typed on ruled paper and stamped "Hearsay", which is what it is. No redaction: a blacked-out line would hint at police knowledge you haven't heard, which is a meter by the back door. Motion stops for anyone who asks for less.
+
 ## Economy
 
 Money comes in as cash (packages, dealing, tips) or as stolen goods that must be sold to a fence. Everything the player holds is carried on them and can be seized.

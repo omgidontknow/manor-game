@@ -335,6 +335,7 @@ function show(v: View) {
   view = v;
   draw(v ? <Sheet v={v} /> : null, $('sheet'));
   $('modal').classList.toggle('open', !!v);
+  $('sheet').classList.toggle('wet', !!v && v.k === 'report'); // the night's report, on a wet night
 }
 function showReport() {
   if (!S.report) return;

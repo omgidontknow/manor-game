@@ -462,8 +462,12 @@ function Patch() {
 
 function Heard() {
   const known = Object.keys(S.facts).filter(k => S.facts[k].known);
+  // set out like a leaked file: typed, with a stamp that says what it is (hearsay: what people have told you)
   return known.length ? (
     <>
+      <li class="stamp" aria-hidden="true">
+        Hearsay
+      </li>
       {known.map(k => (
         <li>{words(factText(S, k))}</li>
       ))}
