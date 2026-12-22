@@ -176,7 +176,11 @@ function soldLog(S: GameState, sold: Good[], sale: Happened, c: string) {
   const got = [...new Set(es)];
   S.today = S.today.filter(x => !got.includes(x));
   // "Got a phone. Bernie took it for £48."
-  return log(S, { k: 'withGot', got, sale, it: sold.length === 1 ? itemOf(sold[0]) : null }, c);
+  const e = log(S, { k: 'withGot', got, sale, it: sold.length === 1 ? itemOf(sold[0]) : null }, c);
+  // A line that stands in for others keeps their tip, so the night report can still fold the tip in with it.
+  const tipped = got.find(x => x.tip);
+  if (tipped) Object.assign(e, { tip: tipped.tip, part: tipped.part, who: tipped.who, what: tipped.what });
+  return e;
 }
 const reps = (S: GameState, id: string, loc: PlaceId) =>
   S.hist.filter(h => h.a === id && h.loc === loc && S.day - h.d < 7).length;

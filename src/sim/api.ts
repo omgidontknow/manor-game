@@ -202,6 +202,7 @@ const sendCrew = cur(R.sendCrew);
 const setRole = cur(R.setRole);
 const setRoleFor = cur(R.setRoleFor);
 const soldLog = cur(R.soldLog);
+const foldTips = R.foldTips; // lines only, no game
 const soldOrderElsewhere = cur(R.soldOrderElsewhere);
 const soldRecently = cur(R.soldRecently);
 const speak = cur(R.speak);
@@ -429,6 +430,7 @@ export {
   setRole,
   setRoleFor,
   soldLog,
+  foldTips,
   soldOrderElsewhere,
   soldRecently,
   speak,

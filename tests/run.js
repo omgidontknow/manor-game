@@ -2045,6 +2045,29 @@ function main() {
   );
   ok(tc > gc, 'varied play should end better off than grinding');
   ok(tc > 0, 'varied play should stay solvent');
+  console.log('A tip, the job and the sale are one line');
+  {
+    // Jaz tips you, you take the scooter, Bernie buys it the same day. The sale joins the line that got the scooter,
+    // and that joined line is still the tip's, so the night report folds the lot into one: "★ Jaz's tip, …: Got the
+    // scooter. Bernie took it for £102." Any line that stands in for others keeps their tip.
+    const M = load();
+    M.loadState({}, null, 21);
+    const S = M.S;
+    S.today = [];
+    const heard = M.log({ k: 'line', t: 'Jaz: “A scooter left running outside the chicken shop.”' }, '');
+    Object.assign(heard, { tip: 'scooter', part: 'heard', who: 'jaz', what: 'Take the scooter' });
+    const got = M.log({ k: 'line', t: 'Got scooter.' }, 'good');
+    Object.assign(got, { tip: 'scooter', part: 'done', who: 'jaz', what: 'Take the scooter' });
+    const g = { n: 'scooter', v: 102, k: 'scooter', gotId: got.id, gotDay: S.day };
+    S.goods.push(g);
+    M.soldLog([g], { k: 'line', t: 'Bernie took it for £102.' }, 'good');
+    const out = M.foldTips(S.today);
+    ok(
+      out.length === 1 && out[0].f.k === 'tipDone',
+      `the tip and its sale should be one line, got ${out.length}: ${out.map(l => l.f.k)}`
+    );
+  }
+
   console.log('Arrests and the money table');
   {
     // Every night, across the bots: the money table adds up (seized cash and rent you couldn't pay included). Every
