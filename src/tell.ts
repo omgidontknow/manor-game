@@ -102,6 +102,7 @@ const TELL: Tellers = {
     f.walked
       ? `${short(f.who)} laughs. “Then find someone else.” They've walked.`
       : `${short(f.who)} says nothing. Which says plenty.`,
+  runsOwn: f => `Runs ${f.firm} for you`,
   groupView: f => {
     const C = f.group;
     return {

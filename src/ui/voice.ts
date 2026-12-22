@@ -1,4 +1,5 @@
 // ---------- NPC voices: Claude writes what people say. The rules still decide what happens. ----------
+import { roleText } from '../menu.ts';
 import { NPCS } from '../content/people.ts';
 import { VOICES } from '../content/voices.ts';
 import { N, short } from '../state.ts';
@@ -40,7 +41,7 @@ async function voice(id: NpcId, action: string, lines: LogLine[] | undefined) {
         .join('\n') || 'nothing yet';
   const pat = memPattern(S, id, now);
   const prompt = `You write one line of spoken dialogue for a character in "Manor", a grounded crime game set in Thamesford, a fictional London-style city.
-Character: ${d.n}, ${role(S, id)}. Traits: ${d.tr.join(', ')}.
+Character: ${d.n}, ${roleText(id, S.npc[id].role)}. Traits: ${d.tr.join(', ')}.
 ${VOICES[id] ? `How they talk: ${VOICES[id].speech}. They would never: ${VOICES[id].never}. What they care about: ${VOICES[id].cares}.` : ''}
 ${(x.said || []).length ? `Lines they've said to the player before (stay consistent with these, don't repeat them): ${x.said!.map(s => '"' + s.t + '"').join(' ')}` : ''}
 How they feel about the player right now: ${mood(S, id)} (trust ${x.t.toFixed(1)}, fear ${x.fe.toFixed(1)}, respect ${x.r.toFixed(1)}, each from -10 to 10).

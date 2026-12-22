@@ -52,8 +52,8 @@ function playByCommands(R, strategy, seed, days, opts, onDay) {
     if (choice) {
       if (choice.person) {
         send({ type: 'meet', who: choice.person });
-        send({ type: 'ask', who: choice.person, i: choice.i, l: choice.a.l });
-      } else send({ type: 'act', i: choice.i, l: choice.a.l });
+        send({ type: 'ask', who: choice.person, i: choice.i, l: M.keyOf(choice.a.l) });
+      } else send({ type: 'act', i: choice.i, l: M.keyOf(choice.a.l) });
     } else send({ type: 'endDay' }); // nothing this bot can do: it ends the day (play() does this by using up the day)
     if (M.dayOver() && !M.S.report) send({ type: 'endDay' });
     if (M.S.report) send({ type: 'dismiss' });
@@ -151,7 +151,7 @@ function check(R) {
       for (let d = 0; d < 3; d++) {
         send({ type: 'go', at: 'station' });
         const i = M.actsFor('station').findIndex(a => a.def && (!a.ok || a.ok(M.S)));
-        if (i >= 0) send({ type: 'send', who: 'jaz', i, l: M.actsFor('station')[i].l });
+        if (i >= 0) send({ type: 'send', who: 'jaz', i, l: M.keyOf(M.actsFor('station')[i].l) });
         send({ type: 'endDay' });
         send({ type: 'dismiss' });
       }

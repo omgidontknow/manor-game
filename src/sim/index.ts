@@ -5,6 +5,13 @@ export * from './rules.ts';
 export * as rules from './rules.ts';
 export { S, setS } from '../current.ts';
 export { TELL, tell, lineText, saidIn, words } from '../tell.ts';
+export { MENU, labelOf, labelText, doingText, roleText } from '../menu.ts';
+import { hintOf as hintIn } from '../menu.ts';
+import { S as cur } from '../current.ts';
+import type { Action, GameState } from '../types.ts';
+// A menu entry's hint, at this moment of the game being played (or of the state given).
+export const hintOf = (a: Action, s: GameState = cur) => hintIn(a, s);
+export { keyOf } from '../offer.ts';
 export {
   loadState,
   step,
@@ -55,7 +62,6 @@ export {
   cornerOf,
   cornerRentDay,
   coup,
-  coupHint,
   coupOdds,
   crewCanWork,
   crewFree,
@@ -230,7 +236,6 @@ export {
   visit,
   wageOf,
   weekday,
-  whenVan,
   buyersFor,
   whoIs,
   wordOnStreet

@@ -623,12 +623,12 @@ function initVerbs() {
         const d = (a.src && a.src.do) || a.do,
           v = d && d[0];
         if (!v || !SELLS[v[0]]) return;
-        const base = a.l,
+        const base = a.l as string, // content's words
           to = (base.match(/ (to|at|through) .*$/) || [''])[0];
         // The label is worked out from the state each time the place's actions are listed (actsFor).
         a.label = (S: GameState) => {
           const g = SELLS[v[0]](S, ...(v.slice(1) as string[]));
-          return g.length === 1 ? `Sell ${theItem(g[0])}${to}` : base;
+          return g.length === 1 ? { k: 'sellOne', item: itemOf(g[0]), to } : base;
         };
       })
     );

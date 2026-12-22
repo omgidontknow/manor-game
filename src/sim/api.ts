@@ -64,7 +64,6 @@ const hasCrew = cur(R.hasCrew);
 const cornerOf = cur(R.cornerOf);
 const cornerRentDay = cur(R.cornerRentDay);
 const coup = cur(R.coup);
-const coupHint = cur(R.coupHint);
 const coupOdds = cur(R.coupOdds);
 const crewCanWork = cur(R.crewCanWork);
 const crewFree = cur(R.crewFree);
@@ -239,7 +238,6 @@ const vanOpen = cur(R.vanOpen);
 const visit = cur(R.visit);
 const wageOf = cur(R.wageOf);
 const weekday = cur(R.weekday);
-const whenVan = cur(R.whenVan);
 const buyersFor = cur(R.buyersFor);
 const whoIs = cur(R.whoIs);
 const wordOnStreet = cur(R.wordOnStreet);
@@ -293,7 +291,6 @@ export {
   cornerOf,
   cornerRentDay,
   coup,
-  coupHint,
   coupOdds,
   crewCanWork,
   crewFree,
@@ -468,7 +465,6 @@ export {
   visit,
   wageOf,
   weekday,
-  whenVan,
   buyersFor,
   whoIs,
   wordOnStreet

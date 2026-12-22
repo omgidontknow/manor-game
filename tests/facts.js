@@ -30,7 +30,14 @@ function check(R_) {
       !/(?:\.push\(\[|aboutYou\(\w+, \[|said\()\s*[^,\[\]()]+(?:\([^()]*\))?,\s*(?:[^,\[\]]*\?\s*)?`/.test(s),
       `${path.relative(SRC, f)} builds the words of news or a remark itself`
     );
+    // Nor is a menu entry: what it says, and its hint, are an offer the screen words (src/menu.ts) or fixed words.
+    ok(!/\b(?:l|h|hint): (?:\([^)]*\) => )?`/.test(s), `${path.relative(SRC, f)} builds a menu label or hint itself`);
+    ok(!/from '[./]*\/?menu\.ts'/.test(s) || f.endsWith('index.ts'), `${path.relative(SRC, f)} imports the menu words`);
   }
+  ok(
+    /from '[./]*\/?menu\.ts'/.test(fs.readFileSync(path.join(SRC, 'sim/index.ts'), 'utf8')),
+    'tests reach the menu words'
+  );
 
   // 2. The words for each kind. Every kind must be covered here or by the bots (see below).
   const corner = Object.keys(M.CORNERS)[0],
@@ -119,6 +126,7 @@ function check(R_) {
     [{ k: 'plotterWalks', who: 'dex' }, "Dex walks out. They'll turn up somewhere. Probably with Connie."],
     [{ k: 'plotterBought', who: 'dex' }, 'Dex takes the envelope and stops talking. For now.'],
     [{ k: 'groupView', group: 'The estate', view: 'Wary of you' }, 'The estate are wary of you. Watch yourself.'],
+    [{ k: 'runsOwn', firm: 'the Lock-up firm' }, 'Runs the Lock-up firm for you'],
     [{ k: 'copKnowsYou', cop: 'webb', hard: false }, 'DS Marcus Webb knows your face now. Asked me who you run with.'],
     [{ k: 'copKnowsYou', cop: 'reid', hard: true }, 'PC Hannah Reid has got it in for you. Stay out of her way.'],
     [{ k: 'raided', n: 2 }, 'Police kicked your door in at six this morning. They carried out 2 things in bags.'],

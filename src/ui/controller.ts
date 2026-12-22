@@ -6,6 +6,8 @@ import { setLastOut, voice } from './voice.ts';
 import { showEvent, showReport } from './sheet.tsx';
 import { render } from './render.tsx';
 import { dispatch } from './dispatch.ts';
+import { keyOf } from '../offer.ts';
+import { labelOf } from '../menu.ts';
 import type { StepOut } from '../sim/step.ts';
 import type { NpcId, PlaceId } from '../types.ts';
 
@@ -20,10 +22,10 @@ function pact(i: number) {
   const who = S.person!, // a person's page is open
     a = pacts(S, who)[i];
   if (!a) return;
-  const out = dispatch({ type: 'ask', who, i, l: a.l });
+  const out = dispatch({ type: 'ask', who, i, l: keyOf(a.l) });
   if (!out.ok) return;
   noteOut(out.n0);
-  voice(who, a.l, out.lines);
+  voice(who, labelOf(a), out.lines);
   render();
   if (out.dayEnded) showReport();
 }
@@ -31,7 +33,7 @@ function pact(i: number) {
 function act(i: number) {
   const a = actsFor(S, S.sel)[i];
   if (!a) return;
-  const out = dispatch({ type: 'act', i, l: a.l });
+  const out = dispatch({ type: 'act', i, l: keyOf(a.l) });
   if (!out.ok) return;
   noteOut(out.n0);
   after(out);
@@ -40,7 +42,7 @@ function act(i: number) {
 function send(who: NpcId, i: number) {
   const a = actsFor(S, S.sel)[i];
   if (!a) return;
-  const out = dispatch({ type: 'send', who, i, l: a.l });
+  const out = dispatch({ type: 'send', who, i, l: keyOf(a.l) });
   if (S.today.length > out.n0) noteOut(out.n0);
   render();
   if (out.dayEnded) showReport();

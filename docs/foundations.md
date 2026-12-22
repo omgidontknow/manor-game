@@ -330,6 +330,19 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
     phone and desktop) read the same, word for word. The one difference is a fix: the person page's "Your crew can't
     take jobs without a burner phone" hint now shows (it never did; see the backlog).
   - Preact 11.3 adds 37 KB to the page, 9 KB compressed (the page is built readable, not minified).
+- **Progress, 22 December 2026: step 9 part 2 done (menus are data). Step 9 done.** The rules no longer write menu
+  words. An action's label is an offer (`src/offer.ts`): what you could do and the facts that matter to it, such as who,
+  how much, until when, or why not. The screen words it in `src/menu.ts` (`labelOf`, `hintOf`), the way `src/tell.ts`
+  words happenings. Content's own labels and hints, and a few fixed words, stay as words.
+  - Changed to offers: everything on a person's page, corners and rackets, tips, home offers, the Thursday van and the
+    move on the boss. A crew member's status (`crewStatus`) and the job they did are data too.
+  - Commands now check an action by its key (`keyOf`) rather than its words, so rewording a menu no longer breaks a
+    replay. Command logs carry a version; one kept by an older page loads as "can't be replayed from the start".
+  - Fix: sending crew on a tip used to cross off every tip at that place worded the same. It now crosses off the one
+    they did (test in `tests/run.js`; the old code fails it).
+  - A lint in `tests/facts.js` stops the rules building a label or hint from a template, or importing the menu words.
+  - Checked: every menu, hint, role and crew status across 296 moments of 7 bot games matches the old build word for
+    word; the 364-screen comparison reads the same; the world baseline matches.
 
 After step 9, go back to the backlog, starting with the playtest balance pass and the phrasebank.
 

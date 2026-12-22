@@ -1,3 +1,4 @@
+import type { Doing } from '../offer.ts';
 import type { GameState } from '../types.ts';
 import { T } from '../tuning.ts';
 import { LOCS } from '../content/places.ts';
@@ -288,9 +289,8 @@ function pacts(S: GameState, id: NpcId): Action[] {
   const x = N(S, id),
     nm = short(id),
     A: Action[] = [];
-  if (id === 'webb' || id === 'nair')
-    return [{ l: `Try talking to ${nm}`, h: "They'll notice you", run: () => talk(S, id) }];
-  A.push({ l: `Talk to ${nm}`, h: x.met ? 'See how they are' : 'Introduce yourself', run: () => talk(S, id) });
+  if (id === 'webb' || id === 'nair') return [{ l: { k: 'tryTalk', who: id }, run: () => talk(S, id) }];
+  A.push({ l: { k: 'talk', who: id, met: !!x.met }, run: () => talk(S, id) });
   if (id === 'pike') {
     A.push({
       l: 'Slip Pike £100',
@@ -338,19 +338,13 @@ function pacts(S: GameState, id: NpcId): Action[] {
   }
   if (NPCS[id].police) return A;
   A.push({
-    l: `Bung ${nm} £20`,
-    h: x.met ? 'Money talks. Greedy people listen harder' : 'Meet them first',
+    l: { k: 'bung', who: id, cash: 20, met: !!x.met },
     ok: () => S.cash >= 20 && x.met,
     run: () => bung(S, id)
   });
   if (FAVOURS[id])
     A.push({
-      l: FAVOURS[id][0],
-      h: !x.met
-        ? 'Meet them first'
-        : letsYouHelp(S, id)
-          ? FAVOURS[id][1]
-          : `${nm} doesn't know you well enough to take your help yet`,
+      l: { k: 'favour', who: id, met: !!x.met, lets: !!letsYouHelp(S, id) },
       ok: () => letsYouHelp(S, id) && S.cash >= FAVOURS[id]![2],
       run: () => favour(S, id)
     });
@@ -362,8 +356,7 @@ function pacts(S: GameState, id: NpcId): Action[] {
       run: lookOutKai
     });
   A.push({
-    l: `Ask ${nm} what they've heard`,
-    h: x.met ? 'They need to trust you, or fear you' : 'Meet them first',
+    l: { k: 'askHeard', who: id, met: !!x.met },
     ok: () => x.met,
     run: () => ask(S, id)
   });
@@ -381,29 +374,24 @@ function pacts(S: GameState, id: NpcId): Action[] {
       .filter(r => S.ar.roles![r] !== id)
       .forEach(r =>
         A.push({
-          l: `Make ${nm} your ${ROLE_N[r]}`,
-          h:
-            S.ar.roles![r] && present(S, S.ar.roles![r])
-              ? `Free. ${short(S.ar.roles![r])} won't like losing it`
-              : 'Free',
+          l: {
+            k: 'makeRole',
+            who: id,
+            role: ROLE_N[r],
+            holder: S.ar.roles![r] && present(S, S.ar.roles![r]) ? S.ar.roles![r] : null
+          },
           free: 1,
           run: () => setRoleFor(S, id, r)
         })
       );
   if (canRecruit(S, id) && !x.crew)
     A.push({
-      l: `Ask ${nm} to join you`,
-      h: x.met ? 'Works best when they trust you' : 'Meet them first',
+      l: { k: 'join', who: id, met: !!x.met },
       ok: () => x.met,
       run: () => recruit(S, id)
     });
   A.push({
-    l: `Threaten ${nm}`,
-    h: !x.met
-      ? 'Meet them first'
-      : has(id, 'violent')
-        ? "They're likely to hit back"
-        : 'Fear works. People remember it',
+    l: { k: 'threaten', who: id, met: !!x.met, violent: !!has(id, 'violent') },
     ok: () => x.met,
     run: () => threaten(S, id)
   });
@@ -477,8 +465,7 @@ function sendCrew(S: GameState, cid: NpcId, i: number) {
   const a = actsFor(S, S.sel)[i],
     c = N(S, cid);
   if (!a || !a.def || !crewFree(S, cid) || (a.ok && !a.ok(S))) return;
-  const job = a.l.replace(/^★ /, ''),
-    n0 = S.today.length,
+  const n0 = S.today.length,
     g0 = S.goods.length;
   S.actFrom = S.logN || 0;
   runJob(S, a.def, cid);
@@ -489,26 +476,26 @@ function sendCrew(S: GameState, cid: NpcId, i: number) {
   }
   c.used = S.day;
   c.jobs.push(S.day);
-  c.did = { d: S.day, l: job, loc: S.sel };
-  if (a.opp) S.opps = S.opps!.filter(o => '★ ' + o.l !== a.l || o.loc !== S.sel); // a tip is one time only, whoever does it
+  c.did = { d: S.day, l: a.l, loc: S.sel };
+  if (a.opp) S.opps = S.opps!.filter(o => o.k !== a.oppK || o.loc !== S.sel); // a tip is one time only, whoever does it
 }
-// What a crew member is up to, in words, for the crew list.
+// What a crew member is up to, for the crew list (the screen words it).
 function crewStatus(S: GameState, id: NpcId) {
   const x = N(S, id),
     corner = Object.keys(S.ar.work || {}).find(k => S.ar.work[k] === id),
     role = roleOf(S, id);
   const rk = racketOf(S, id),
-    doing = isOut(S, x)
-      ? `in custody until ${dateShort(x.out)}`
+    doing: Doing = isOut(S, x)
+      ? { k: 'custody', until: x.out }
       : corner
-        ? `working the ${CORNERS[corner]}`
+        ? { k: 'corner', corner }
         : rk
-          ? `running the ${RACKETS[rk].n}`
+          ? { k: 'racket', racket: rk }
           : x.used === S.day && x.did && x.did.d === S.day
-            ? `${x.did.l.charAt(0).toLowerCase() + x.did.l.slice(1)} at ${LOCS[x.did.loc].n} today`
+            ? { k: 'did', what: x.did.l, at: x.did.loc }
             : x.used === S.day
-              ? 'done a job today'
-              : 'free';
+              ? { k: 'busy' }
+              : { k: 'free' };
   return { role: role ? ROLE_N[role] : null, doing, free: crewFree(S, id) };
 }
 const crewFree = (S: GameState, cid: NpcId) => {
@@ -517,12 +504,10 @@ const crewFree = (S: GameState, cid: NpcId) => {
 };
 
 // Putting crew on your corners and taking them off: from a crew member's card, or at the corner's own place.
-function putOnCorner(S: GameState, id: NpcId, k: string) {
-  const nm = short(id),
-    x = N(S, id);
+function putOnCorner(S: GameState, id: NpcId, k: string): Action {
+  const x = N(S, id);
   return {
-    l: `Put ${nm} on the ${CORNERS[k]}`,
-    h: 'Uses an action: you take them round and set them up. They sell for you every night, about £30–55, and the heat is theirs',
+    l: { k: 'cornerOn', who: id, corner: k },
     ok: () => !isOut(S, x),
     run: () => {
       S.ar.work[k] = id;
@@ -531,11 +516,9 @@ function putOnCorner(S: GameState, id: NpcId, k: string) {
     }
   };
 }
-function takeOffCorner(S: GameState, id: NpcId, k: string) {
-  const nm = short(id);
+function takeOffCorner(S: GameState, id: NpcId, k: string): Action {
   return {
-    l: `Take ${nm} off the ${CORNERS[k]}`,
-    h: 'Uses an action: you go and pull them off',
+    l: { k: 'cornerOff', who: id, corner: k },
     run: () => {
       delete S.ar.work[k];
       log(S, { k: 'offCorner', who: id, corner: k });
@@ -553,10 +536,7 @@ function cornerActs(S: GameState, loc: PlaceId): Action[] {
       else if (free.length) free.forEach(id => A.push(putOnCorner(S, id, k)));
       else
         A.push({
-          l: `Nobody on the ${CORNERS[k]}`,
-          h: keys(NPCS).some(id => N(S, id).crew)
-            ? 'All your crew are busy or away'
-            : 'You need crew to work it. Jaz, Ricky, Nadia and Sully might be persuaded',
+          l: { k: 'cornerNobody', corner: k, crew: keys(NPCS).some(id => N(S, id).crew) },
           ok: () => false,
           run: () => {}
         });

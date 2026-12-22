@@ -9,7 +9,7 @@ import { has_mem, remember } from './memory.ts';
 import { firmIsYours, firmMembers } from './firm.ts';
 import { isBoss, takeOver } from './boss.ts';
 import { NEEDS, archesVouch } from './verbs.ts';
-import type { BossId, CornerHolder, NpcId, PlaceId, Said } from '../types.ts';
+import type { BossId, CornerHolder, NpcId, PlaceId, Said, Words } from '../types.ts';
 import type { Happened } from '../happened.ts';
 
 const initAr = () => ({
@@ -64,7 +64,7 @@ function tidyCrew(S: GameState) {
       if (!ok(S.ar.roles![r])) delete S.ar.roles![r];
     });
 }
-function setRole(S: GameState, id: NpcId, r: string) {
+function setRole(S: GameState, id: NpcId, r: Words) {
   N(S, id).role = r;
 }
 function arrestMember(S: GameState, id: NpcId) {

@@ -73,12 +73,9 @@ function refusal(S: GameState, b: NpcId, f: RacketFirm, k: string) {
 const fit = (k: string, f: RacketFirm) => (f === 'own' ? 1 : RACKETS[k].suits.includes(f) ? 1.2 : 0.8);
 
 // Putting crew on a racket and taking them off (a firm you run yourself), from its place or their card.
-function putOnRacket(S: GameState, id: NpcId, k: string, f: RacketFirm) {
-  const R = RACKETS[k],
-    nm = short(id);
+function putOnRacket(S: GameState, id: NpcId, k: string, f: RacketFirm): Action {
   return {
-    l: `Put ${nm} on the ${R.n}`,
-    h: `Uses an action. For ${firmLabel(S, f)}. ${R.h}`,
+    l: { k: 'racketOn', who: id, racket: k, firm: firmLabel(S, f) },
     ok: () => !isOut(S, N(S, id)),
     run: () => {
       (S.rk = S.rk || {})[k] = { firm: f, worker: id, since: S.day };
@@ -87,10 +84,9 @@ function putOnRacket(S: GameState, id: NpcId, k: string, f: RacketFirm) {
     }
   };
 }
-function takeOffRacket(S: GameState, id: NpcId, k: string) {
+function takeOffRacket(S: GameState, id: NpcId, k: string): Action {
   return {
-    l: `Take ${short(id)} off the ${RACKETS[k].n}`,
-    h: 'Uses an action',
+    l: { k: 'racketOff', who: id, racket: k },
     run: () => {
       delete S.rk![k];
       log(S, { k: 'offRacket', who: id, racket: k });
@@ -98,13 +94,12 @@ function takeOffRacket(S: GameState, id: NpcId, k: string) {
   };
 }
 // Handing a racket to a firm someone runs for you, and taking it back.
-function giveRacket(S: GameState, k: string, c: Control) {
+function giveRacket(S: GameState, k: string, c: Control): Action {
   const R = RACKETS[k],
     b = npc(c.boss),
     F = firmLabel(S, c.f);
   return {
-    l: `Give the ${R.n} to ${F} (${short(b)})`,
-    h: `Uses an action. ${short(b)} staffs it with their own people and takes a share. ${R.suits.includes(c.f) ? 'It suits them.' : "It isn't their kind of work."}`,
+    l: { k: 'racketGive', racket: k, firm: F, boss: b, suits: R.suits.includes(c.f) },
     run: () => {
       const no = refusal(S, b, c.f, k);
       if (no) {
@@ -117,11 +112,9 @@ function giveRacket(S: GameState, k: string, c: Control) {
     }
   };
 }
-function takeRacketBack(S: GameState, k: string, c: Control) {
-  const R = RACKETS[k];
+function takeRacketBack(S: GameState, k: string, c: Control): Action {
   return {
-    l: `Take the ${R.n} back from ${short(npc(c.boss))}`,
-    h: "Uses an action. They'll remember it",
+    l: { k: 'racketBack', racket: k, boss: npc(c.boss) },
     run: () => {
       delete S.rk![k];
       remember(S, npc(c.boss), 'took-the-racket-back', 2, 'talk', { t: -2 });
@@ -166,8 +159,7 @@ function racketActs(S: GameState, loc: PlaceId): Action[] {
         if (free.length) free.forEach(id => A.push(putOnRacket(S, id, k, d.f)));
         else
           A.push({
-            l: `Nobody free for the ${RACKETS[k].n}`,
-            h: 'All your crew are busy or away',
+            l: { k: 'racketNobody', racket: k },
             ok: () => false,
             run: () => {}
           });
@@ -355,7 +347,7 @@ function initOwn() {
       O.seen = S.day;
       S.flags.ownInstall = 0;
       remember(S, id, 'put-me-in-charge', 6, 'favour', { t: 3, r: 2 });
-      setRole(S, id, `Runs ${O.n} for you`);
+      setRole(S, id, { k: 'runsOwn', firm: O.n });
       return { k: 'runsFor', who: id, firm: O.n } as Happened;
     },
     ownTax: (S: GameState, v: number) => {

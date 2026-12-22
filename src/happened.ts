@@ -63,6 +63,8 @@ export type Happened =
   | { k: 'plotterWalks'; who: NpcId }
   | { k: 'plotterBought'; who: NpcId }
   | { k: 'riseRefused'; who: NpcId; walked: boolean }
+  // A role recorded in play
+  | { k: 'runsOwn'; firm: string } // "Runs <your firm> for you"
   // What people say about you
   | { k: 'groupView'; group: string; view: string } // said: how a community sees you
   | { k: 'copKnowsYou'; cop: NpcId; hard: boolean } // said: a local on a police officer who knows you

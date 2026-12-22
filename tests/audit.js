@@ -69,7 +69,7 @@ function audit(strategyName, strategy, seed) {
       choice = usable.length ? plan.pick(usable, r) : null;
     if (choice) {
       S().person = choice.person || null;
-      ctx = `action ${plan.loc}: ${choice.a.l}`;
+      ctx = `action ${plan.loc}: ${M.labelOf(choice.a)}`;
       M.takeAction(choice.a);
     } else S().slot = 3;
     if (!M.dayOver()) continue;

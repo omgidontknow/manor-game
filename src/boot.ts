@@ -7,6 +7,7 @@ import { takeOver } from './sim/boss.ts';
 import { endDay } from './sim/day.ts';
 import { isSave, loadState } from './sim/save.ts';
 import { loadLog, save, setLog } from './ui/platform.ts';
+import { COMMANDS_V } from './sim/step.ts';
 import { newSeed } from './ui/dispatch.ts';
 import { showEvent, showReport } from './ui/sheet.tsx';
 import { render } from './ui/render.tsx';
@@ -23,7 +24,7 @@ const start = (d: GameState | null) => {
   setS(loadState(d, saved, newSeed()));
   // The commands that made this game, kept with the save. A save from before they were kept starts a log here.
   const kept = oldDice ? null : loadLog(S.seed0!);
-  setLog(kept ?? { seed: S.seed0!, whole: isNew, cmds: [] });
+  setLog(kept ?? { v: COMMANDS_V, seed: S.seed0!, whole: isNew, cmds: [] });
   window.claude?.hot?.snapshot?.(() => S);
   render();
   if (S.report) showReport();

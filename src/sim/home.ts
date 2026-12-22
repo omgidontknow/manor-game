@@ -64,14 +64,15 @@ function homeOffers(S: GameState, loc: PlaceId): Action[] {
       const up = h.rent * 2,
         o = h.offer!; // the filter keeps homes with an offer
       return {
-        l: o.l,
-        h: '',
-        hint: s =>
-          o.ok && !o.ok(s)
-            ? o.no
-            : s.debt
-              ? 'Clear what you owe your landlord first'
-              : `${o.h}. ${money(up)} up front, then ${money(h.rent)} a week`,
+        l: {
+          k: 'home',
+          l: o.l,
+          no: o.ok && !o.ok(S) ? o.no || '' : null,
+          debt: !!S.debt,
+          h: o.h,
+          up,
+          rent: h.rent
+        },
         ok: s => s.cash >= up && !s.debt && (!o.ok || o.ok(s)),
         run: () => moveTo(S, k)
       };

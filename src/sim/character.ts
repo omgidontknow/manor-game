@@ -72,8 +72,7 @@ function askActs(S: GameState, id: NpcId): Action[] {
       const d = askDef(a);
       if (!d) return null;
       return {
-        l: d.l,
-        h: `${d.cost ? `£${d.cost}. ` : ''}${short(id)} asked. By ${dateShort(a.due)}`,
+        l: { k: 'asked', l: d.l, who: id, cost: d.cost || 0, due: a.due } as const,
         ok: () => !d.cost || S.cash >= d.cost,
         run: () => {
           if (d.cost) {

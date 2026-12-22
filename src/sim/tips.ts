@@ -31,8 +31,7 @@ function oppJob(S: GameState, o: OpenOpp) {
   const need = o.needSupply;
   return job({
     id: 'opp-' + o.k,
-    l: `★ ${o.l}`,
-    h: `Tip from ${short(o.who)}. One time only, until ${dateShort(o.exp)}`,
+    l: { k: 'tip', l: o.l, who: o.who, exp: o.exp, need: need || 0, short: !!need && S.supply < need },
     k: o.k2,
     item: o.item,
     lo: o.lo && o.lo * tipBonus(S, o.who),
@@ -46,12 +45,6 @@ function oppJob(S: GameState, o: OpenOpp) {
     rep: (o.rep || 0) + 0.6,
     deliver: o.deliver,
     ok: need ? (s: GameState) => s.supply >= need : undefined,
-    hint: need
-      ? (s: GameState) =>
-          s.supply >= need
-            ? `Tip from ${short(o.who)}. Uses ${need} of your deals. Until ${dateShort(o.exp)}`
-            : `Needs ${need} deals. Taz sells them`
-      : undefined,
     win: (_: GameState, c: number) => ({ k: 'tipWon', cash: c }) as Happened,
     fail: 'It went wrong. You got out with nothing, but the chance has gone.',
     onWin: (S: GameState) => {
@@ -60,10 +53,9 @@ function oppJob(S: GameState, o: OpenOpp) {
     }
   });
 }
-function oppGame(S: GameState, o: GameOpp) {
+function oppGame(S: GameState, o: GameOpp): Action {
   return {
-    l: `★ ${o.l}`,
-    h: `Tip from ${short(o.who)}. £${o.stake} to sit in. Until ${dateShort(o.exp)}`,
+    l: { k: 'tipGame', l: o.l, who: o.who, stake: o.stake, exp: o.exp },
     ok: (s: GameState) => s.cash >= o.stake,
     run: (s: GameState) => {
       s.cash -= o.stake;

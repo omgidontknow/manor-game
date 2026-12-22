@@ -1,5 +1,6 @@
 // The status bar and the cards under the map: what people say, today, history, what's on you, jobs, crew, patch,
 // and what the police know.
+import { doingText } from '../menu.ts';
 import { useState } from 'preact/hooks';
 import { T } from '../tuning.ts';
 import { LOCS, SLOTS } from '../content/places.ts';
@@ -255,7 +256,7 @@ function Crew() {
         return (
           <li>
             <b>{short(id)}</b>
-            {s.role ? ` (your ${s.role})` : ''}: {s.doing}. <span class="who">{mood(S, id)}</span>
+            {s.role ? ` (your ${s.role})` : ''}: {doingText(s.doing)}. <span class="who">{mood(S, id)}</span>
           </li>
         );
       })}

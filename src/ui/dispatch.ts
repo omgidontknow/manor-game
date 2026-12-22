@@ -1,6 +1,6 @@
 // The screen's only way to change the game: send a command, then draw what comes back.
 import { S, setS } from '../current.ts';
-import { gameText, replay, step, viewOnly } from '../sim/step.ts';
+import { COMMANDS_V, gameText, replay, step, viewOnly } from '../sim/step.ts';
 import { cmdLog, save, setLog } from './platform.ts';
 import type { Command, StepOut } from '../sim/step.ts';
 
@@ -8,7 +8,7 @@ import type { Command, StepOut } from '../sim/step.ts';
 function dispatch(c: Command, opts?: { save?: boolean }): StepOut {
   const { state, out } = step(S, c);
   setS(state);
-  if (c.type === 'new') setLog({ seed: c.seed, whole: true, cmds: [] });
+  if (c.type === 'new') setLog({ v: COMMANDS_V, seed: c.seed, whole: true, cmds: [] });
   else if (!viewOnly(c)) cmdLog.cmds.push(c);
   if (!opts || opts.save !== false) save();
   return out;

@@ -58,16 +58,19 @@ function vanActs(S: GameState, id: PlaceId): Action[] {
   if (id === 'olympia') {
     // Buying off the van: cheaper than Taz, if Kostas will have you at the back door.
     A.push({
-      l: 'Buy off the Thursday van',
-      h: '',
-      hint: () =>
-        !isThursday(S)
-          ? whenVan(S)
+      l: {
+        k: 'vanBuy',
+        day: S.day,
+        why: !isThursday(S)
+          ? 'day'
           : regard(S, 'kostas') < T_.buyTrust
-            ? "Kostas won't let you near the back door. He doesn't trust you enough yet"
+            ? 'trust'
             : S.flags.vanBought === S.day
-              ? "You've had your lot for this week"
-              : `${money(T_.buyCost)} for ${T_.buyDeals} deals, cheaper than Taz. If Ray hears, he won't like it`,
+              ? 'had'
+              : null,
+        cost: T_.buyCost,
+        deals: T_.buyDeals
+      },
       ok: () =>
         isThursday(S) && regard(S, 'kostas') >= T_.buyTrust && S.flags.vanBought !== S.day && S.cash >= T_.buyCost,
       run: () => {
@@ -89,14 +92,12 @@ function vanActs(S: GameState, id: PlaceId): Action[] {
     });
     // Robbing it: a big haul, and Ray will want a name.
     A.push({
-      l: 'Hit the Thursday van',
-      h: '',
-      hint: () =>
-        !isThursday(S)
-          ? whenVan(S)
-          : S.flags.vanHit && S.day - S.flags.vanHit < 14
-            ? "They've doubled up on the van since it was hit"
-            : `${T_.hitDeals} deals' worth if it goes right. Ray will want a name`,
+      l: {
+        k: 'vanHit',
+        day: S.day,
+        why: !isThursday(S) ? 'day' : S.flags.vanHit && S.day - S.flags.vanHit < 14 ? 'guarded' : null,
+        deals: T_.hitDeals
+      },
       ok: () => isThursday(S) && !(S.flags.vanHit && S.day - S.flags.vanHit < 14),
       run: () => {
         heat(S, 'olympia', T_.hitHeat);
@@ -155,8 +156,7 @@ function vanActs(S: GameState, id: PlaceId): Action[] {
       });
     if (id === 'gate' && present(S, 'connie') && N(S, 'connie').met)
       A.push({
-        l: 'Sell Connie the Thursday van',
-        h: `${money(T_.connieCash)}. The Wharf firm would love to know where Ray gets his gear`,
+        l: { k: 'vanConnie', cash: T_.connieCash },
         run: () => {
           S.flags.vanSold = 'connie';
           S.cash += T_.connieCash;
@@ -197,7 +197,6 @@ export {
   LEAD_RE,
   noticeLead,
   vanOpen,
-  whenVan,
   rayLearns,
   vanActs,
   halveSmall,

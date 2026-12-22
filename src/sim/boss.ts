@@ -15,6 +15,7 @@ import { firmMembers, installBoss } from './firm.ts';
 import { addRep, aw } from './standing.ts';
 import { ownsFirm } from './own.ts';
 import type { Action, NpcId, PlaceId, Said } from '../types.ts';
+import type { Offer } from '../offer.ts';
 import type { Happened } from '../happened.ts';
 
 const ARCHES = CREWS.arches.roster;
@@ -125,10 +126,10 @@ function coupOdds(S: GameState) {
     theirs: S.ar.grip + 2 + against.reduce((s, id: NpcId) => s + WEIGHT[id]!, 0) * 0.8
   };
 }
-function coupHint(S: GameState) {
-  const o = coupOdds(S),
-    b = short(npc(S.ar.boss));
-  return `${o.with_.length ? `${listNames(o.with_)} would back you` : 'Nobody at the Arches would back you'}. ${o.against.length ? `${listNames(o.against)} would stand with ${b}` : `Nobody's sure they'd stand with ${b}`}`;
+function coupOffer(S: GameState): Offer {
+  const known = aw(S, S.ar.boss) >= T.boss.coupAwareness,
+    o = known ? coupOdds(S) : { with_: [], against: [] };
+  return { k: 'coup', boss: S.ar.boss, known, with_: o.with_, against: o.against };
 }
 function playerCoup(S: GameState) {
   const b = npc(S.ar.boss),
@@ -271,13 +272,8 @@ function archesActs(S: GameState, id: PlaceId): Action[] {
   if (!present(S, S.ar.boss) || S.ar.war || S.day - (S.ar.coupFailed || -99) < T.boss.coupCooldown) return [];
   return [
     {
-      l: `Make your move on ${bossName(S)}`,
-      h: '',
+      l: coupOffer(S),
       ok: () => aw(S, S.ar.boss) >= T.boss.coupAwareness,
-      hint: () =>
-        aw(S, S.ar.boss) < T.boss.coupAwareness
-          ? `${bossName(S)} barely knows who you are. Nobody would follow you`
-          : coupHint(S),
       run: () => playerCoup(S)
     }
   ];
@@ -341,7 +337,6 @@ export {
   takeOver,
   installArches,
   coupOdds,
-  coupHint,
   playerCoup,
   resolvePlot,
   bossDay,

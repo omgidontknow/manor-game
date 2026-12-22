@@ -18,6 +18,9 @@ const load = () => require(path.join(__dirname, '../dist/sim.js'))();
 const TX = load().lineText;
 // Words in news, a text or a journal entry: a happening is told, plain words pass through.
 const WD = t => load().words(t || '');
+// What a menu entry says, and its hint, as the screen words them (src/menu.ts).
+const L = a => load().labelOf(a);
+const H = (a, s) => load().hintOf(a, s);
 let fails = 0,
   warns = 0;
 const ok = (c, msg) => {
@@ -86,8 +89,8 @@ function lint() {
     .flatMap(([loc, l]) => l.map(a => [loc, a]))
     .concat(M.HOME_ACTS.map(a => ['home', a]));
   allActs.forEach(([loc, a]) => {
-    ok(a.src, `${loc}: "${a.l}" is not declared as data`);
-    if (a.src) M.lintAction(a.src).forEach(e => ok(false, `${loc}: "${a.l}": ${e}`));
+    ok(a.src, `${loc}: "${L(a)}" is not declared as data`);
+    if (a.src) M.lintAction(a.src).forEach(e => ok(false, `${loc}: "${L(a)}": ${e}`));
   });
   M.STORIES.forEach(st => M.lintStory(st).forEach(e => ok(false, `story ${st.id}: ${e}`)));
 
@@ -124,6 +127,24 @@ function lint() {
       if (S5.event) M5.chooseEvent(0);
     }
     ok(Object.keys(offered).length > 3, 'too few tips offered to test repeats');
+  }
+  {
+    // Sending crew on a tip crosses off that tip, not every tip worded the same (it used to match by the label).
+    const M = load();
+    M.loadState({}, null, 21);
+    const S = M.S;
+    const o = M.OPPS.find(o => !o.game && !o.stake && !o.needs);
+    S.seen = Object.keys(M.LOCS);
+    Object.assign(S.npc.jaz, { met: true, crew: true });
+    S.opps = ['twinA', 'twinB'].map(k => ({ ...o, exp: S.day + 3, k }));
+    S.sel = o.loc;
+    M.sendCrew(
+      'jaz',
+      M.actsFor(o.loc).findIndex(a => a.oppK === 'twinA')
+    );
+    ok(S.opps.map(x => x.k).join() === 'twinB', 'crew on one tip leaves its twin: ' + S.opps.map(x => x.k).join());
+    const doing = M.doingText(M.crewStatus('jaz').doing);
+    ok(doing === `${o.l.charAt(0).toLowerCase() + o.l.slice(1)} at ${M.LOCS[o.loc].n} today`, 'what Jaz did: ' + doing);
   }
   {
     // Money you've put in: the same tip isn't offered again until it has paid out.
@@ -347,11 +368,8 @@ function lint() {
       'burner warnings: ' + JSON.stringify(said)
     );
     S.burner = S.day + 7;
-    const a = M.actsFor('pawn').find(x => /burner/.test(x.l));
-    ok(
-      a && a.hint && a.hint(S).endsWith('until ' + M.dateShort(S.day + 6)),
-      'burner hint: ' + (a && a.hint && a.hint(S))
-    );
+    const a = M.actsFor('pawn').find(x => /burner/.test(L(x)));
+    ok(a && H(a, S).endsWith('until ' + M.dateShort(S.day + 6)), 'burner hint: ' + (a && H(a, S)));
   }
   {
     // A tip heard and followed up the same day is one line in the night report.
@@ -428,14 +446,14 @@ function lint() {
     const S = M.S;
     S.ar.corners.rec = 'you';
     ok(
-      M.actsFor('rec').some(a => /Nobody on the Rec ground corner/.test(a.l)),
+      M.actsFor('rec').some(a => /Nobody on the Rec ground corner/.test(L(a))),
       'with no crew the Rec should say nobody can work it'
     );
     ['jaz', 'sully'].forEach(id => {
       S.npc[id].crew = true;
       S.npc[id].met = true;
     });
-    const put = M.actsFor('rec').find(a => /^Put Jaz on the Rec ground corner/.test(a.l));
+    const put = M.actsFor('rec').find(a => /^Put Jaz on the Rec ground corner/.test(L(a)));
     ok(put, 'Put Jaz on the corner should be offered at the Rec');
     const slot = S.slot;
     M.takeAction(put);
@@ -444,16 +462,16 @@ function lint() {
       'Jaz should be on the corner, at the Rec, using one action'
     );
     const s2 = S.slot;
-    M.takeAction(M.actsFor('rec').find(a => /^Take Jaz off/.test(a.l)));
+    M.takeAction(M.actsFor('rec').find(a => /^Take Jaz off/.test(L(a))));
     ok(S.slot === s2 + 1, 'taking someone off a corner uses an action');
     S.slot = 0;
-    M.takeAction(M.actsFor('rec').find(a => /^Put Jaz on/.test(a.l)));
+    M.takeAction(M.actsFor('rec').find(a => /^Put Jaz on/.test(L(a))));
     ok(
-      !M.actsFor('ferndale').some(a => /Rec ground corner/.test(a.l)),
+      !M.actsFor('ferndale').some(a => /Rec ground corner/.test(L(a))),
       'the Rec corner should not be offered at Ferndale'
     );
     S.slot = 0;
-    M.takeAction(M.actsFor('rec').find(a => /^Take Jaz off/.test(a.l)));
+    M.takeAction(M.actsFor('rec').find(a => /^Take Jaz off/.test(L(a))));
     ok(!S.ar.work.rec, 'Jaz should be off the corner');
   }
   {
@@ -664,7 +682,7 @@ function lint() {
     S.day = 11;
     S.sel = 'carboot';
     S.goods = [{ n: 'Drill', v: 50, k: 'goods' }];
-    const boot = M.actsFor('carboot').find(a => /car boot/.test(a.l));
+    const boot = M.actsFor('carboot').find(a => /car boot/.test(L(a)));
     ok(
       !boot.ok(S) && /only on Sundays. Next one Sun 16 Mar/.test(boot.hint(S)),
       'car boot shut on a Thursday: ' + boot.hint(S)
@@ -672,7 +690,7 @@ function lint() {
     S.day = 14;
     ok(
       M.actsFor('carboot')
-        .find(a => /car boot/.test(a.l))
+        .find(a => /car boot/.test(L(a)))
         .ok(S),
       'car boot open on Sunday'
     );
@@ -734,7 +752,7 @@ function lint() {
     M.loadState({}, null, 61);
     const S = M.S;
     S.seen = Object.keys(M.LOCS);
-    const van = (loc, re) => M.actsFor(loc).find(a => re.test(a.l));
+    const van = (loc, re) => M.actsFor(loc).find(a => re.test(L(a)));
     ok(!van('olympia', /Thursday van/), 'no van actions before you know about it');
     M.noticeLead("Ray's gear comes in on a van at the Olympia every Thursday. Kostas keeps the back door.");
     ok(S.flags.kostasLead, 'hearing it is remembered');
@@ -742,7 +760,7 @@ function lint() {
     ok(
       van('olympia', /Buy off/) &&
         !van('olympia', /Buy off/).ok(M.S) &&
-        /comes on Thursday. Today's Wednesday/.test(van('olympia', /Buy off/).hint(M.S)),
+        /comes on Thursday. Today's Wednesday/.test(H(van('olympia', /Buy off/), M.S)),
       'not Thursday: told when the van comes'
     );
     S.day++;
@@ -751,7 +769,7 @@ function lint() {
     S.cash = 200;
     S.sel = 'olympia';
     ok(
-      !van('olympia', /Buy off/).ok(M.S) && /doesn't trust you/.test(van('olympia', /Buy off/).hint(M.S)),
+      !van('olympia', /Buy off/).ok(M.S) && /doesn't trust you/.test(H(van('olympia', /Buy off/), M.S)),
       'Kostas must trust you first'
     );
     S.npc.kostas.t = 5;
@@ -832,7 +850,7 @@ function lint() {
     S.cash = 50;
     S.sel = 'station';
     S.slot = 3;
-    const bed = M.actsFor('station').find(a => /hostel/.test(a.l));
+    const bed = M.actsFor('station').find(a => /hostel/.test(L(a)));
     ok(
       bed && M.takeAction(bed) && S.hostel === S.day && S.cash === 50 - H.hostel,
       'a hostel bed can be booked even once your actions are spent'
@@ -870,14 +888,14 @@ function lint() {
     M2.S.home = 'none';
     const who = Object.keys(M2.NPCS).find(id => {
       M2.N(id).met = true;
-      return M2.pacts(id).some(a => /to join you/.test(a.l));
+      return M2.pacts(id).some(a => /to join you/.test(L(a)));
     });
     ok(who, 'someone can be asked to join');
     if (who) {
       M2.N(who).t = 9;
       M2.S.sel = M2.locOf(who);
       M2.S.slot = 0;
-      M2.takeAction(M2.pacts(who).find(a => /to join you/.test(a.l)));
+      M2.takeAction(M2.pacts(who).find(a => /to join you/.test(L(a))));
       ok(!M2.N(who).crew, 'nobody joins a crew whose boss sleeps in stairwells');
     }
   }
@@ -952,7 +970,7 @@ function lint() {
     ok(S.goods.length === 1, 'got a phone');
     S.sel = 'pawn';
     S.slot = 0;
-    M.takeAction(M.actsFor('pawn').find(a => /^Sell the phone/.test(a.l)));
+    M.takeAction(M.actsFor('pawn').find(a => /^Sell the phone/.test(L(a))));
     const lines = S.today.filter(l => /phone/i.test(TX(l)) && !/empty-handed|nothing/i.test(TX(l))).map(l => TX(l));
     ok(
       lines.length === 1 && /^Got a phone\./.test(lines[0]) && /Bernie took it for £\d+/.test(lines[0]),
@@ -975,15 +993,15 @@ function lint() {
       S.sel = loc;
       S.slot = 0;
       if (loc === 'carboot') while (M.weekdayOf(S.day) !== 'Sunday') S.day++;
-      const sells = M.actsFor(loc).filter(a => /^Sell/.test(a.l));
+      const sells = M.actsFor(loc).filter(a => /^Sell/.test(L(a)));
       ok(
         sells.length >= 1 &&
-          sells.every(a => !/everything|one item/.test(a.l)) &&
-          sells.some(a => /the power drill/.test(a.l)),
-        `${loc}: one item, one plain choice: ` + sells.map(a => a.l)
+          sells.every(a => !/everything|one item/.test(L(a))) &&
+          sells.some(a => /the power drill/.test(L(a))),
+        `${loc}: one item, one plain choice: ` + sells.map(a => L(a))
       );
       const n0 = S.today.length;
-      M.takeAction(sells.find(a => /the power drill/.test(a.l)));
+      M.takeAction(sells.find(a => /the power drill/.test(L(a))));
       const said = S.today
         .slice(n0)
         .map(l => TX(l))
@@ -995,7 +1013,7 @@ function lint() {
       { n: 'Phone', v: 30, k: 'phone' }
     ];
     ok(
-      M.actsFor('pawn').some(a => a.l === 'Sell everything') && M.actsFor('pawn').some(a => a.l === 'Sell one item'),
+      M.actsFor('pawn').some(a => L(a) === 'Sell everything') && M.actsFor('pawn').some(a => L(a) === 'Sell one item'),
       'two items: sell everything or one'
     );
   }
@@ -1031,24 +1049,24 @@ function lint() {
     M.loadState({}, null, 51);
     const S = M.S;
     S.cash = 50;
-    const help = () => M.pacts('billy').find(a => /pint/.test(a.l));
+    const help = () => M.pacts('billy').find(a => /pint/.test(L(a)));
     S.sel = 'anchor';
     S.slot = 0;
-    M.takeAction(M.pacts('billy').find(a => /^Talk to/.test(a.l)));
+    M.takeAction(M.pacts('billy').find(a => /^Talk to/.test(L(a))));
     ok(
-      !help().ok(M.S) && /doesn't know you well enough/.test(help().h),
-      "just met, Billy won't take your help: " + help().h
+      !help().ok(M.S) && /doesn't know you well enough/.test(H(help(), M.S)),
+      "just met, Billy won't take your help: " + H(help(), M.S)
     );
     S.day++;
     S.slot = 0;
-    M.takeAction(M.pacts('billy').find(a => /^Talk to/.test(a.l)));
+    M.takeAction(M.pacts('billy').find(a => /^Talk to/.test(L(a))));
     ok(help().ok(M.S), 'after talking on two days, Billy lets you buy him a pint');
     S.npc.dawn.met = true;
     S.npc.dawn.mem = [];
     S.npc.dawn.t = 3;
     ok(
       M.pacts('dawn')
-        .find(a => /Dawn/.test(a.l) && /barrel/.test(a.l))
+        .find(a => /Dawn/.test(L(a)) && /barrel/.test(L(a)))
         .ok(M.S),
       'someone who already thinks well of you lets you help'
     );
@@ -1060,7 +1078,7 @@ function lint() {
     const S = M.S;
     S.sel = 'pawn';
     S.slot = 0;
-    const ask = () => M.actsFor('pawn').find(a => /Ask Bernie for an order/.test(a.l));
+    const ask = () => M.actsFor('pawn').find(a => /Ask Bernie for an order/.test(L(a)));
     S.npc.bernie.met = true;
     S.toBernie = 0;
     ok(!ask().ok(S) && /Sell him a few things first/.test(ask().hint(S)), 'no orders for a stranger');
@@ -1068,7 +1086,7 @@ function lint() {
       { n: 'Shoplifted goods', v: 20, k: 'goods' },
       { n: 'Shoplifted goods', v: 20, k: 'goods' }
     ];
-    M.takeAction(M.actsFor('pawn').find(a => /^Sell (everything|the)/.test(a.l)));
+    M.takeAction(M.actsFor('pawn').find(a => /^Sell (everything|the)/.test(L(a))));
     S.slot = 0;
     ok(ask().ok(S), 'two things sold and Bernie will give you an order');
   }
@@ -1087,7 +1105,7 @@ function lint() {
       S.order = null;
       S.sel = 'pawn';
       S.slot = 0;
-      M.takeAction(M.actsFor('pawn').find(a => /Ask Bernie for an order/.test(a.l)));
+      M.takeAction(M.actsFor('pawn').find(a => /Ask Bernie for an order/.test(L(a))));
       at.add(S.order.at);
     }
     ok(
@@ -1128,7 +1146,7 @@ function lint() {
     ok(S.order.got && S.order.by === 'jaz', 'Jaz should have got the order: ' + JSON.stringify(S.order));
     const cash = S.cash;
     S.sel = 'pawn';
-    M.takeAction(M.actsFor('pawn').find(x => /Deliver the order/.test(x.l)));
+    M.takeAction(M.actsFor('pawn').find(x => /Deliver the order/.test(L(x))));
     ok(
       Math.round(S.cash - cash) === Math.round(100 * M.T.jobs.crewShare) && !S.order,
       'Bernie should pay with Jaz taking his cut: got ' + (S.cash - cash)
@@ -1322,7 +1340,7 @@ function lint() {
     ok(can('ownFirm'), 'with a lock-up, two crew and two rackets you can found a firm');
     choose('ownFirm', 'Set it up properly: the Wharf Road');
     ok(M.ownsFirm() && S.own.n === 'the Wharf Road firm', 'firm founded');
-    const put = M.actsFor('ferndale').find(a => /^Put Jaz on the dealing round/.test(a.l));
+    const put = M.actsFor('ferndale').find(a => /^Put Jaz on the dealing round/.test(L(a)));
     ok(put, 'the dealing round is staffed from Ferndale');
     const slot = S.slot;
     M.takeAction(put);
@@ -1331,7 +1349,7 @@ function lint() {
       'Jaz runs the round, from Ferndale, for one action'
     );
     S.slot = 0;
-    M.takeAction(M.actsFor('lockup').find(a => /^Put Ricky on the fencing/.test(a.l)));
+    M.takeAction(M.actsFor('lockup').find(a => /^Put Ricky on the fencing/.test(L(a))));
     S.supply = 10;
     S.stash.goods = [
       { n: 'Phone', k: 'phone', v: 60 },
@@ -1363,8 +1381,8 @@ function lint() {
     if (can('ownNoticed')) choose('ownNoticed', 'Refuse');
     ok(S.ar.war, 'refusing the Arches means war');
     ok(
-      !M.actsFor('ferndale').some(a => /^Put Jaz/.test(a.l)) &&
-        M.actsFor('ferndale').some(a => /^Take Jaz off the dealing round/.test(a.l)),
+      !M.actsFor('ferndale').some(a => /^Put Jaz/.test(L(a))) &&
+        M.actsFor('ferndale').some(a => /^Take Jaz off the dealing round/.test(L(a))),
       'Jaz can be taken off'
     );
     // taking the Arches as a second firm: install someone
@@ -1409,8 +1427,8 @@ function lint() {
       'Ricky runs the new firm; you still run the Arches'
     );
     ok(
-      M2.actsFor('ferndale').some(a => /^Give the dealing round to the Ferndale lot \(Ricky\)/.test(a.l)) &&
-        M2.actsFor('ferndale').some(a => /^Put .* on the dealing round/.test(a.l)),
+      M2.actsFor('ferndale').some(a => /^Give the dealing round to the Ferndale lot \(Ricky\)/.test(L(a))) &&
+        M2.actsFor('ferndale').some(a => /^Put .* on the dealing round/.test(L(a))),
       'at Ferndale you can staff the round for the Arches or hand it to Ricky'
     );
     M2.S.supply = 10;
@@ -1430,7 +1448,7 @@ function lint() {
     S3.npc.steve.met = true;
     S3.event = 'ownFirm';
     M3.chooseEvent(M3.EVENTS.ownFirm.choices.findIndex(c => c.l === 'Not yet'));
-    const btn = M3.actsFor('lockup').find(a => a.l === 'Set up your own firm');
+    const btn = M3.actsFor('lockup').find(a => L(a) === 'Set up your own firm');
     ok(btn, 'after "Not yet" the lock-up offers to set up the firm');
     M3.takeAction(btn);
     ok(S3.event === 'ownFirm', 'the button opens the founding choice');
@@ -1449,7 +1467,7 @@ function lint() {
     M.installBoss('novak', 'jaz');
     S.npc.jaz.t = 6;
     const give = (loc, re) => {
-      const a = M.actsFor(loc).find(x => re.test(x.l));
+      const a = M.actsFor(loc).find(x => re.test(L(x)));
       ok(
         a,
         'no action ' +
@@ -1458,7 +1476,7 @@ function lint() {
           loc +
           ': ' +
           M.actsFor(loc)
-            .map(x => x.l)
+            .map(x => L(x))
             .join(' | ')
       );
       S.slot = 0;
@@ -1551,7 +1569,7 @@ function lint() {
     const S = M.S;
     S.seen = Object.keys(M.LOCS);
     ok(
-      !M.actsFor('ferndale').some(a => /flat Sully knows about/.test(a.l)),
+      !M.actsFor('ferndale').some(a => /flat Sully knows about/.test(L(a))),
       "a stranger shouldn't be offered Sully's flat"
     );
     S.npc.sully.met = true;
@@ -1563,7 +1581,7 @@ function lint() {
     const w = S.report.word;
     ok(
       (Array.isArray(w[0]) ? w : [w]).some(x => /flat going in South Tower/.test(WD(x[1]))) &&
-        M.actsFor('ferndale').some(a => /flat Sully knows about/.test(a.l)),
+        M.actsFor('ferndale').some(a => /flat Sully knows about/.test(L(a))),
       "once you've dealt with Sully and he likes you, he mentions it and the offer appears"
     );
   }
@@ -1609,7 +1627,7 @@ function lint() {
     M.N('taz').t = 4;
     S.sel = M.locOf('taz');
     S.slot = 0;
-    M.takeAction(M.pacts('taz').find(a => /watch/i.test(a.l)));
+    M.takeAction(M.pacts('taz').find(a => /watch/i.test(L(a))));
     const all = M.memTop('taz', 8),
       past = M.memTop('taz', 8, S.actN);
     ok(
@@ -1632,7 +1650,7 @@ function lint() {
     M.N('billy').t = 4;
     M.N('dawn').met = true;
     S.sel = 'anchor';
-    const act = M.pacts('billy').find(a => /pint/.test(a.l));
+    const act = M.pacts('billy').find(a => /pint/.test(L(a)));
     ok(act, 'found the pint for Billy');
     if (act) {
       S.slot = 0;
@@ -1832,9 +1850,9 @@ const tipper = (M, r) => {
   if (M.S.slot === 0) M.S.seen.forEach(l => M.visit(l)); // a look round the map each morning costs no time
   // A real player doesn't sleep on the street with the rent money in their pocket: locked out and able to pay, they pay.
   if (M.S.locked && M.S.cash >= M.S.debt && M.homeLoc())
-    return { loc: M.homeLoc(), pick: o => o.find(x => /Pay the landlord/.test(x.a.l)) || o[0] };
+    return { loc: M.homeLoc(), pick: o => o.find(x => /Pay the landlord/.test(L(x.a))) || o[0] };
   const t = (M.S.opps || []).find(o => o.exp >= M.S.day && M.S.seen.includes(o.loc));
-  if (t && r() < 0.8) return { loc: t.loc, pick: o => o.find(x => x.a.opp || /★/.test(x.a.l)) || o[0] };
+  if (t && r() < 0.8) return { loc: t.loc, pick: o => o.find(x => x.a.opp || /★/.test(L(x.a))) || o[0] };
   // A real player gets to know people; tips only come from people who know you.
   const strangers = Object.keys(M.NPCS).filter(
       id =>
@@ -1846,12 +1864,12 @@ const tipper = (M, r) => {
     ),
     stranger = strangers[Math.floor(r() * strangers.length)];
   if (stranger && r() < 0.2)
-    return { loc: M.locOf(stranger), pick: o => o.find(x => x.person === stranger && /^Talk to/.test(x.a.l)) || o[0] };
+    return { loc: M.locOf(stranger), pick: o => o.find(x => x.person === stranger && /^Talk to/.test(L(x.a))) || o[0] };
   const loc = ['high', 'station', 'retail', 'pawn', 'arches', 'laundrette', 'ferndale'][Math.floor(r() * 7)];
   return {
     loc,
     pick: (o, r) =>
-      (loc === 'pawn' ? o.find(x => /^Sell (everything|the)/.test(x.a.l)) : null) ||
+      (loc === 'pawn' ? o.find(x => /^Sell (everything|the)/.test(L(x.a))) : null) ||
       o.filter(x => !x.person)[Math.floor(r() * o.filter(x => !x.person).length)] ||
       o[0]
   };
@@ -1861,14 +1879,14 @@ const tipper = (M, r) => {
 tipper.careful = true;
 const planner = (M, r) => {
   const S = M.S,
-    f = re => o => o.find(x => re.test(x.a.l));
+    f = re => o => o.find(x => re.test(L(x.a)));
   if (S.addr >= 4 && S.cash > 500 && !S.debt) {
     const k = Object.keys(M.HOMES).find(k => k !== S.home && M.HOMES[k].offer && S.seen.includes(M.HOMES[k].offer.at));
-    if (k) return { loc: M.HOMES[k].offer.at, pick: o => o.find(x => x.a.l === M.HOMES[k].offer.l) || o[0] };
+    if (k) return { loc: M.HOMES[k].offer.at, pick: o => o.find(x => L(x.a) === M.HOMES[k].offer.l) || o[0] };
   }
   [...new Set((S.tipsHeld || []).filter(h => M.present(h.who)).map(h => M.locOf(h.who)))].forEach(l => M.visit(l)); // dropping by costs no time
   const t = (S.opps || []).find(o => o.exp >= S.day && S.seen.includes(o.loc) && (!o.stake || S.cash > o.stake + 150));
-  if (t) return { loc: t.loc, pick: o => o.find(x => /★/.test(x.a.l)) || o[0] };
+  if (t) return { loc: t.loc, pick: o => o.find(x => /★/.test(L(x.a))) || o[0] };
   if (S.goods.length >= 3)
     return {
       loc: S.seen.includes('exchange') && r() < 0.4 ? 'exchange' : 'pawn',
@@ -1878,15 +1896,15 @@ const planner = (M, r) => {
   const crew = Object.keys(M.NPCS).filter(id => S.npc[id].crew).length,
     rec = ['jaz', 'ricky', 'nadia', 'sully'].find(id => S.npc[id].met && !S.npc[id].crew && M.present(id));
   if (crew < 2 && rec && r() < 0.3)
-    return { loc: M.locOf(rec), pick: o => o.find(x => x.person === rec && /join/.test(x.a.l)) || o[0] };
-  if (S.cash > 200 && r() < 0.1) return { loc: 'arches', pick: o => o.find(x => /Run a package/.test(x.a.l)) || o[0] };
+    return { loc: M.locOf(rec), pick: o => o.find(x => x.person === rec && /join/.test(L(x.a))) || o[0] };
+  if (S.cash > 200 && r() < 0.1) return { loc: 'arches', pick: o => o.find(x => /Run a package/.test(L(x.a))) || o[0] };
   const loc = S.seen.filter(l => !M.LOCS[l].home)[
     Math.floor(r() * S.seen.length) % S.seen.filter(l => !M.LOCS[l].home).length
   ];
   return {
     loc,
     pick: (o, r) => {
-      const jobs = o.filter(x => !x.person && !/Threaten|Smash/.test(x.a.l));
+      const jobs = o.filter(x => !x.person && !/Threaten|Smash/.test(L(x.a)));
       return (jobs.length ? jobs : o)[Math.floor(r() * (jobs.length || o.length))];
     }
   };
@@ -1895,21 +1913,22 @@ const planner = (M, r) => {
 // A bot that climbs: runs packages, courts Ray, then runs the Arches (roles, corners, visits).
 const climber = (M, r) => {
   const S = M.S,
-    f = re => o => o.find(x => re.test(x.a.l));
+    f = re => o => o.find(x => re.test(L(x.a)));
   if (M.isBoss()) {
     const idle = M.members().find(id => S.npc[id].crew && !Object.values(S.ar.work).includes(id));
     if (idle && r() < 0.5)
       return {
         loc: M.locOf(idle),
         pick: o =>
-          o.find(x => x.person === idle && /Put .* on the/.test(x.a.l)) ||
-          o.find(x => x.person === idle && /your (lieutenant|money|muscle)/.test(x.a.l)) ||
+          o.find(x => x.person === idle && /Put .* on the/.test(L(x.a))) ||
+          o.find(x => x.person === idle && /your (lieutenant|money|muscle)/.test(L(x.a))) ||
           o[0]
       };
     return {
       loc: r() < 0.5 ? 'arches' : 'ferndale',
       pick: (o, r) =>
-        o.filter(x => !/Threaten/.test(x.a.l))[Math.floor(r() * o.filter(x => !/Threaten/.test(x.a.l)).length)] || o[0]
+        o.filter(x => !/Threaten/.test(L(x.a)))[Math.floor(r() * o.filter(x => !/Threaten/.test(L(x.a))).length)] ||
+        o[0]
     };
   }
   if (r() < 0.5)
@@ -1918,7 +1937,7 @@ const climber = (M, r) => {
       pick: o =>
         f(/Make your move/)(o) && r() < 0.1
           ? f(/Make your move/)(o)
-          : f(/Run a package/)(o) || o.find(x => x.person === 'ray' && /Talk|Bung/.test(x.a.l)) || o[0]
+          : f(/Run a package/)(o) || o.find(x => x.person === 'ray' && /Talk|Bung/.test(L(x.a))) || o[0]
     };
   return tipper(M, r);
 };
@@ -2065,8 +2084,8 @@ const novakBot = Object.assign(
       return {
         loc: M.locOf(free),
         pick: o =>
-          (M.regard(free) >= 3 && o.find(x => x.person === free && /join you/.test(x.a.l))) ||
-          o.find(x => x.person === free && /^Help|^Talk to|^Bung/.test(x.a.l)) ||
+          (M.regard(free) >= 3 && o.find(x => x.person === free && /join you/.test(L(x.a)))) ||
+          o.find(x => x.person === free && /^Help|^Talk to|^Bung/.test(L(x.a))) ||
           o[0]
       };
     return {
@@ -2074,8 +2093,8 @@ const novakBot = Object.assign(
       pick: o =>
         o.find(x => x.a.id === 'hollinsdrop') ||
         o.find(x => x.a.id === 'vandrive') ||
-        o.find(x => x.person === 'marek' && /paperwork|^Talk to/.test(x.a.l) && r() < 0.6) ||
-        o.find(x => x.person === 'ilona' && /audit|^Talk to/.test(x.a.l)) ||
+        o.find(x => x.person === 'marek' && /paperwork|^Talk to/.test(L(x.a)) && r() < 0.6) ||
+        o.find(x => x.person === 'ilona' && /audit|^Talk to/.test(L(x.a))) ||
         o[0]
     };
   },
@@ -2102,12 +2121,13 @@ const ownBot = Object.assign(
       const idle =
         M.RACKETS &&
         Object.keys(M.RACKETS).find(
-          k => !(S.rk || {})[k] && M.actsFor(M.RACKETS[k].where).some(a => /^Put /.test(a.l) && (!a.ok || a.ok(S)))
+          k => !(S.rk || {})[k] && M.actsFor(M.RACKETS[k].where).some(a => /^Put /.test(L(a)) && (!a.ok || a.ok(S)))
         );
-      if (idle && r() < 0.6) return { loc: M.RACKETS[idle].where, pick: o => o.find(x => /^Put /.test(x.a.l)) || o[0] };
+      if (idle && r() < 0.6)
+        return { loc: M.RACKETS[idle].where, pick: o => o.find(x => /^Put /.test(L(x.a))) || o[0] };
     }
     if (!(S.lockup > S.day) && S.seen.includes('agents') && S.cash > 150 && r() < 0.5)
-      return { loc: 'agents', pick: o => o.find(x => /lock-up/.test(x.a.l)) || o[0] };
+      return { loc: 'agents', pick: o => o.find(x => /lock-up/.test(L(x.a))) || o[0] };
     const cands = ['jaz', 'ricky', 'nadia', 'sully'].filter(
         id => !S.npc[id].crew && M.present(id) && S.seen.includes(M.locOf(id))
       ),
@@ -2116,16 +2136,16 @@ const ownBot = Object.assign(
       return {
         loc: M.locOf(free),
         pick: o =>
-          (M.regard(free) >= 3 && o.find(x => x.person === free && /join you/.test(x.a.l))) ||
-          o.find(x => x.person === free && /^Help|^Talk to|^Bung/.test(x.a.l)) ||
+          (M.regard(free) >= 3 && o.find(x => x.person === free && /join you/.test(L(x.a)))) ||
+          o.find(x => x.person === free && /^Help|^Talk to|^Bung/.test(L(x.a))) ||
           o[0]
       };
     if (!S.npc.steve.met && S.seen.includes('wholesale') && r() < 0.2)
-      return { loc: 'wholesale', pick: o => o.find(x => x.person === 'steve' && /^Talk to/.test(x.a.l)) || o[0] };
+      return { loc: 'wholesale', pick: o => o.find(x => x.person === 'steve' && /^Talk to/.test(L(x.a))) || o[0] };
     if (S.supply < 3 && (S.rk || {}).round && S.cash > 150 && r() < 0.5)
-      return { loc: 'ferndale', pick: o => o.find(x => /Buy a bag/.test(x.a.l)) || o[0] };
+      return { loc: 'ferndale', pick: o => o.find(x => /Buy a bag/.test(L(x.a))) || o[0] };
     if (S.goods.length >= 3 && (S.rk || {}).fence && S.lockup > S.day)
-      return { loc: 'lockup', pick: o => o.find(x => /Stash everything/.test(x.a.l)) || o[0] };
+      return { loc: 'lockup', pick: o => o.find(x => /Stash everything/.test(L(x.a))) || o[0] };
     return tipper(M, r);
   },
   { events: { ownFirm: 0, ownNoticed: 0 } }

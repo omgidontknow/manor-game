@@ -12,12 +12,13 @@ import { chooseEvent, dayDone, takeAction } from './turn.ts';
 import { loadState } from './save.ts';
 import type { Action, GameState, LogLine, NpcId, PlaceId, Words } from '../types.ts';
 import type { Happened } from '../happened.ts';
+import { keyOf } from '../offer.ts';
 
 export type Command =
   | { type: 'new'; seed: number } // a new game
   | { type: 'go'; at: PlaceId } // choose a place on the map
   | { type: 'meet'; who: NpcId | null } // open someone's page, or go back to the place
-  | { type: 'act'; i: number; l: string } // the i-th action at the place you're at (l: its label, as a check)
+  | { type: 'act'; i: number; l: string } // the i-th action at the place you're at (l: its key, keyOf, as a check)
   | { type: 'ask'; who: NpcId; i: number; l: string } // the i-th action on someone's page
   | { type: 'send'; who: NpcId; i: number; l: string } // send a crew member to do the i-th action here
   | { type: 'endDay' }
@@ -49,7 +50,9 @@ const gameText = (s: GameState) => {
 
 // An action named by its place in today's list, checked against its label so a stale command can't run
 // something else.
-const pickAct = (list: Action[], i: number, l: string) => (list[i] && list[i].l === l ? list[i] : undefined);
+// Commands in a log from before COMMANDS_V checked actions another way, so they no longer replay.
+const COMMANDS_V = 2; // 2: actions checked by key, not by label text
+const pickAct = (list: Action[], i: number, l: string) => (list[i] && keyOf(list[i].l) === l ? list[i] : undefined);
 
 function run(S: GameState, c: Command): StepOut {
   const n0 = S ? S.today.length : 0,
@@ -146,4 +149,4 @@ function replay(seed: number, cmds: Command[]) {
   return state;
 }
 
-export { step, replay, viewOnly, gameText };
+export { step, replay, viewOnly, gameText, COMMANDS_V, keyOf };

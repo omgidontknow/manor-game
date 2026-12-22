@@ -10,6 +10,7 @@ import type { LOCS_BASE, LOCS_MORE } from './content/places.ts';
 import type { HOME_LOCS } from './content/homes.ts';
 import type { MONEY_LOCS } from './content/money.ts';
 import type { Happened } from './happened.ts';
+import type { Label } from './offer.ts';
 // Ids are the keys of the content tables, so a mistyped id fails to compile.
 export type NpcId = keyof typeof NPCS_BASE | keyof typeof NPCS_MORE | keyof typeof BOROUGH_NPCS;
 export type PlaceId =
@@ -195,7 +196,7 @@ export interface ActionDef {
 
 export interface JobDef {
   id: string;
-  l: string;
+  l: Label; // content's words; a tip's job is an offer
   h?: string;
   k?: string; // kind of goods
   item?: string;
@@ -271,13 +272,13 @@ export type ActionSrc = ActionDef | { job: JobDef };
 
 // An action as the game offers it, compiled from an ActionDef or a JobDef.
 export interface Action {
-  l: string;
+  l: Label; // what the menu says: an offer the screen words (src/menu.ts), or content's words
   h?: string;
   id?: string;
   ok?: (s: GameState) => unknown; // callers always pass the state; truthy means you can
   hint?: ((s: GameState) => string | undefined) | string;
   hide?: (s: GameState) => boolean;
-  label?: (s: GameState) => string; // a label that depends on the state (filled in by actsFor)
+  label?: (s: GameState) => Label; // a label that depends on the state (filled in by actsFor)
   run: (s: GameState) => unknown; // called with the state (sim/turn.ts)
   free?: number;
   job?: number;
@@ -381,7 +382,7 @@ export interface NpcState {
   crew: boolean;
   loc?: PlaceId;
   out: number; // in custody until
-  role?: string;
+  role?: Words; // set in play (content's words, or a happening); else the content's role
   wage?: number;
   asked?: number;
   askDay?: number;
@@ -396,7 +397,7 @@ export interface NpcState {
   gist?: Record<string, number>;
   said?: { t: string; d?: number }[];
   bribed?: boolean;
-  did?: { d: number; l: string; loc: PlaceId }; // the job a crew member did today
+  did?: { d: number; l: Label; loc: PlaceId }; // the job a crew member did today
 }
 
 export interface Fact {

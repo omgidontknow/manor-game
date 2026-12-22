@@ -1,4 +1,5 @@
 // The panel beside the map: the place you've picked, or the person you're talking to there.
+import { doingText, hintOf, labelOf, roleText } from '../menu.ts';
 import { T } from '../tuning.ts';
 import { LOCS, SLOTS } from '../content/places.ts';
 import { NPCS } from '../content/people.ts';
@@ -77,7 +78,7 @@ function PersonPage({ id }: { id: NpcId }) {
         <div>
           <h2>{d.n}</h2>
           <p class="who">
-            {role(S, id)}. {d.tr.map(cap).join(', ')}.
+            {roleText(id, N(S, id).role)}. {d.tr.map(cap).join(', ')}.
           </p>
         </div>
       </div>
@@ -130,8 +131,8 @@ function PersonPage({ id }: { id: NpcId }) {
             disabled={(a.ok && !a.ok(S)) || (S.slot >= 3 && !a.free)}
             onClick={() => pact(i)}
           >
-            {a.l}
-            <small>{a.h}</small>
+            {labelOf(a)}
+            <small>{hintOf(a, S)}</small>
           </button>
         ))}
       </div>
@@ -170,7 +171,7 @@ function PlacePage() {
       {mine.length ? (
         <p class="crewline">
           <b>Your crew:</b>{' '}
-          {`${mine.map(id => `${short(id)} (${crewStatus(S, id).doing})`).join(', ')}.${phone ? (crew.length && acts.some(a => a.def) ? ' Send someone free from a job below.' : '') : ' You need a burner to call them.'}`}
+          {`${mine.map(id => `${short(id)} (${doingText(crewStatus(S, id).doing)})`).join(', ')}.${phone ? (crew.length && acts.some(a => a.def) ? ' Send someone free from a job below.' : '') : ' You need a burner to call them.'}`}
         </p>
       ) : null}
       {here.length ? (
@@ -205,8 +206,7 @@ function PlacePage() {
                     : ''
                 : '';
             const h =
-              (typeof a.hint === 'function' ? a.hint(S) : a.h) +
-              (n ? `. You've done this here ${n === 1 ? 'once' : n + ' times'} this week${now}` : '');
+              hintOf(a, S) + (n ? `. You've done this here ${n === 1 ? 'once' : n + ' times'} this week${now}` : '');
             const off = a.ok && !a.ok(S);
             return (
               <>
@@ -216,13 +216,13 @@ function PlacePage() {
                   disabled={off || (S.slot >= 3 && !a.free)}
                   onClick={() => act(i)}
                 >
-                  {a.l}
+                  {labelOf(a)}
                   <small>{h}</small>
                 </button>
                 {a.def && phone
                   ? crew.map(c => (
                       <button class="act crewact" data-c={c} data-i={i} disabled={off} onClick={() => send(c, i)}>
-                        Send {short(c)}: {a.l.toLowerCase()}
+                        Send {short(c)}: {labelOf(a).toLowerCase()}
                         <small>Doesn't use your action. They take a 30% cut and most of the heat</small>
                       </button>
                     ))

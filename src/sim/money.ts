@@ -7,7 +7,7 @@ import { remember } from './memory.ts';
 import { has } from './people.ts';
 import { present } from './arches.ts';
 import { addRep } from './standing.ts';
-import type { DealOpp, GameState, NpcId, Said } from '../types.ts';
+import type { Action, DealOpp, GameState, NpcId, Said } from '../types.ts';
 
 const wageOf = (S: GameState, id: NpcId) => N(S, id).wage || T.money.crewWage;
 function riseCandidate(S: GameState) {
@@ -23,10 +23,16 @@ function riseCandidate(S: GameState) {
   });
 }
 // A tip that costs money up front.
-function oppDeal(S: GameState, o: DealOpp) {
+function oppDeal(S: GameState, o: DealOpp): Action {
   return {
-    l: `★ ${o.l}`,
-    h: `Tip from ${short(o.who)}. ${money(o.stake)} up front${o.fund ? `, ${money(o.fund.back)} back in ${o.fund.days} days if it lands` : ''}. Until ${dateShort(o.exp)}`,
+    l: {
+      k: 'tipDeal',
+      l: o.l,
+      who: o.who,
+      stake: o.stake,
+      fund: o.fund ? { back: o.fund.back, days: o.fund.days } : null,
+      exp: o.exp
+    },
     ok: (s: GameState) => s.cash >= o.stake,
     run: (s: GameState) => {
       s.cash -= o.stake;
