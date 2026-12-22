@@ -3,9 +3,8 @@ import { S } from '../current.ts';
 import { pacts } from '../sim/people.ts';
 import { actsFor } from '../sim/standing.ts';
 import { setLastOut, voice } from './voice.ts';
-import { showEvent } from './events.ts';
-import { showReport } from './report.ts';
-import { render } from './render.ts';
+import { showEvent, showReport } from './sheet.tsx';
+import { render } from './render.tsx';
 import { dispatch } from './dispatch.ts';
 import type { StepOut } from '../sim/step.ts';
 import type { NpcId, PlaceId } from '../types.ts';
@@ -57,6 +56,11 @@ function goTo(id: PlaceId) {
   if (S.today.length > out.n0) noteOut(out.n0);
   render();
 }
+// Opening someone's page at the place you're at, or going back to the place (null).
+function meet(who: NpcId | null) {
+  dispatch({ type: 'meet', who });
+  render();
+}
 // Remember where the last action's lines start, then bring them into view once the panel is redrawn.
 function noteOut(n0: number) {
   setLastOut({ loc: S.sel, person: S.person || null, from: S.actFrom || 0, day: S.day }); // lines are found by id: a sale can fold an earlier line into a new one
@@ -65,4 +69,4 @@ function noteOut(n0: number) {
     if (o && o.getBoundingClientRect().top < 70) o.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, 30);
 }
-export { pact, act, send, endTheDay, goTo, noteOut };
+export { pact, act, send, endTheDay, goTo, meet, noteOut };

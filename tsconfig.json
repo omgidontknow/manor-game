@@ -11,7 +11,10 @@
     "lib": ["es2022", "dom"],
     // Strict mode in full (docs/foundations.md step 2).
     "strict": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    // Screens are Preact components written in JSX (docs/foundations.md step 9).
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts"]
 }

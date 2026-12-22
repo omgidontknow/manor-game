@@ -7,10 +7,9 @@ import { dateLong } from '../core.ts';
 import { memLine, memPattern, mood } from '../reveal.ts';
 import { memTop } from '../sim/memory.ts';
 import { role } from '../sim/arches.ts';
-import { foldTips } from '../sim/tips.ts';
 import { lineText, saidIn } from '../tell.ts';
 import { dispatch } from './dispatch.ts';
-import { render } from './render.ts';
+import { render } from './render.tsx';
 import type { LogLine, NpcId } from '../types.ts';
 
 // The host's live text sampler, when the page runs as a claude.ai artifact.
@@ -24,11 +23,6 @@ try {
     })
     .catch(() => {});
 } catch (e) {}
-const esc = (t: unknown) =>
-  String(t).replace(
-    /[&<>"']/g,
-    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c as '&']
-  );
 // The line worth voicing: the first one where someone speaks, else the last.
 const toVoice = (lines: LogLine[] | undefined) =>
   lines && lines.length ? lines.find(l => saidIn(l) != null) || lines[lines.length - 1] : undefined;
@@ -76,25 +70,10 @@ ${entry.cb ? `Open by bringing up this specific memory, the way a real person wo
   dispatch({ type: 'voiced', line, who, t: said, off }); // what Claude wrote is a command too, so a replay has it
   renderLog();
 }
-// What your last action here just did, shown at the top of the panel so you see it without scrolling.
-// Where and when your last action was, and the first log line it made.
+// Where and when your last action was, and the first log line it made: the panel shows its lines at the top.
 let lastOut: { loc: string; person: string | null; from: number; day: number } | null = null;
-function outcomeHtml() {
-  if (!lastOut || lastOut.loc !== S.sel || lastOut.person !== (S.person || null) || lastOut.day !== S.day) return '';
-  const lines = foldTips(S.today.filter(x => (x.id || 0) > lastOut!.from));
-  if (!lines.length) return '';
-  return `<ul class="outcome" id="outcome" aria-live="polite">${lines.map(x => `<li class="${x.c}${x.wait ? ' wait' : ''}${x.v ? ' voiced' : ''}">${esc(lineText(x))}</li>`).join('')}</ul>`;
-}
-function renderLog() {
-  const oc = document.getElementById('outcome');
-  if (oc) oc.outerHTML = outcomeHtml();
-  const el = document.getElementById('log');
-  if (!el || !S) return;
-  el.innerHTML =
-    foldTips(S.today)
-      .map(x => `<li class="${x.c}${x.wait ? ' wait' : ''}${x.v ? ' voiced' : ''}">${esc(lineText(x))}</li>`)
-      .join('') || '<li class="empty">Pick a place on the map and get to work.</li>';
-}
+// A live voice arriving, or waiting for one: the lines it changes are redrawn like anything else.
+const renderLog = () => render();
 // Other modules change these through a setter: an imported binding can't be assigned.
 const setLastOut = (v: typeof lastOut) => (lastOut = v);
-export { SAMPLE, esc, voice, lastOut, outcomeHtml, renderLog, setLastOut };
+export { SAMPLE, voice, lastOut, renderLog, setLastOut };

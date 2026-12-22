@@ -1,0 +1,350 @@
+// The status bar and the cards under the map: what people say, today, history, what's on you, jobs, crew, patch,
+// and what the police know.
+import { useState } from 'preact/hooks';
+import { T } from '../tuning.ts';
+import { LOCS, SLOTS } from '../content/places.ts';
+import { NPCS } from '../content/people.ts';
+import { CORNERS, FIRMS } from '../content/world.ts';
+import { RACKETS } from '../content/rackets.ts';
+import { N, keys, npc, short } from '../state.ts';
+import { S } from '../current.ts';
+import { dateShort, factText, money } from '../core.ts';
+import { mood } from '../reveal.ts';
+import { crewStatus } from '../sim/people.ts';
+import { myCorners } from '../sim/arches.ts';
+import { firmIsYours } from '../sim/firm.ts';
+import { home, homeLoad } from '../sim/home.ts';
+import { controls, firmLabel, firmsYouControl, fit, racketsOpen, rkOf } from '../sim/own.ts';
+import { carried } from '../sim/kostas.ts';
+import { foldTips } from '../sim/tips.ts';
+import { lineText, words } from '../tell.ts';
+import { $, wordList } from './dom.ts';
+import { Line, byDay, cap } from './bits.tsx';
+import type { ComponentChildren } from 'preact';
+
+// The burner in the status bar: when it runs out, or that you haven't got one (once it matters).
+function Burner() {
+  const last = (S.burner || 0) - 1,
+    crew = keys(NPCS).some(id => N(S, id).crew);
+  if (S.burner > S.day)
+    return last === S.day ? (
+      <>
+        Burner <b class="warn">dies tonight</b>
+      </>
+    ) : (
+      <>
+        Burner <b>to {dateShort(last)}</b>
+      </>
+    );
+  return S.burner || crew ? <span class="owe">No burner</span> : null;
+}
+function StatusLine() {
+  const nextRent = Math.ceil(S.day / 7) * 7,
+    c = carried(S),
+    burner = Burner();
+  const segs: ComponentChildren[] = [
+    <b>{dateShort(S.day)}</b>,
+    <b>{SLOTS[S.slot] || 'Night'}</b>,
+    <>
+      <b>{money(S.cash)}</b>
+      {S.debt ? (
+        <>
+          {' '}
+          <span class="owe">owe {money(S.debt)}</span>
+        </>
+      ) : null}
+    </>,
+    c.items || !c.deals ? (
+      <>
+        <b>{c.items}</b> {c.items === 1 ? 'item' : 'items'}
+      </>
+    ) : null,
+    c.deals ? (
+      <>
+        <b>{c.deals}</b> {c.deals === 1 ? 'deal' : 'deals'}
+      </>
+    ) : null,
+    <>
+      Rent <b>{nextRent === S.day ? 'tonight' : dateShort(nextRent)}</b>
+    </>,
+    burner
+  ];
+  return (
+    <>
+      {segs.map((x, i) =>
+        x ? (
+          <>
+            {i ? (
+              <>
+                {' '}
+                <span class="sep">·</span>{' '}
+              </>
+            ) : null}
+            <span class="seg">{x}</span>
+          </>
+        ) : null
+      )}
+    </>
+  );
+}
+
+// What people say about you: the latest few, older ones on request (not saved: each visit starts short).
+const TALK_START = 4;
+function Talk() {
+  const [shown, setShown] = useState(TALK_START);
+  const all = (S.journal || []).slice(0, 30);
+  return (
+    <>
+      {all.length ? (
+        byDay(
+          all.slice(0, shown),
+          j => j.d,
+          j => (
+            <li>
+              <b>{j.w}</b> “{words(j.t)}”
+            </li>
+          ),
+          d => (d === S.day - 1 ? 'Last night' : dateShort(d))
+        )
+      ) : (
+        <li class="empty">Nobody's talking about you yet.</li>
+      )}
+      {all.length > shown ? (
+        <li>
+          <button class="more" id="talkMore" onClick={() => setShown(shown + 6)}>
+            Show older ({all.length - shown} more)
+          </button>
+        </li>
+      ) : null}
+      {shown > TALK_START && all.length > TALK_START ? (
+        <li>
+          <button
+            class="more"
+            id="talkLess"
+            onClick={() => {
+              setShown(TALK_START);
+              $('talkabout').scrollIntoView({ block: 'start' });
+            }}
+          >
+            Show only the latest {TALK_START}
+          </button>
+        </li>
+      ) : null}
+    </>
+  );
+}
+
+function Today() {
+  const lines = foldTips(S.today);
+  return lines.length ? (
+    <>
+      {lines.map(x => (
+        <Line x={x} />
+      ))}
+    </>
+  ) : (
+    <li class="empty">Pick a place on the map and get to work.</li>
+  );
+}
+
+// History shows the last few days; older ones on request. Not saved: it resets to the short list each visit.
+// A day you've opened stays open when the screen is redrawn.
+const DIARY_START = 5;
+function Diary() {
+  const [shown, setShown] = useState(DIARY_START);
+  const dl = S.diary || [];
+  return (
+    <>
+      {dl.length ? (
+        dl.slice(0, shown).map(d => (
+          <details class="day" key={d.day}>
+            <summary>
+              {dateShort(d.day)}: {d.arrest ? 'arrested. ' : ''}earned {money(d.earned)}, spent {money(d.spent)}
+              {d.repaid ? `, paid ${money(d.repaid)} off debt` : ''}, ended with {money(d.end)}
+              {d.debt ? `, still owing ${money(d.debt)}` : ''}
+            </summary>
+            <ul>
+              {d.lines.length ? (
+                d.lines.map(l => <li class={`${l.c}${l.v ? ' voiced' : ''}`}>{lineText(l)}</li>)
+              ) : (
+                <li class="empty">Nothing much.</li>
+              )}
+              {wordList(d.word).map(w => (
+                <li class="who">
+                  {w[2] === 'line'
+                    ? words(w[1])
+                    : w[2] === 'text'
+                      ? `Text from ${w[0]}: ${words(w[1])}`
+                      : `${w[0]}: “${words(w[1])}”`}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))
+      ) : (
+        <p class="empty">Past days will appear here.</p>
+      )}
+      {dl.length > shown ? (
+        <button class="more" id="diaryMore" onClick={() => setShown(shown + 7)}>
+          Show earlier days ({dl.length - shown} more)
+        </button>
+      ) : null}
+      {shown > DIARY_START && dl.length > DIARY_START ? (
+        <button
+          class="more"
+          id="diaryLess"
+          onClick={() => {
+            setShown(DIARY_START);
+            $('diary').scrollIntoView({ block: 'start' });
+          }}
+        >
+          Show only the last {DIARY_START} days
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+const nItems = (n: number) => `${n} item${n === 1 ? '' : 's'}`,
+  nDeals = (n: number) => `${n} deal${n === 1 ? '' : 's'}`;
+function OnYou() {
+  const rows = [
+    homeLoad(S) ? <li class="who">At home: {`${nItems(S.hs.goods.length)}, ${nDeals(S.hs.supply)}`}</li> : null,
+    !home(S) ? <li class="who">You have nowhere to live. Find somewhere: Sully, Kostas or Grant & Co</li> : null,
+    S.stash.goods.length || S.stash.supply ? (
+      <li class="who">In your lock-up: {`${nItems(S.stash.goods.length)}, ${nDeals(S.stash.supply)}`}</li>
+    ) : null,
+    S.supply ? <li>{`${S.supply} deal${S.supply > 1 ? 's' : ''} to sell on the estate`}</li> : null,
+    ...S.goods.map(g => <li>{`${g.n}, about ${money(g.v)} at full price`}</li>),
+    S.order && S.order.got ? <li>{cap(S.order.item)} for Bernie's order</li> : null
+  ];
+  return rows.some(Boolean) ? (
+    <>{rows}</>
+  ) : (
+    <li class="empty">Nothing. Anything you carry can be found in a stop-and-search.</li>
+  );
+}
+
+function Jobs() {
+  const tips = (S.opps || []).filter(o => o.exp >= S.day);
+  if (!tips.length && !S.order)
+    return (
+      <li class="empty">None right now. People pass on tips at the end of the day, and Bernie sometimes has orders.</li>
+    );
+  return (
+    <>
+      {tips.map(o => (
+        <li>{`★ ${short(o.who)}'s tip: ${o.l.charAt(0).toLowerCase() + o.l.slice(1)} at ${LOCS[o.loc].n}. Until ${dateShort(o.exp)}.`}</li>
+      ))}
+      {S.order ? (
+        <li>
+          {`Bernie wants a ${S.order.item} for ${money(S.order.pay)}. ${S.order.got ? 'You have it. Take it to him.' : 'Steal it at the retail park.'}`}
+        </li>
+      ) : null}
+    </>
+  );
+}
+
+function Crew() {
+  const cr = keys(NPCS).filter(id => N(S, id).crew);
+  if (!cr.length) return <li class="empty">Nobody yet. Jaz, Ricky, Nadia and Sully might be persuaded.</li>;
+  return (
+    <>
+      {cr.map(id => {
+        const s = crewStatus(S, id);
+        return (
+          <li>
+            <b>{short(id)}</b>
+            {s.role ? ` (your ${s.role})` : ''}: {s.doing}. <span class="who">{mood(S, id)}</span>
+          </li>
+        );
+      })}
+      <li class="who">
+        {S.burner > S.day
+          ? "Send anyone free on a job or a tip from that place's list. Each can do one a day."
+          : 'You need a burner to call them. Bernie sells them.'}
+      </li>
+    </>
+  );
+}
+
+// Firms that answer to you through someone you installed.
+function FirmLines() {
+  return (
+    <>
+      {keys(S.firms)
+        .filter(f => f !== 'arches' && firmIsYours(S, f))
+        .map(f => {
+          const F = S.firms[f],
+            b = npc(F.boss!), // a firm other than the Arches that answers to you has a boss who isn't you
+            away = S.day - (F.seen || S.day);
+          return (
+            <li>
+              <b>{cap(FIRMS[f].n)}</b>
+              {`: ${short(b)} runs them for you from ${LOCS[FIRMS[f].base].n}. ${away >= T.firms.neglectDays ? `You haven't been round in ${away} days.` : 'You were round recently.'}`}{' '}
+              <span class="who">{mood(S, b)}</span>
+            </li>
+          );
+        })}
+    </>
+  );
+}
+// Your own firm and its rackets.
+function OwnLines() {
+  const ctl = firmsYouControl(S),
+    open = racketsOpen(S);
+  if (!S.own && !open.some(k => rkOf(S, k))) return null;
+  const own = S.own;
+  return (
+    <>
+      {own ? (
+        <li>
+          <b>{cap(own.n)}</b>
+          {`, your firm since ${dateShort(own.day)}${own.runBy ? `. ${short(own.runBy)} runs it for you` : ''}${own.tax ? `. You pay the Arches ${money(own.tax)} a week` : ''}`}
+        </li>
+      ) : null}
+      {ctl.length
+        ? open.map(k => {
+            const R = RACKETS[k],
+              r = rkOf(S, k);
+            return (
+              <li>
+                {`${cap(R.n)} (${LOCS[R.where].n}): ${r ? `${firmLabel(S, r.firm)}, ${r.worker ? `${short(r.worker)} works it` : `${short(npc(controls(S, r.firm)!.boss))}'s people work it`}${fit(k, r.firm) > 1 ? ' (suits them)' : fit(k, r.firm) < 1 ? ' (not their kind of work)' : ''}` : 'nobody on it'}`}
+              </li>
+            );
+          })
+        : null}
+    </>
+  );
+}
+function Patch() {
+  const mc = myCorners(S),
+    firms = keys(S.firms).some(f => f !== 'arches' && firmIsYours(S, f)),
+    own = !!S.own || (firmsYouControl(S).length > 0 && racketsOpen(S).some(k => rkOf(S, k))); // as OwnLines shows them
+  if (!mc.length && !S.ar.war && !firms && !own) return <li class="empty">No territory yet.</li>;
+  return (
+    <>
+      {mc.map(k => (
+        <li>{`${CORNERS[k]}: ${S.ar.work[k] ? `${short(S.ar.work[k])} is working it` : 'nobody working it. Put a crew member on it'}`}</li>
+      ))}
+      {S.ar.war ? <li class="bad">At war with the Arches</li> : null}
+      <FirmLines />
+      <OwnLines />
+    </>
+  );
+}
+
+function Heard() {
+  const known = Object.keys(S.facts).filter(k => S.facts[k].known);
+  return known.length ? (
+    <>
+      {known.map(k => (
+        <li>{words(factText(S, k))}</li>
+      ))}
+    </>
+  ) : (
+    <li class="empty">Nothing yet. Ask around at the Crown, or listen to the word on the street.</li>
+  );
+}
+
+export { StatusLine, Talk, Today, Diary, OnYou, Jobs, Crew, Patch, Heard };

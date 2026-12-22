@@ -133,7 +133,7 @@ svg.map{display:block;width:100%;height:auto}
 .empty{color:var(--dim)}
 .people{display:flex;flex-wrap:wrap;gap:8px}
 .pchip{background:var(--bg);border:1.5px solid var(--line);padding:6px 12px 6px 6px;display:flex;gap:10px;align-items:center;text-align:left}.pchip span{display:grid}
-.toon{border-radius:50%;flex:none;display:block}
+.toon{border-radius:50%;flex:none;display:block}.toonbox{display:contents}
 .phead{display:flex;gap:16px;align-items:center}.phead h2{font-size:30px}
 .pchip:hover{border-color:var(--brick)}.pchip small{font-weight:400;color:var(--dim);font-size:13px}
 .act.opp{border-color:var(--brick);background:light-dark(#fbeee8,#2a1d1a)}
@@ -168,14 +168,7 @@ svg.map{display:block;width:100%;height:auto}
   <div class="card"><h3>Today</h3><ul id="log"></ul><h3 style="margin-top:16px">History</h3><div id="diary"></div></div>
   <div class="card"><h3>On you</h3><ul id="stash"></ul><h3 style="margin-top:14px">Jobs on</h3><ul id="jobs"></ul><h3 style="margin-top:14px">Your crew</h3><ul id="crew"></ul><h3 style="margin-top:14px">Your patch</h3><ul id="patch"></ul></div>
   <div class="card"><h3>What you've heard the police know</h3><ul id="heard"></ul><p class="who" style="margin-top:8px">Only what people have told you. They may know more.</p></div>
-  <div class="card"><h3>Playtest</h3>
-    <label class="chk"><input type="checkbox" id="voicesChk"> Live voices by Claude (experimental; ✦ marks their lines)</label><p class="who" id="voiceState" style="margin:0"></p>
-    <label class="chk"><input type="checkbox" id="debug"> Show the hidden heat numbers</label>
-    <div id="dbg" class="dbg"></div>
-    <div id="replayBox" class="dbg" hidden><p id="replayInfo"></p>
-      <div class="btns"><button class="end" id="replayCopy">Show the replay</button> <button class="end" id="replayCheck">Check the replay</button></div>
-      <p id="replayResult"></p><textarea id="replayOut" readonly rows="4" style="width:100%;display:none" aria-label="Replay: the seed and every command so far"></textarea></div>
-    <div class="btns" style="margin-top:12px"><button class="end" id="newGame">New game</button></div></div>
+  <div class="card" id="playtest"></div>
 </section>
 
 <style>

@@ -590,6 +590,8 @@ The page is phone-first and works on desktop. From top to bottom:
 - **What you’ve heard the police know.**
 - **Playtest.** Voices on or off, a toggle that reveals every hidden number for tuning (attention, familiarity, case strength, facts, rates, every NPC’s feelings, reputation per borough, the Arches state), and New game (tap twice). This card is for development and isn’t part of the game.
 
+**How screens are built.** Every part of the page is a Preact component (`src/ui/*.tsx`), drawn from the game by `render()`. A redraw changes only what changed, so text stays selectable, opened History days stay open, and focus and scroll stay put. Screens send commands; they never change the game themselves.
+
 **Seeing what happened.** After an action, its outcome appears in a highlighted box at the top of that place’s or person’s panel, and the page scrolls to it if it’s off screen, so on a phone you never have to scroll to find out how a job went. NPC voices fill in the box as they arrive. The full day’s record stays in Today.
 
 **History.** Below Today, History shows the last five days, each folded to a one-line summary you can open. “Show earlier days” adds a week at a time and “Show only the last 5 days” folds it back, so the page doesn’t keep growing. Up to 90 days are kept.

@@ -1,0 +1,33 @@
+// Draws the screen from the game. Each part of the page is a Preact component: a redraw changes only what changed,
+// so text you're selecting, a History day you've opened, scroll and focus all stay put.
+import { render as draw } from 'preact';
+import type { VNode } from 'preact';
+import { S } from '../current.ts';
+import { $ } from './dom.ts';
+import { drawMap } from './map.ts';
+import { Panel } from './panel.tsx';
+import { Crew, Diary, Heard, Jobs, OnYou, Patch, StatusLine, Talk, Today } from './cards.tsx';
+import { Playtest } from './playtest.tsx';
+import { redrawSheet } from './sheet.tsx';
+
+// Each part of the page and where it goes.
+const PARTS: [string, () => VNode][] = [
+  ['sline', () => <StatusLine />],
+  ['panel', () => <Panel />],
+  ['talkabout', () => <Talk />],
+  ['log', () => <Today />],
+  ['diary', () => <Diary />],
+  ['stash', () => <OnYou />],
+  ['jobs', () => <Jobs />],
+  ['crew', () => <Crew />],
+  ['patch', () => <Patch />],
+  ['heard', () => <Heard />],
+  ['playtest', () => <Playtest />]
+];
+function render() {
+  if (!S) return;
+  drawMap(); // the map is a drawing: it manages its own SVG
+  for (const [id, part] of PARTS) draw(part(), $(id));
+  redrawSheet();
+}
+export { render };

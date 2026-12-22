@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 # Use the system Chrome if there is one (set CHROME to point elsewhere), else Playwright's own Chromium.
 _c = os.environ.get('CHROME') or ('/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None)
 CHROME = {'executable_path': _c} if _c else {}
-HTML = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../dist/manor.html'))
+HTML = os.environ.get('MANOR_HTML') or 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../dist/manor.html'))
 def run(seed=3, steps=150, w=390, h=844):
     random.seed(seed); fails = []
     with sync_playwright() as p:
@@ -34,7 +34,10 @@ def run(seed=3, steps=150, w=390, h=844):
         if abs(mw - w) > 2: fails.append(f'map is {mw}px wide, screen is {w}px')
         # History shows the last 5 days, older ones on request, and folds back
         pg.goto(HTML + '#dev'); pg.reload(); pg.wait_for_timeout(300)
+        # Reload with a night report waiting, so the sheet opens with it (and must close once it's dealt with).
+        pg.evaluate("()=>{const M=window.__manor;M.S.event=null;M.S.slot=3;M.endDay();M.save()}"); pg.reload(); pg.wait_for_timeout(300)
         pg.evaluate("()=>{const M=window.__manor,S=M.S;for(let i=0;i<20;i++){S.slot=3;M.endDay();S.report=null;S.event=null}document.getElementById('modal').classList.remove('open');M.render()}")
+        if pg.evaluate("document.getElementById('modal').classList.contains('open')"): fails.append('the sheet stayed open with nothing waiting')
         n = [pg.locator('#diary details').count()]
         pg.click('#diaryMore'); n.append(pg.locator('#diary details').count())
         pg.click('#diaryLess'); n.append(pg.locator('#diary details').count())
@@ -65,6 +68,18 @@ def run(seed=3, steps=150, w=390, h=844):
             if d != n: fails.append(f'zoom {z}: {d - n} of {d} places in view have no name')
             sizes = pg.evaluate("()=>[...new Set([...document.querySelectorAll('#mapwrap svg .loc text')].map(e=>e.style.fontSize))]")
             if len(sizes) != 1: fails.append(f'zoom {z}: place names at {len(sizes)} different sizes {sizes}')
+        # A redraw keeps what didn't change (step 9): a selection in a card survives, an opened History day stays open,
+        # and the text nodes themselves are the same nodes, not copies.
+        pg.evaluate("()=>{const M=window.__manor,S=M.S;S.journal=[{d:S.day-1,w:'Ricky',t:'Heard about you, and it was good.'}];M.render()}")
+        kept = pg.evaluate("""()=>{const M=window.__manor,li=document.querySelector('#talkabout li:not(.dayhd)');
+          const r=document.createRange();r.selectNodeContents(li);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);
+          const d=document.querySelector('#diary details');if(d)d.open=true;const node=li.firstChild;
+          M.S.cash+=7;M.render();
+          const loc=[...document.querySelectorAll('.loc')].find(e=>e.dataset.id!==M.S.sel);loc.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+          const d2=document.querySelector('#diary details');return {sel:sel.toString(),same:li.isConnected&&li.firstChild===node,open:!d||(d2===d&&d2.open)}}""")
+        if 'Heard about you' not in kept['sel']: fails.append(f"a redraw wiped a selection in What people say: {kept['sel']!r}")
+        if not kept['same']: fails.append('a redraw replaced text that had not changed')
+        if not kept['open']: fails.append('a redraw closed a History day you had opened')
         b.close()
     return fails
 if __name__ == '__main__':

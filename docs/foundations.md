@@ -315,6 +315,22 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
 - **Done when:** one existing screen is rebuilt on the new pattern, and the phone smoke test covers it. The mobile
   redesign in the backlog then builds on this.
 
+- Done in two parts: part 1 moves every screen onto Preact, part 2 moves the menu labels and hints the rules
+  still build (about 70) into the screens.
+- **Progress, 22 December 2026: step 9 part 1 done (screens on Preact).** Every part of the page is a Preact component
+  in JSX: the status bar (`ui/cards.tsx`), the panel (`ui/panel.tsx`), the cards (`ui/cards.tsx`), the playtest card
+  (`ui/playtest.tsx`) and the sheet for the night report, stories and their outcomes (`ui/sheet.tsx`). `render()` in
+  `ui/render.tsx` draws each into its place. Buttons have their own handlers; `ui/input.ts` keeps only the map's taps.
+  - A redraw changes only what changed: a selection in a card survives, a History day you've opened stays open, and
+    the text nodes are the same nodes. The phone smoke test checks all three (the old page fails it).
+  - Views are type-checked: a screen that reads a field the game doesn't have fails the build.
+  - Text is escaped by Preact, so the screens no longer build HTML strings. Portraits are drawings and go in whole.
+  - The map is a drawing: it still manages its own SVG, and now sits beside the components rather than among them.
+  - Checked against the old page: 364 screens (6 bots, places, person pages, the debug panel, night reports, both
+    phone and desktop) read the same, word for word. The one difference is a fix: the person page's "Your crew can't
+    take jobs without a burner phone" hint now shows (it never did; see the backlog).
+  - Preact 11.3 adds 37 KB to the page, 9 KB compressed (the page is built readable, not minified).
+
 After step 9, go back to the backlog, starting with the playtest balance pass and the phrasebank.
 
 ## Decisions for the owner
@@ -325,7 +341,7 @@ After step 9, go back to the backlog, starting with the playtest balance pass an
    alone (recommended: it must, with voices on top).
 3. **Old saves:** decided 21 December 2026: reset them once in step 7. Protecting saves may become a requirement
    later, so step 7's versioned saves must allow migration from then on.
-4. **UI approach for step 9:** a small library (recommended) or plain DOM.
+4. **UI approach for step 9:** decided 22 December 2026: Preact (type-checked JSX views, about 4 KB compressed).
 
 ## Risks
 

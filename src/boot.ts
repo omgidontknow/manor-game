@@ -8,9 +8,8 @@ import { endDay } from './sim/day.ts';
 import { isSave, loadState } from './sim/save.ts';
 import { loadLog, save, setLog } from './ui/platform.ts';
 import { newSeed } from './ui/dispatch.ts';
-import { showEvent } from './ui/events.ts';
-import { showReport } from './ui/report.ts';
-import { render } from './ui/render.ts';
+import { showEvent, showReport } from './ui/sheet.tsx';
+import { render } from './ui/render.tsx';
 import type { GameState } from './types.ts';
 
 const start = (d: GameState | null) => {

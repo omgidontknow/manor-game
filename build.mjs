@@ -13,6 +13,8 @@ const bundle = async (entry, globalName) =>
       write: false,
       target: 'esnext',
       charset: 'utf8',
+      jsx: 'automatic', // screens: Preact components in JSX
+      jsxImportSource: 'preact',
       legalComments: 'none',
       logLevel: 'warning'
     })
