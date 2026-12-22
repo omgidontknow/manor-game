@@ -11,7 +11,7 @@ def run(seed=3, steps=150, w=390, h=844):
     with sync_playwright() as p:
         b = p.chromium.launch(**CHROME)
         pg = b.new_page(viewport={'width': w, 'height': h})
-        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        errs = []; pg.on('pageerror', lambda e: errs.append(str(e) + ' @ ' + (e.stack or '')[:600]))
         pg.goto(HTML); pg.wait_for_timeout(300)
         # A new game opens with the intro: four cards, Next through them, Start on the last closes it. It comes once per
         # game (not again on reload), the ⋯ menu's How to play brings it back, and it sends no command.
@@ -71,6 +71,10 @@ def run(seed=3, steps=150, w=390, h=844):
         pg.evaluate("(()=>{const M=window.__manor;M.S.goods.pop();M.render()})()")
         # Zoomed right out over the whole city, no two names on the map overlap (labels with no clear spot are left off).
         pg.evaluate("(()=>{const M=window.__manor,S=M.S;S.seen=Object.keys(M.LOCS).filter(i=>!M.LOCS[i].home||i==='flat');const xs=S.seen.map(i=>M.LOCS[i].x),ys=S.seen.map(i=>M.LOCS[i].y),x0=Math.min(...xs)-60,y0=Math.min(...ys)-60;S.vb=[x0,y0,Math.max(...xs)+60-x0,Math.max(...ys)+60-y0];S.zoom=1;M.render()})()")
+        # ...whichever place is picked (its name always shows, so whatever it would cover gives way).
+        clash = pg.evaluate("""(()=>{const M=window.__manor,S=M.S,was=S.sel,o=[];for(const id of S.seen){S.sel=id;M.render();const ts=[...document.querySelectorAll('#map text')].map(t=>[t.textContent,t.getBoundingClientRect()]).filter(x=>x[1].width);
+            for(let i=0;i<ts.length;i++)for(let j=i+1;j<ts.length;j++){const a=ts[i][1],b=ts[j][1];if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)o.push(id+': '+ts[i][0]+' / '+ts[j][0])}}S.sel=was;M.render();return o})()""")
+        if clash: fails.append(f'map names overlap zoomed out with a place picked: {clash[:4]}')
         clash = pg.evaluate("""(()=>{const ts=[...document.querySelectorAll('#map text')].map(t=>[t.textContent,t.getBoundingClientRect()]).filter(x=>x[1].width);const o=[];
             for(let i=0;i<ts.length;i++)for(let j=i+1;j<ts.length;j++){const a=ts[i][1],b=ts[j][1];if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)o.push(ts[i][0]+' / '+ts[j][0])}return o})()""")
         if clash: fails.append(f'map names overlap zoomed out: {clash[:4]}')

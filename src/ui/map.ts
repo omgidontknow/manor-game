@@ -76,6 +76,13 @@ function fadeMood(svg: Element) {
   const l = svg.querySelector<SVGElement>('.lit');
   if (l) l.style.opacity = String(LIT_OF[Math.min(S.slot, 3)]);
 }
+// Names are placed by their measured widths, so once the web fonts are in (and whenever another arrives, such as the
+// crew map's hand), the map is drawn again: labels placed with a stand-in font's widths could overlap.
+if (typeof document !== 'undefined' && document.fonts) {
+  const again = () => document.getElementById('map')?.childElementCount && drawMap();
+  document.fonts.ready.then(again);
+  document.fonts.addEventListener?.('loadingdone', again);
+}
 function drawMap() {
   const look = S.mapStyle === 'crew' ? 'crew' : S.mapStyle === 'night' ? 'night' : 'day';
   const [vx, vy, vw, vh] = curView(),
@@ -337,14 +344,21 @@ function drawMap() {
 // letters it has: a guess runs short on wide names and they end up over each other. Per pixel of font size.
 const ruler = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
 const widths = new Map<string, number>();
-function nameWidth(s: string, f: number): number {
-  const probe = document.querySelector('#map .loc text'),
+// Borough names are measured the same way, in their own font (`.boro`, spacing included).
+function nameWidth(s: string, f: number, boro = false): number {
+  const probe = document.querySelector(boro ? '#map text.boro' : '#map .loc text'),
     cs = probe ? getComputedStyle(probe) : null,
-    font = `${cs ? cs.fontWeight : 600} 100px ${cs ? cs.fontFamily : 'Barlow, sans-serif'}`,
+    font = `${cs ? cs.fontWeight : boro ? 700 : 600} 100px ${cs ? cs.fontFamily : boro ? '"Barlow Condensed", sans-serif' : 'Barlow, sans-serif'}`,
     key = font + '|' + s;
   let w = widths.get(key);
   if (w == null) {
     if (!ruler) return s.length * f * 0.56;
+    // letter spacing (in ems) isn't in measureText
+    if (boro)
+      ruler.letterSpacing = cs
+        ? cs.letterSpacing.replace(/[\d.]+px/, n => (parseFloat(n) / parseFloat(cs.fontSize)) * 100 + 'px')
+        : '2px';
+    else ruler.letterSpacing = '0px';
     ruler.font = font;
     w = ruler.measureText(s).width / 100;
     if (document.fonts && document.fonts.status === 'loaded') widths.set(key, w); // not cached until the font's in
@@ -450,13 +464,17 @@ function labelPlan(
       taken.push(best.b);
     };
     order.filter((id: PlaceId) => rank(id) <= 1).forEach(place);
-    // Zoomed out, borough names always show (they sit under the dots); place names keep clear of them.
+    // Zoomed out, borough names show (they sit under the dots) unless the picked place or home is already there; other
+    // place names keep clear of them.
     if (few)
       Object.entries(BORO).forEach(([b, [n, x, y]]) => {
         const bf = 15 * k,
-          w = n.length * bf * 0.55;
+          w = nameWidth(n, bf, true) + 4 * k;
+        const box = [x - w / 2, y - bf, x + w / 2, y + bf * 0.2];
+        // the place you've picked and your home are placed first, and always show: a borough name under one gives way
+        if (taken.some(o => over(box, o) > 0)) return;
         out['@' + b] = 1;
-        taken.push([x - w / 2, y - bf, x + w / 2, y + bf * 0.2]);
+        taken.push(box);
       });
     order.filter((id: PlaceId) => rank(id) > 1).forEach(place);
     return { out, clash };
