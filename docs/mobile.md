@@ -112,6 +112,13 @@ Steps 1 and 2 give most of the improvement.
   before, until step 6. Tabs live in `src/ui/tabs.tsx`; each pane in the page names its tab (`data-pane`). The phone
   smoke test checks each tab shows its own panes and only them, that switching tabs or opening the menu changes
   nothing in the game, and that the bar is hidden on a wide screen.
+- **22 December 2026: step 2 done (the place sheet).** On a phone the place or person panel is a sheet fixed above the
+  tab bar. It opens just under the map (at least about two-fifths of the screen), drags up to the status bar, and
+  drags down to close; a tap on its grip raises or lowers it, a tap on the map puts it away, and tapping a place brings
+  it back. It scrolls on its own, so the map stays put. Inside it, the place's description, the street and who's
+  usually there come after the actions. Code in `src/ui/psheet.ts`. The phone smoke test drives it: map tap, place,
+  grip, and where it sits against the bars.
+  - Fix found in play: when an action brought two tips, only the last was coloured as a tip. Every tip line now is.
 
 ## Questions for you
 Answered by the owner, 22 December 2026:

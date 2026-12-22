@@ -10,6 +10,7 @@ import { Crew, Diary, Heard, Jobs, OnYou, Patch, StatusLine, Talk, Today } from 
 import { Playtest } from './playtest.tsx';
 import { redrawSheet } from './sheet.tsx';
 import { Tabs, showPanes } from './tabs.tsx';
+import { layoutSheet } from './psheet.ts';
 
 // Each part of the page and where it goes.
 const PARTS: [string, () => VNode][] = [
@@ -31,6 +32,7 @@ function render() {
   drawMap(); // the map is a drawing: it manages its own SVG
   for (const [id, part] of PARTS) draw(part(), $(id));
   showPanes();
+  layoutSheet();
   redrawSheet();
 }
 export { render };

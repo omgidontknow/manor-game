@@ -87,6 +87,10 @@ def run(seed=3, steps=150, w=390, h=844):
         if 'Heard about you' not in kept['sel']: fails.append(f"a redraw wiped a selection in What people say: {kept['sel']!r}")
         if not kept['same']: fails.append('a redraw replaced text that had not changed')
         if not kept['open']: fails.append('a redraw closed a History day you had opened')
+        # Every tip line in an outcome looks the same, however many there are (it used to colour only the last).
+        cols = pg.evaluate("""()=>{const u=document.createElement('ul');u.className='outcome';u.innerHTML='<li>c</li><li class="tip">a</li><li class="tip">b</li>';
+          document.getElementById('panel').append(u);const c=[...u.querySelectorAll('li.tip')].map(e=>getComputedStyle(e).color);u.remove();return c}""")
+        if len(cols) < 2 or len(set(cols)) != 1: fails.append(f'tip lines in an outcome differ: {cols}')
         # Tabs (docs/mobile.md): each shows its own panes and only them; the bar shows on a phone, not on a wide screen.
         # Switching tab or opening the menu is a view: the game and its commands stay exactly as they were.
         before = pg.evaluate("()=>JSON.stringify(window.__manor.S)+localStorage.getItem('manor-phase0-v1-commands')")
@@ -103,6 +107,20 @@ def run(seed=3, steps=150, w=390, h=844):
         pg.click('#tab-map')
         after = pg.evaluate("()=>JSON.stringify(window.__manor.S)+localStorage.getItem('manor-phase0-v1-commands')")
         if before != after: fails.append('switching tabs or opening the menu changed the game')
+        # The place sheet (mobile step 2): a place opens it, its grip raises and lowers it, a tap on the map puts it
+        # away, and it stays above the tab bar. Also only a view.
+        at = lambda: pg.evaluate("document.body.dataset.sheet")
+        tapmap = lambda sel: pg.eval_on_selector(sel, 'e=>e.dispatchEvent(new MouseEvent("click",{bubbles:true}))')
+        tapmap('#map'); s1 = at()
+        tapmap('.loc'); s2 = at()
+        pg.click('#grip'); s3 = at(); pg.click('#grip'); s4 = at()
+        if [s1, s2, s3, s4] != ['closed', 'peek', 'full', 'peek']: fails.append(f'sheet: map tap, place, grip, grip gave {[s1, s2, s3, s4]}')
+        gap = pg.evaluate("document.getElementById('tabs').getBoundingClientRect().top-document.getElementById('psheet').getBoundingClientRect().bottom")
+        if abs(gap) > 1: fails.append(f'the sheet does not sit on the tab bar ({gap}px)')
+        pg.click('#grip'); pg.wait_for_timeout(300)
+        top = pg.evaluate("document.getElementById('psheet').getBoundingClientRect().top-document.querySelector('.statbar').getBoundingClientRect().bottom")
+        if abs(top) > 1: fails.append(f'raised, the sheet should meet the status bar ({top}px)')
+        pg.click('#grip')
         pg.set_viewport_size({'width': 1280, 'height': 900})
         if pg.is_visible('#tabs'): fails.append('the tab bar shows on a wide screen')
         shown = pg.evaluate("()=>new Set([...document.querySelectorAll('[data-pane]')].filter(e=>e.offsetParent).map(e=>e.dataset.pane)).size")

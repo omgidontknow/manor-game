@@ -6,6 +6,7 @@ import { setLastOut, voice } from './voice.ts';
 import { showEvent, showReport } from './sheet.tsx';
 import { render } from './render.tsx';
 import { dispatch } from './dispatch.ts';
+import { openSheet } from './psheet.ts';
 import { keyOf } from '../offer.ts';
 import { labelOf } from '../menu.ts';
 import type { StepOut } from '../sim/step.ts';
@@ -57,18 +58,22 @@ function goTo(id: PlaceId) {
   const out = dispatch({ type: 'go', at: id });
   if (S.today.length > out.n0) noteOut(out.n0);
   render();
+  openSheet();
 }
 // Opening someone's page at the place you're at, or going back to the place (null).
 function meet(who: NpcId | null) {
   dispatch({ type: 'meet', who });
   render();
+  openSheet();
 }
 // Remember where the last action's lines start, then bring them into view once the panel is redrawn.
 function noteOut(n0: number) {
   setLastOut({ loc: S.sel, person: S.person || null, from: S.actFrom || 0, day: S.day }); // lines are found by id: a sale can fold an earlier line into a new one
   setTimeout(() => {
-    const o = document.getElementById('outcome');
-    if (o && o.getBoundingClientRect().top < 70) o.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const o = document.getElementById('outcome'),
+      p = document.getElementById('panel')!,
+      top = Math.max(70, p.scrollHeight > p.clientHeight ? p.getBoundingClientRect().top : 0); // the sheet scrolls itself
+    if (o && o.getBoundingClientRect().top < top) o.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, 30);
 }
 export { pact, act, send, endTheDay, goTo, meet, noteOut };
