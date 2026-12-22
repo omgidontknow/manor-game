@@ -104,6 +104,15 @@ Each step is small, playable on its own, and merged before the next.
 
 Steps 1 and 2 give most of the improvement.
 
+### Progress
+- **22 December 2026: step 1 done (tabs and the ⋯ menu).** On a phone, a tab bar at the bottom switches between Map
+  (the map and the place panel), Today (the log and History), Phone (jobs on, for now; the Phone tab shows how many),
+  You (on you, what people say, what the police know) and Crew (your crew and your patch). Playtest and New game sit
+  behind ⋯ at the right of the status bar, on every screen size. On a wide screen every pane still shows at once, as
+  before, until step 6. Tabs live in `src/ui/tabs.tsx`; each pane in the page names its tab (`data-pane`). The phone
+  smoke test checks each tab shows its own panes and only them, that switching tabs or opening the menu changes
+  nothing in the game, and that the bar is hidden on a wide screen.
+
 ## Questions for you
 Answered by the owner, 22 December 2026:
 1. **Tab names:** Map · Today · Phone · You · Crew. "Phone" stays.

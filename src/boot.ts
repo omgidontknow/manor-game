@@ -11,6 +11,7 @@ import { COMMANDS_V } from './sim/step.ts';
 import { newSeed } from './ui/dispatch.ts';
 import { showEvent, showReport } from './ui/sheet.tsx';
 import { render } from './ui/render.tsx';
+import { wireMenu } from './ui/tabs.tsx';
 import type { GameState } from './types.ts';
 
 const start = (d: GameState | null) => {
@@ -26,6 +27,7 @@ const start = (d: GameState | null) => {
   const kept = oldDice ? null : loadLog(S.seed0!);
   setLog(kept ?? { v: COMMANDS_V, seed: S.seed0!, whole: isNew, cmds: [] });
   window.claude?.hot?.snapshot?.(() => S);
+  wireMenu();
   render();
   if (S.report) showReport();
   else if (S.event) showEvent();

@@ -14,6 +14,7 @@ import { LOG_KEY, cmdLog } from './platform.ts';
 import { checkReplay, dispatch, newSeed, replayText } from './dispatch.ts';
 import { SAMPLE } from './voice.ts';
 import { closeSheet } from './sheet.tsx';
+import { closeMenu } from './tabs.tsx';
 import { render } from './render.tsx';
 import type { NpcId } from '../types.ts';
 
@@ -113,6 +114,7 @@ function NewGame() {
     localStorage.removeItem(LOG_KEY);
     dispatch({ type: 'new', seed: newSeed() });
     closeSheet();
+    closeMenu();
     render();
   };
   return (

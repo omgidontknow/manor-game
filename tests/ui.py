@@ -4,6 +4,7 @@ from playwright.sync_api import sync_playwright
 # Use the system Chrome if there is one (set CHROME to point elsewhere), else Playwright's own Chromium.
 _c = os.environ.get('CHROME') or ('/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None)
 CHROME = {'executable_path': _c} if _c else {}
+TABS = ['map', 'today', 'phone', 'you', 'crew']
 HTML = os.environ.get('MANOR_HTML') or 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../dist/manor.html'))
 def run(seed=3, steps=150, w=390, h=844):
     random.seed(seed); fails = []
@@ -38,11 +39,13 @@ def run(seed=3, steps=150, w=390, h=844):
         pg.evaluate("()=>{const M=window.__manor;M.S.event=null;M.S.slot=3;M.endDay();M.save()}"); pg.reload(); pg.wait_for_timeout(300)
         pg.evaluate("()=>{const M=window.__manor,S=M.S;for(let i=0;i<20;i++){S.slot=3;M.endDay();S.report=null;S.event=null}document.getElementById('modal').classList.remove('open');M.render()}")
         if pg.evaluate("document.getElementById('modal').classList.contains('open')"): fails.append('the sheet stayed open with nothing waiting')
+        pg.click('#tab-today')
         n = [pg.locator('#diary details').count()]
         pg.click('#diaryMore'); n.append(pg.locator('#diary details').count())
         pg.click('#diaryLess'); n.append(pg.locator('#diary details').count())
         if n != [5, 12, 5]: fails.append(f'History should show 5 days, then 12, then 5 again: got {n}')
         pg.evaluate("()=>{const M=window.__manor,S=M.S;S.journal=Array.from({length:15},(_,i)=>({d:S.day-1-i,w:'Ricky',t:'Heard about you.'}));M.render()}")
+        pg.click('#tab-you')
         m = [pg.locator('#talkabout li:not(:has(button)):not(.dayhd)').count()]
         pg.click('#talkMore'); m.append(pg.locator('#talkabout li:not(:has(button)):not(.dayhd)').count())
         pg.click('#talkLess'); m.append(pg.locator('#talkabout li:not(:has(button)):not(.dayhd)').count())
@@ -55,11 +58,14 @@ def run(seed=3, steps=150, w=390, h=844):
         pg.evaluate("()=>{const M=window.__manor,S=M.S;S.goods=[{n:'Scooter',v:133,k:'goods'}];S.order={item:'pair of designer sunglasses',at:'high',pay:120,got:true};S.supply=3;M.render()}")
         sl = pg.inner_text('#sline'); li = pg.locator('#stash li:not(.who)').count()
         if '2 items' not in sl or '3 deals' not in sl or li != 3: fails.append(f'status bar and On you disagree: {sl!r}, {li} lines')
-        # Dates, never day numbers, anywhere on screen
-        txt = pg.inner_text('body')
+        # Dates, never day numbers, anywhere on screen (every tab, and the menu)
+        txt = ''
+        for t in TABS: pg.click('#tab-' + t); txt += pg.inner_text('body')
+        pg.click('#menuBtn'); txt += pg.inner_text('#menu'); pg.keyboard.press('Escape')
         import re as _re
         if _re.search(r'\b[Dd]ay \d+\b', txt): fails.append('a day number is on screen: ' + _re.search(r'.{30}\b[Dd]ay \d+\b.{10}', txt, _re.S).group(0))
         # Every place in view has its name showing, whatever the zoom
+        pg.click('#tab-map')
         pg.evaluate("()=>{const M=window.__manor,S=M.S;S.seen=Object.keys(M.LOCS).filter(l=>!M.LOCS[l].hidden);S.vb=[-120,-40,1500,1200];M.render()}")
         for z in [1, 1.6, 2.4, 3.5]:
             pg.evaluate(f"()=>{{const M=window.__manor,S=M.S;S.zoom={z};S.pan=[600,460];M.render()}}")
@@ -68,6 +74,7 @@ def run(seed=3, steps=150, w=390, h=844):
             if d != n: fails.append(f'zoom {z}: {d - n} of {d} places in view have no name')
             sizes = pg.evaluate("()=>[...new Set([...document.querySelectorAll('#mapwrap svg .loc text')].map(e=>e.style.fontSize))]")
             if len(sizes) != 1: fails.append(f'zoom {z}: place names at {len(sizes)} different sizes {sizes}')
+        pg.click('#tab-you')
         # A redraw keeps what didn't change (step 9): a selection in a card survives, an opened History day stays open,
         # and the text nodes themselves are the same nodes, not copies.
         pg.evaluate("()=>{const M=window.__manor,S=M.S;S.journal=[{d:S.day-1,w:'Ricky',t:'Heard about you, and it was good.'}];M.render()}")
@@ -80,6 +87,26 @@ def run(seed=3, steps=150, w=390, h=844):
         if 'Heard about you' not in kept['sel']: fails.append(f"a redraw wiped a selection in What people say: {kept['sel']!r}")
         if not kept['same']: fails.append('a redraw replaced text that had not changed')
         if not kept['open']: fails.append('a redraw closed a History day you had opened')
+        # Tabs (docs/mobile.md): each shows its own panes and only them; the bar shows on a phone, not on a wide screen.
+        # Switching tab or opening the menu is a view: the game and its commands stay exactly as they were.
+        before = pg.evaluate("()=>JSON.stringify(window.__manor.S)+localStorage.getItem('manor-phase0-v1-commands')")
+        for t in TABS:
+            pg.click('#tab-' + t)
+            shown = pg.evaluate("()=>[...document.querySelectorAll('[data-pane]')].filter(e=>e.offsetParent).map(e=>e.dataset.pane)")
+            if not shown or set(shown) != {t}: fails.append(f'tab {t} shows panes {shown}')
+            if pg.get_attribute('#tab-' + t, 'aria-current') != 'page': fails.append(f'tab {t} is not marked current')
+        if pg.is_visible('#playtest'): fails.append('Playtest shows outside the menu')
+        pg.click('#menuBtn')
+        if not pg.is_visible('#newGame'): fails.append('the menu does not open Playtest')
+        pg.keyboard.press('Escape')
+        if pg.is_visible('#playtest'): fails.append('Escape does not close the menu')
+        pg.click('#tab-map')
+        after = pg.evaluate("()=>JSON.stringify(window.__manor.S)+localStorage.getItem('manor-phase0-v1-commands')")
+        if before != after: fails.append('switching tabs or opening the menu changed the game')
+        pg.set_viewport_size({'width': 1280, 'height': 900})
+        if pg.is_visible('#tabs'): fails.append('the tab bar shows on a wide screen')
+        shown = pg.evaluate("()=>new Set([...document.querySelectorAll('[data-pane]')].filter(e=>e.offsetParent).map(e=>e.dataset.pane)).size")
+        if shown != len(TABS): fails.append(f'a wide screen shows {shown} of {len(TABS)} tabs at once')
         b.close()
     return fails
 if __name__ == '__main__':

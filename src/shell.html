@@ -30,12 +30,15 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 .statbar .row{max-width:1240px;margin:auto;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-size:14px;line-height:1.6}
 .statbar .row::-webkit-scrollbar{display:none}
 .statbar b{font:700 17px "Barlow Condensed",sans-serif}.statbar .sep{opacity:.6;margin:0 3px}.statbar .owe{font-size:12px;background:rgb(0 0 0/.25);padding:1px 6px;border-radius:9px}
+.statbar{display:flex;align-items:center;gap:8px}.statbar .row{flex:1}
+.menubtn{flex:none;min-height:36px;min-width:44px;padding:0 10px;border:1.5px solid rgb(255 255 255/.45);background:rgb(0 0 0/.15);color:#fff;font:700 20px/1 Barlow,sans-serif;letter-spacing:.05em}
+.menubtn:hover{background:rgb(0 0 0/.3)}
 </style>
 <header class="top">
   <div class="row"><h1>Manor <span>· Thamesford</span></h1></div>
   <p class="proto">A city that opens up as you rise. Prototype: people who remember you, firms that fight over territory, and police building a case.</p>
 </header>
-<div class="statbar" role="status"><div class="row" id="sline"></div></div>
+<div class="statbar"><div class="row" id="sline" role="status"></div><button class="menubtn" id="menuBtn" aria-label="Menu: playtest tools and new game" aria-haspopup="dialog" aria-controls="menu">⋯</button></div>
 
 <style>
 main{max-width:1240px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
@@ -115,7 +118,7 @@ svg.map{display:block;width:100%;height:auto}
 .end{background:transparent;border:1.5px solid var(--ink);padding:10px 14px}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 </style>
-<main>
+<main data-pane="map">
   <section class="mapwrap" id="mapwrap" aria-label="Map of Kilnfield">
     
     <svg class="map" id="map" viewBox="0 0 400 320" role="group" aria-label="Kilnfield map: tap a location"></svg>
@@ -125,7 +128,7 @@ svg.map{display:block;width:100%;height:auto}
 </main>
 
 <style>
-.logs{max-width:1240px;margin:0 auto 32px;padding:0 16px;display:grid;gap:16px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.logs{max-width:1240px;margin:0 auto 32px;padding:0 16px;display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
 @media(max-width:820px){.logs{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
 .card h3{font-size:24px;margin-bottom:8px}
@@ -164,12 +167,14 @@ svg.map{display:block;width:100%;height:auto}
 :root:not([data-theme=dark]) .good{color:light-dark(#4f6000,var(--hi))}
 </style>
 <section class="logs">
-  <div class="card"><h3>What people say about you</h3><ul class="mem" id="talkabout"></ul></div>
-  <div class="card"><h3>Today</h3><ul id="log"></ul><h3 style="margin-top:16px">History</h3><div id="diary"></div></div>
-  <div class="card"><h3>On you</h3><ul id="stash"></ul><h3 style="margin-top:14px">Jobs on</h3><ul id="jobs"></ul><h3 style="margin-top:14px">Your crew</h3><ul id="crew"></ul><h3 style="margin-top:14px">Your patch</h3><ul id="patch"></ul></div>
-  <div class="card"><h3>What you've heard the police know</h3><ul id="heard"></ul><p class="who" style="margin-top:8px">Only what people have told you. They may know more.</p></div>
-  <div class="card" id="playtest"></div>
+  <div class="card" data-pane="today"><h3>Today</h3><ul id="log"></ul><h3 style="margin-top:16px">History</h3><div id="diary"></div></div>
+  <div class="card" data-pane="you"><h3>On you</h3><ul id="stash"></ul></div>
+  <div class="card" data-pane="phone"><h3>Jobs on</h3><ul id="jobs"></ul></div>
+  <div class="card" data-pane="crew"><h3>Your crew</h3><ul id="crew"></ul><h3 style="margin-top:14px">Your patch</h3><ul id="patch"></ul></div>
+  <div class="card" data-pane="you"><h3>What people say about you</h3><ul class="mem" id="talkabout"></ul></div>
+  <div class="card" data-pane="you"><h3>What you've heard the police know</h3><ul id="heard"></ul><p class="who" style="margin-top:8px">Only what people have told you. They may know more.</p></div>
 </section>
+<nav class="tabs" id="tabs" aria-label="Screens"></nav>
 
 <style>
 .modal{position:fixed;inset:0;background:rgb(0 0 0/.55);display:none;place-items:center;padding:16px;z-index:10}
@@ -181,9 +186,26 @@ svg.map{display:block;width:100%;height:auto}
 .sheet td{padding:6px 0;border-bottom:1px solid var(--line)}.sheet td:last-child{text-align:right;font-weight:600}
 .word{background:var(--bg);border-left:4px solid var(--hi);padding:10px 12px;border-radius:6px;margin:12px 0}
 .word p{margin:0}.word small{color:var(--dim)}
+.menu .sheet{border-top-color:var(--dim);position:relative}.menuclose{float:right;min-height:36px;padding:4px 12px;font-size:14px;margin:0 0 8px 8px}
+.menu #playtest h3{font-size:26px;margin-bottom:6px}
+/* The tab bar: phones only. On a wide screen every pane shows at once. */
+.tabs{display:none}
+@media(max-width:820px){
+ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+ [data-pane]:not(.on){display:none!important}
+ .logs{margin-top:10px}
+ .tabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);padding:0 4px env(safe-area-inset-bottom);box-shadow:0 -2px 8px rgb(0 0 0/.12)}
+ .tab{flex:1;position:relative;display:grid;justify-items:center;gap:1px;align-content:center;min-height:58px;padding:6px 0 4px;border:0;border-radius:0;background:none;color:var(--dim);font:600 12px/1 Barlow,sans-serif}
+ .tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+ .tab.on{color:var(--brick)}.tab.on::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--brick)}
+ .tab .badge{position:absolute;top:5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--brick);color:#fff;font:700 11px/17px Barlow,sans-serif}
+}
 </style>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="rTitle">
   <div class="sheet" id="sheet"></div>
+</div>
+<div class="modal menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu">
+  <div class="sheet"><button class="end menuclose" id="menuClose" aria-label="Close the menu">Close</button><div id="playtest"></div></div>
 </div>
 
 <script>

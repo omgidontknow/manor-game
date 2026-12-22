@@ -9,6 +9,7 @@ import { Panel } from './panel.tsx';
 import { Crew, Diary, Heard, Jobs, OnYou, Patch, StatusLine, Talk, Today } from './cards.tsx';
 import { Playtest } from './playtest.tsx';
 import { redrawSheet } from './sheet.tsx';
+import { Tabs, showPanes } from './tabs.tsx';
 
 // Each part of the page and where it goes.
 const PARTS: [string, () => VNode][] = [
@@ -22,12 +23,14 @@ const PARTS: [string, () => VNode][] = [
   ['crew', () => <Crew />],
   ['patch', () => <Patch />],
   ['heard', () => <Heard />],
-  ['playtest', () => <Playtest />]
+  ['playtest', () => <Playtest />],
+  ['tabs', () => <Tabs />]
 ];
 function render() {
   if (!S) return;
   drawMap(); // the map is a drawing: it manages its own SVG
   for (const [id, part] of PARTS) draw(part(), $(id));
+  showPanes();
   redrawSheet();
 }
 export { render };
