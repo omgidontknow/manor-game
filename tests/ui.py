@@ -62,7 +62,8 @@ def run(seed=3, steps=150, w=390, h=844):
         # History shows the last 5 days, older ones on request, and folds back
         pg.goto(HTML + '#dev'); pg.reload(); pg.wait_for_timeout(300)
         # The items count opens a quick list of what's on you, with what each is worth; a tap elsewhere closes it.
-        pg.evaluate("(()=>{const M=window.__manor;M.S.goods.push({n:'a test phone',v:48,k:'phone'});M.render()})()")
+        # (Clear any story or report the earlier play left open, so the sheet isn't over the bar.)
+        pg.evaluate("(()=>{const M=window.__manor;M.S.event=null;M.S.report=null;document.getElementById('modal').classList.remove('open');M.S.goods.push({n:'a test phone',v:48,k:'phone'});M.render()})()")
         pg.click('#carryBtn'); pg.wait_for_timeout(100)
         if not pg.is_visible('#carry') or 'a test phone, about £48' not in pg.inner_text('#carry'): fails.append('the items count should open a list of what you carry')
         pg.mouse.click(5, 700); pg.wait_for_timeout(100)
