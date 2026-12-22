@@ -12,6 +12,7 @@ import { newSeed } from './ui/dispatch.ts';
 import { freshGame, showEvent, showIntro, showReport } from './ui/sheet.tsx';
 import { render } from './ui/render.tsx';
 import { closeMenu, wireMenu } from './ui/tabs.tsx';
+import { wireCarry } from './ui/cards.tsx';
 import { $ } from './ui/dom.ts';
 import { wireSheet } from './ui/psheet.ts';
 import type { GameState } from './types.ts';
@@ -30,6 +31,7 @@ const start = (d: GameState | null) => {
   setLog(kept ?? { v: COMMANDS_V, seed: S.seed0!, whole: isNew, cmds: [] });
   window.claude?.hot?.snapshot?.(() => S);
   wireMenu();
+  wireCarry();
   wireSheet();
   render();
   if (freshGame()) showIntro();

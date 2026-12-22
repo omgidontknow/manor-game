@@ -585,6 +585,8 @@ The page is phone-first and works on desktop. From top to bottom:
 
 - **Intro.** Four cards (Kilnfield, A day, Getting started, Watch yourself) with Next and Start. Shown by itself the first time a device opens the game, and again on New game or How to play in the ⋯ menu. Every claim is how the rules work, with the numbers taken from the game.
 - **Status strip.** Pinned to the top: “Manor”, day, time of day, cash (with an “owe” tag for debt), items carried (goods plus deals), the next rent day and the burner's last day. These are things the player would know. The ⋯ menu holds How to play, the description, Playtest and New game.
+- **What's on you.** The items count in the status strip is a button: it opens a quick list of what you carry, with what each is worth, then what's at home and in the lock-up. A tap elsewhere or Escape closes it. The You tab has the same list.
+- **The light.** On the day map, morning, evening and dusk washes cross-fade over a few seconds as the day moves on (none in the afternoon).
 - **Day bar.** The day's three parts as dots (filled while still yours, with how many are left, or that your crew can still work) and End the day. In the status strip on a wide screen; a slim bar above the tabs on a phone. It belongs to the day, not to the place, so it isn't in the place panel.
 - **Map.** Edge to edge on phones, with the key under it.
 - **Place panel.** Name, who is there (portrait chips with how they come across), description, the street description, then actions. Tips are highlighted with ★. Crew “send” options sit under each job. Jobs show current pay after repeats. Disabled actions say why.

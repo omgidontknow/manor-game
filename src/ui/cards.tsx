@@ -20,6 +20,7 @@ import { carried } from '../sim/kostas.ts';
 import { foldTips } from '../sim/tips.ts';
 import { arrestShort, lineText, words } from '../tell.ts';
 import { $, wordList } from './dom.ts';
+import { render } from './render.tsx';
 import { Line, byDay, cap } from './bits.tsx';
 import type { ComponentChildren } from 'preact';
 import type { Words } from '../types.ts';
@@ -40,6 +41,45 @@ function Burner() {
     );
   return S.burner || crew ? <span class="owe">No burner</span> : null;
 }
+// The quick list of what's on you, from the items count in the status bar. A view only: it shows, it changes nothing.
+let carryOpen = false;
+function setCarry(on: boolean) {
+  carryOpen = on;
+  const pop = document.getElementById('carry');
+  if (pop) {
+    pop.hidden = !on;
+    const b = document.getElementById('carryBtn')!.getBoundingClientRect();
+    pop.style.top = document.querySelector('.statbar')!.getBoundingClientRect().bottom + 'px';
+    pop.style.left = Math.max(12, Math.min(b.left - 8, innerWidth - 12 - Math.min(360, innerWidth - 24))) + 'px';
+  }
+  render();
+}
+const toggleCarry = (e: Event) => {
+  e.stopPropagation();
+  setCarry(!carryOpen);
+};
+// Closes on a tap anywhere outside it (a drag to select text inside it is fine), and on Escape.
+function wireCarry() {
+  document.addEventListener('click', e => {
+    if (carryOpen && !(e.target as Element).closest('#carry, #carryBtn')) setCarry(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (carryOpen && e.key === 'Escape') {
+      setCarry(false);
+      document.getElementById('carryBtn')?.focus();
+    }
+  });
+}
+function Carry() {
+  return (
+    <>
+      <h3>On you</h3>
+      <ul>
+        <OnYou />
+      </ul>
+    </>
+  );
+}
 function StatusLine() {
   const nextRent = Math.ceil(S.day / 7) * 7,
     c = carried(S),
@@ -56,16 +96,30 @@ function StatusLine() {
         </>
       ) : null}
     </>,
-    c.items || !c.deals ? (
-      <>
-        <b>{c.items}</b> {c.items === 1 ? 'item' : 'items'}
-      </>
-    ) : null,
-    c.deals ? (
-      <>
-        <b>{c.deals}</b> {c.deals === 1 ? 'deal' : 'deals'}
-      </>
-    ) : null,
+    // What you're carrying: tap for the list.
+    <button
+      class="carry"
+      id="carryBtn"
+      aria-expanded={carryOpen}
+      aria-controls="carry"
+      title="What's on you"
+      onClick={toggleCarry}
+    >
+      {c.items || !c.deals ? (
+        <>
+          <b>{c.items}</b> {c.items === 1 ? 'item' : 'items'}
+        </>
+      ) : null}
+      {c.items && c.deals ? ', ' : null}
+      {c.deals ? (
+        <>
+          <b>{c.deals}</b> {c.deals === 1 ? 'deal' : 'deals'}
+        </>
+      ) : null}
+      <span class="caret" aria-hidden="true">
+        ▾
+      </span>
+    </button>,
     <>
       Rent <b>{nextRent === S.day ? 'tonight' : dateShort(nextRent)}</b>
     </>,
@@ -212,14 +266,14 @@ const nItems = (n: number) => `${n} item${n === 1 ? '' : 's'}`,
   nDeals = (n: number) => `${n} deal${n === 1 ? '' : 's'}`;
 function OnYou() {
   const rows = [
+    S.supply ? <li>{`${S.supply} deal${S.supply > 1 ? 's' : ''} to sell on the estate`}</li> : null,
+    ...S.goods.map(g => <li>{`${g.n}, about ${money(g.v)} at full price`}</li>),
+    S.order && S.order.got ? <li>{cap(S.order.item)} for Bernie's order</li> : null,
     homeLoad(S) ? <li class="who">At home: {`${nItems(S.hs.goods.length)}, ${nDeals(S.hs.supply)}`}</li> : null,
     !home(S) ? <li class="who">You have nowhere to live. Find somewhere: Sully, Kostas or Grant & Co</li> : null,
     S.stash.goods.length || S.stash.supply ? (
       <li class="who">In your lock-up: {`${nItems(S.stash.goods.length)}, ${nDeals(S.stash.supply)}`}</li>
-    ) : null,
-    S.supply ? <li>{`${S.supply} deal${S.supply > 1 ? 's' : ''} to sell on the estate`}</li> : null,
-    ...S.goods.map(g => <li>{`${g.n}, about ${money(g.v)} at full price`}</li>),
-    S.order && S.order.got ? <li>{cap(S.order.item)} for Bernie's order</li> : null
+    ) : null
   ];
   return rows.some(Boolean) ? (
     <>{rows}</>
@@ -419,4 +473,4 @@ function Heard() {
   );
 }
 
-export { StatusLine, Talk, Today, Diary, OnYou, Jobs, Texts, Crew, Patch, Heard };
+export { StatusLine, Carry, wireCarry, Talk, Today, Diary, OnYou, Jobs, Texts, Crew, Patch, Heard };

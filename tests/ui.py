@@ -61,6 +61,21 @@ def run(seed=3, steps=150, w=390, h=844):
         if abs(mw - w) > 2: fails.append(f'map is {mw}px wide, screen is {w}px')
         # History shows the last 5 days, older ones on request, and folds back
         pg.goto(HTML + '#dev'); pg.reload(); pg.wait_for_timeout(300)
+        # The items count opens a quick list of what's on you, with what each is worth; a tap elsewhere closes it.
+        pg.evaluate("(()=>{const M=window.__manor;M.S.goods.push({n:'a test phone',v:48,k:'phone'});M.render()})()")
+        pg.click('#carryBtn'); pg.wait_for_timeout(100)
+        if not pg.is_visible('#carry') or 'a test phone, about £48' not in pg.inner_text('#carry'): fails.append('the items count should open a list of what you carry')
+        pg.mouse.click(5, 700); pg.wait_for_timeout(100)
+        if pg.is_visible('#carry'): fails.append('the list of what you carry should close on a tap elsewhere')
+        pg.evaluate("(()=>{const M=window.__manor;M.S.goods.pop();M.render()})()")
+        # The light through the day fades from one part of the day to the next rather than jumping.
+        pg.click('#tab-map')
+        mood = "[...document.querySelectorAll('.mood')].map(r=>+getComputedStyle(r).opacity)"
+        pg.evaluate("(()=>{const M=window.__manor;M.S.slot=0;M.S.mapStyle='day';M.render()})()"); pg.wait_for_timeout(2800)
+        m0 = pg.evaluate(mood); pg.evaluate("(()=>{const M=window.__manor;M.S.slot=1;M.render()})()"); pg.wait_for_timeout(900); m1 = pg.evaluate(mood)
+        pg.wait_for_timeout(2500); m2 = pg.evaluate(mood)
+        if not (m0 and m0[0] > 0.99 and 0.05 < m1[0] < 0.95 and m2[0] < 0.01): fails.append(f'the morning light should fade out: {m0} then {m1} then {m2}')
+        pg.evaluate("(()=>{const M=window.__manor;M.S.slot=0;M.render()})()")
         # Reload with a night report waiting, so the sheet opens with it (and must close once it's dealt with).
         pg.evaluate("()=>{const M=window.__manor;M.S.event=null;M.S.slot=3;M.endDay();M.save()}"); pg.reload(); pg.wait_for_timeout(300)
         pg.evaluate("()=>{const M=window.__manor,S=M.S;for(let i=0;i<20;i++){S.slot=3;M.endDay();S.report=null;S.event=null}document.getElementById('modal').classList.remove('open');M.render()}")

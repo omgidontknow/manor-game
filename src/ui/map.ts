@@ -44,11 +44,30 @@ const MOODS =
   '<linearGradient id="mood0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c9" stop-opacity=".9"/><stop offset="1" stop-color="#d8e6f0" stop-opacity=".55"/></linearGradient>' +
   '<linearGradient id="mood2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6b06a" stop-opacity=".55"/><stop offset="1" stop-color="#9a86c0" stop-opacity=".5"/></linearGradient>' +
   '<linearGradient id="mood3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c86b8" stop-opacity=".6"/><stop offset="1" stop-color="#3f4a78" stop-opacity=".6"/></linearGradient>';
+// The light through the day: a morning, an evening and a dusk wash, all drawn every time, only the one for now showing
+// (none in the afternoon). The map is redrawn from scratch at every change, so each wash starts at the strength it
+// had a moment ago and fades to its new one (CSS), and the light shifts slowly instead of jumping.
+const MOOD_OF = [0, -1, 2, 3];
+let moodWas: Record<string, string> = {};
 const mood = (x: number, y: number, w: number, h: number) =>
-  S.slot === 1
-    ? ''
-    : // a little past the frame: a box that isn't the map's shape shows more than the frame
-      `<rect class="mood" x="${x - w * 0.15}" y="${y - h * 0.15}" width="${w * 1.3}" height="${h * 1.3}" fill="url(#mood${Math.min(S.slot, 3)})"/>`;
+  [0, 2, 3]
+    .map(
+      i =>
+        // a little past the frame: a box that isn't the map's shape shows more than the frame
+        `<rect class="mood" data-m="${i}" x="${x - w * 0.15}" y="${y - h * 0.15}" width="${w * 1.3}" height="${h * 1.3}" fill="url(#mood${i})" style="opacity:${moodWas[i] ?? (MOOD_OF[Math.min(S.slot, 3)] === i ? 1 : 0)}"/>`
+    )
+    .join('');
+// Where each wash is right now, mid-fade included, before the map is redrawn.
+function keepMood(svg: Element) {
+  moodWas = {};
+  svg.querySelectorAll<SVGElement>('.mood').forEach(r => (moodWas[r.dataset.m!] = getComputedStyle(r).opacity));
+}
+// ...and after it, each wash heads for its strength for now.
+function fadeMood(svg: Element) {
+  const on = MOOD_OF[Math.min(S.slot, 3)];
+  svg.getBoundingClientRect(); // the starting strengths take effect first, so the change is a fade
+  svg.querySelectorAll<SVGElement>('.mood').forEach(r => (r.style.opacity = Number(r.dataset.m) === on ? '1' : '0'));
+}
 function drawMap() {
   const look = S.mapStyle === 'crew' ? 'crew' : S.mapStyle === 'night' ? 'night' : 'day';
   const [vx, vy, vw, vh] = curView(),
@@ -138,12 +157,14 @@ function drawMap() {
       .join('');
   }
   const svg = $('map');
+  keepMood(svg);
   svg.setAttribute('viewBox', `${vx} ${vy} ${vw} ${vh}`);
   svg.innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>${MOODS}</defs>${BG}${look === 'night' ? WIN : ''}${look === 'day' ? mood(vx, vy, vw, vh) : ''}${glow}${boros}${pts}${extra}`;
   const wrap = $('mapwrap');
   wrap.classList.toggle('crew', look === 'crew');
   wrap.classList.toggle('night', look === 'night');
   wrap.dataset.slot = String(Math.min(S.slot, 3)); // the light through the day (CSS)
+  fadeMood(svg);
   svg.classList.toggle('crew', look === 'crew');
   svg.classList.toggle('pan', (S.zoom || 1) > 1.001);
   const sw = (inner: string) => `<svg viewBox="-11 -11 22 22" aria-hidden="true">${inner}</svg>`;

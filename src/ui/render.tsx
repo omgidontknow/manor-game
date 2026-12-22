@@ -6,7 +6,7 @@ import { S } from '../current.ts';
 import { $ } from './dom.ts';
 import { drawMap } from './map.ts';
 import { DayBar, Panel } from './panel.tsx';
-import { Crew, Diary, Heard, Jobs, OnYou, Patch, StatusLine, Talk, Texts, Today } from './cards.tsx';
+import { Crew, Diary, Heard, Jobs, OnYou, Patch, StatusLine, Carry, Talk, Texts, Today } from './cards.tsx';
 import { Playtest } from './playtest.tsx';
 import { redrawSheet } from './sheet.tsx';
 import { Tabs, showPanes } from './tabs.tsx';
@@ -15,6 +15,7 @@ import { layoutSheet } from './psheet.ts';
 // Each part of the page and where it goes.
 const PARTS: [string, () => VNode][] = [
   ['sline', () => <StatusLine />],
+  ['carry', () => <Carry />],
   ['panel', () => <Panel />],
   ['daybar', () => <DayBar />],
   ['talkabout', () => <Talk />],

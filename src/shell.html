@@ -36,7 +36,7 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 .menubtn{flex:none;min-height:36px;min-width:44px;padding:0 10px;border:1.5px solid rgb(255 255 255/.45);background:rgb(0 0 0/.15);color:#fff;font:700 20px/1 Barlow,sans-serif;letter-spacing:.05em}
 .menubtn:hover{background:rgb(0 0 0/.3)}
 </style>
-<header class="statbar"><h1 class="brand">Manor <span>· Thamesford</span></h1><div class="row" id="sline" role="status"></div><div class="daybar" id="daybar" aria-label="Your day"></div><button class="menubtn" id="menuBtn" aria-label="Menu: playtest tools and new game" aria-haspopup="dialog" aria-controls="menu">⋯</button></header>
+<header class="statbar"><h1 class="brand">Manor <span>· Thamesford</span></h1><div class="row" id="sline" role="status"></div><div class="daybar" id="daybar" aria-label="Your day"></div><div class="carrypop" id="carry" role="region" aria-label="What's on you" hidden></div><button class="menubtn" id="menuBtn" aria-label="Menu: playtest tools and new game" aria-haspopup="dialog" aria-controls="menu">⋯</button></header>
 
 <style>
 main{max-width:1240px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
@@ -101,7 +101,7 @@ svg.map{display:block;width:100%;height:auto}
 .loc .house{fill:var(--ink);pointer-events:none}.night .loc .house{fill:#e0a84a}
 .loc.new circle.dot,.loc.new text{opacity:.5}.loc.new:hover circle.dot,.loc.new:hover text,.loc.new:focus-visible text{opacity:1}
 /* The light through the day, on the day map: a wash over the ground, under the places (src/ui/map.ts). */
-.mood{pointer-events:none;mix-blend-mode:multiply;transition:opacity 1.2s ease}
+.mood{pointer-events:none;mix-blend-mode:multiply;transition:opacity 2.5s ease-in-out}
 .loc:focus{outline:none}.loc:focus-visible circle{stroke:var(--hi);stroke-width:4}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;align-content:start}
 .psheet{display:contents}.grip{display:none}
@@ -120,6 +120,11 @@ svg.map{display:block;width:100%;height:auto}
 .act:disabled{opacity:.45;cursor:not-allowed}
 .go{background:var(--brick);border:0;color:#fff;padding:10px 14px}
 .end{background:transparent;border:1.5px solid var(--ink);padding:10px 14px}
+/* The quick list of what's on you, under the items count. */
+.carry{font:inherit;color:inherit;background:none;border:0;padding:0 2px;margin:0;cursor:pointer;border-radius:4px;text-decoration:underline dotted rgb(255 255 255/.6);text-underline-offset:4px}
+.carry:hover{background:rgb(255 255 255/.12)}.carry .caret{font-size:.75em;margin-left:3px;opacity:.8}
+.carrypop{position:fixed;left:12px;z-index:9;width:min(360px,calc(100vw - 24px));max-height:60vh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0/.25);padding:10px 16px 12px;white-space:normal}
+.carrypop[hidden]{display:none}.carrypop h3{margin:2px 0 6px;font-size:17px}.carrypop ul{margin:0;padding-left:18px;line-height:1.5}.carrypop li.who{list-style:none;margin-left:-18px}
 /* The day bar: in the status bar on a wide screen, a slim bar above the tabs on a phone. */
 .daybar{flex:none;display:flex;align-items:center;gap:12px}
 .endday{padding:6px 16px;min-height:36px;font-size:15px;background:#fff;color:var(--brick)}
