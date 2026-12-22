@@ -65,7 +65,7 @@ function drawMap() {
         label = P
           ? `<text x="${P.x}" y="${P.y}" text-anchor="${P.a}" style="font-size:${P.fs}px;stroke-width:${(3 * k * P.fs) / fs}px">${l.s || l.n}</text>`
           : '';
-      return `<g class="loc${sel ? ' sel' : ''}" data-id="${id}" tabindex="0" role="button" aria-label="${l.n}${lvl >= 2 ? ', police about' : ''}">${ring}<circle cx="${l.x}" cy="${l.y}" r="${8 * k}" style="stroke-width:${(sel ? 3 : 1.5) * k}px"/>${label}<circle class="hit" cx="${l.x}" cy="${l.y}" r="${20 * k}"/></g>`;
+      return `<g class="loc${sel ? ' sel' : ''}" data-id="${id}" tabindex="0" role="button" aria-label="${l.n}${lvl >= 2 ? ', police about' : ''}">${ring}<circle class="dot" cx="${l.x}" cy="${l.y}" r="${8 * k}" style="stroke-width:${(sel ? 3 : 1.5) * k}px"/>${label}<circle class="hit" cx="${l.x}" cy="${l.y}" r="${20 * k}"/></g>`;
     })
     .join('');
   const boros = few

@@ -87,6 +87,26 @@ def run(seed=3, steps=150, w=390, h=844):
         if 'Heard about you' not in kept['sel']: fails.append(f"a redraw wiped a selection in What people say: {kept['sel']!r}")
         if not kept['same']: fails.append('a redraw replaced text that had not changed')
         if not kept['open']: fails.append('a redraw closed a History day you had opened')
+        # Actions you can't take sit below the ones you can (mobile step 3), wherever you look.
+        pg.click('#tab-map')
+        for _ in range(12):
+            loc = random.choice(pg.eval_on_selector_all('.loc', 'els=>els.map(e=>e.dataset.id)'))
+            pg.eval_on_selector(f'.loc[data-id="{loc}"]', 'e=>e.dispatchEvent(new MouseEvent("click",{bubbles:true}))')
+            if random.random() < .5 and pg.query_selector('#panel .pchip'): pg.click('#panel .pchip')
+            late = pg.evaluate("""()=>{const g=[];document.querySelectorAll('#panel .acts button.act').forEach(b=>{if(!b.classList.contains('crewact'))g.push([]);g[g.length-1].push(!b.disabled)});
+              let dead=false,n=0;for(const x of g){const live=x.some(Boolean);if(live&&dead)n++;if(!live)dead=true}return n}""")
+            if late: fails.append(f'{late} usable actions below the ones you can\'t take at {loc}')
+            if pg.query_selector('#backBtn'): pg.click('#backBtn')
+        # A thumb that lands 21 px off a place, with nothing else near, still goes there (mobile step 3: 48 px targets).
+        pg.click('#tab-map'); pg.evaluate("window.scrollTo(0,0)")
+        spot = pg.evaluate("""()=>{const top=document.getElementById('psheet').getBoundingClientRect().top;
+          const P=[...document.querySelectorAll('#map .loc')].map(g=>{const r=g.querySelector('.hit').getBoundingClientRect();return {id:g.dataset.id,x:r.left+r.width/2,y:r.top+r.height/2}});
+          const p=P.find(p=>p.id!==window.__manor.S.sel&&p.x>40&&p.y+21<top-10&&P.every(q=>q===p||Math.hypot(q.x-p.x,q.y-p.y)>70));return p||null}""")
+        if not spot: fails.append('no place to test a near-miss tap on')
+        else:
+            pg.mouse.click(spot['x'], spot['y'] + 21)
+            got = pg.evaluate('window.__manor.S.sel')
+            if got != spot['id']: fails.append(f"a tap 21px from {spot['id']} went to {got}")
         # Every tip line in an outcome looks the same, however many there are (it used to colour only the last).
         cols = pg.evaluate("""()=>{const u=document.createElement('ul');u.className='outcome';u.innerHTML='<li>c</li><li class="tip">a</li><li class="tip">b</li>';
           document.getElementById('panel').append(u);const c=[...u.querySelectorAll('li.tip')].map(e=>getComputedStyle(e).color);u.remove();return c}""")

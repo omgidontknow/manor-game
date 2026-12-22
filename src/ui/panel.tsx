@@ -21,6 +21,17 @@ import { lastOut } from './voice.ts';
 import { act, endTheDay, meet, pact, send } from './controller.ts';
 import type { NpcId } from '../types.ts';
 
+// Actions you can take first, then the ones you can't yet, greyed with their reasons (docs/mobile.md: the reasons
+// teach the rules, so they stay in view). Each keeps its place in the rules' list (i), which commands name. first
+// marks the first one you can't take, where a rule divides the two, when there are some of each.
+function sunk<A>(list: A[], shut: (a: A) => boolean) {
+  const all = list.map((a, i) => ({ a, i, off: !!shut(a), first: false })),
+    out = [...all.filter(x => !x.off), ...all.filter(x => x.off)],
+    k = out.findIndex(x => x.off);
+  if (k > 0) out[k].first = true;
+  return out;
+}
+
 // What your last action here just did, at the top of the panel so you see it without scrolling.
 function Outcome() {
   const o = lastOut;
@@ -124,16 +135,14 @@ function PersonPage({ id }: { id: NpcId }) {
         </div>
       ) : null}
       <div class="acts">
-        {pacts(S, id).map((a, i) => (
-          <button
-            class="act"
-            data-pa={i}
-            disabled={(a.ok && !a.ok(S)) || (S.slot >= 3 && !a.free)}
-            onClick={() => pact(i)}
-          >
-            {labelOf(a)}
-            <small>{hintOf(a, S)}</small>
-          </button>
+        {sunk(pacts(S, id), a => (a.ok && !a.ok(S)) || (S.slot >= 3 && !a.free)).map(({ a, i, off, first }) => (
+          <>
+            {first ? <hr class="notyet" /> : null}
+            <button class="act" data-pa={i} disabled={off} onClick={() => pact(i)}>
+              {labelOf(a)}
+              <small>{hintOf(a, S)}</small>
+            </button>
+          </>
         ))}
       </div>
       {crewNoBurner ? (
@@ -192,7 +201,12 @@ function PlacePage() {
       ) : null}
       <div class="acts">
         {acts.length ? (
-          acts.map((a, i) => {
+          sunk(
+            acts,
+            a =>
+              ((a.ok && !a.ok(S)) || (S.slot >= 3 && !a.free)) &&
+              !(a.def && phone && crew.length && !(a.ok && !a.ok(S))) // crew can still go
+          ).map(({ a, i, first }) => {
             const n = a.id ? reps(S, a.id, S.sel) : 0,
               df = a.def,
               srt = df && REPEATS[df.sort || (df.deal ? 'deal' : 'theft')],
@@ -210,10 +224,11 @@ function PlacePage() {
             const off = a.ok && !a.ok(S);
             return (
               <>
+                {first ? <hr class="notyet" /> : null}
                 <button
                   class={a.opp ? 'act opp' : 'act'}
                   data-i={i}
-                  disabled={off || (S.slot >= 3 && !a.free)}
+                  disabled={!!(a.ok && !a.ok(S)) || (S.slot >= 3 && !a.free)}
                   onClick={() => act(i)}
                 >
                   {labelOf(a)}
