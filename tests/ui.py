@@ -1,5 +1,5 @@
 """Interface smoke test: random taps at phone size, no page errors, no meters on screen."""
-import random, sys, os
+import random, re, sys, os
 from playwright.sync_api import sync_playwright
 # Use the system Chrome if there is one (set CHROME to point elsewhere), else Playwright's own Chromium.
 _c = os.environ.get('CHROME') or ('/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None)
@@ -81,6 +81,17 @@ def run(seed=3, steps=150, w=390, h=844):
         m0 = pg.evaluate(mood); pg.evaluate("(()=>{const M=window.__manor;M.S.slot=1;M.render()})()"); pg.wait_for_timeout(900); m1 = pg.evaluate(mood)
         pg.wait_for_timeout(2500); m2 = pg.evaluate(mood)
         if not (m0 and m0[0] > 0.99 and 0.05 < m1[0] < 0.95 and m2[0] < 0.01): fails.append(f'the morning light should fade out: {m0} then {m1} then {m2}')
+        # The day map is a place: buildings cast shadows, each place shows what it is, street names appear once and
+        # on top, and windows are dark in the morning and lit by evening (fading in like the light).
+        lit = "+getComputedStyle(document.querySelector('#map .lit')).opacity"
+        pg.evaluate("(()=>{const M=window.__manor;M.S.slot=0;M.render()})()"); pg.wait_for_timeout(2800)
+        l0 = pg.evaluate(lit); pg.evaluate("(()=>{const M=window.__manor;M.S.slot=2;M.render()})()"); pg.wait_for_timeout(2800); l2 = pg.evaluate(lit)
+        if not (l0 < 0.01 and l2 > 0.5): fails.append(f'windows should be dark in the morning and lit in the evening: {l0} then {l2}')
+        place = pg.evaluate("(()=>{const s=document.getElementById('map');const locs=[...s.querySelectorAll('.loc')];return {sh:s.querySelectorAll('.bsh').length,bld:s.querySelectorAll('.bcap').length,gly:s.querySelectorAll('.loc use.gly').length,locs:locs.length,homes:s.querySelectorAll('.loc.home').length,names:[...s.querySelectorAll('text.rn')].map(t=>t.textContent)}})()")
+        if not (place['sh'] > 100 and place['sh'] == place['bld']): fails.append(f"every building should cast a shadow: {place['sh']} shadows, {place['bld']} buildings")
+        if place['gly'] < place['locs'] - place['homes'] - 2: fails.append(f"each place should show what it is: {place['gly']} drawings for {place['locs']} places")
+        drawn = sorted(re.findall(r'<text[^>]*class="[^"]*\brn\b[^"]*"[^>]*>([^<]*)<', open('src/content/mapart.ts').read()))
+        if sorted(place['names']) != drawn: fails.append(f"street names should appear as drawn, once each: {sorted(place['names'])}")
         pg.evaluate("(()=>{const M=window.__manor;M.S.slot=0;M.render()})()")
         # Reload with a night report waiting, so the sheet opens with it (and must close once it's dealt with).
         pg.evaluate("()=>{const M=window.__manor;M.S.event=null;M.S.slot=3;M.endDay();M.save()}"); pg.reload(); pg.wait_for_timeout(300)

@@ -218,6 +218,8 @@ No two places share a map label (Kilnfield station and Ashby Rise station, not t
 
 **Map marks.** The selected place, your flat (a house in its dot), places you've never been to (faint until you go), and a dashed red ring around places where the police are about. The day map also has the light of the time of day washed over the ground: a pale gold morning, a plain afternoon, an amber evening. The ring is the one visual heat cue, standing in for what the player would notice walking past.
 
+**The day map as a place** (`src/ui/mapdeco.ts`). Every building casts a shadow and has a roof, in three tones; tower blocks on the estates are darker with rows of windows; shops near the High Street, the parade and the market have coloured awnings. Each place's dot holds a small drawing of what it is (a pint for a pub, a train, a lock-up, a pawn sign). Cars drive the main roads both ways and a few people walk near the shops (hidden zoomed right out and for anyone who asks for less motion). Windows light up as the evening comes in, fading like the light. All of it follows from the drawing: no dice, the same every game. Street names stay on top.
+
 ## Economy
 
 Money comes in as cash (packages, dealing, tips) or as stolen goods that must be sold to a fence. Everything the player holds is carried on them and can be seized.

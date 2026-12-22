@@ -1,5 +1,6 @@
 import { LOCS } from '../content/places.ts';
 import { BG, BORO, WIN } from '../content/mapart.ts';
+import { BG_BASE, DECO_DEFS, DECO_OVER, glyph, litWindows } from './mapdeco.ts';
 import { keys } from '../state.ts';
 import { S } from '../current.ts';
 import { streetLevel } from '../reveal.ts';
@@ -48,7 +49,10 @@ const MOODS =
 // (none in the afternoon). The map is redrawn from scratch at every change, so each wash starts at the strength it
 // had a moment ago and fades to its new one (CSS), and the light shifts slowly instead of jumping.
 const MOOD_OF = [0, -1, 2, 3];
-let moodWas: Record<string, string> = {};
+// Windows light up as the evening comes in, and fade the same way (none by day).
+const LIT_OF = [0, 0, 0.65, 0.95];
+let moodWas: Record<string, string> = {},
+  litWas: string | null = null;
 const mood = (x: number, y: number, w: number, h: number) =>
   [0, 2, 3]
     .map(
@@ -61,12 +65,16 @@ const mood = (x: number, y: number, w: number, h: number) =>
 function keepMood(svg: Element) {
   moodWas = {};
   svg.querySelectorAll<SVGElement>('.mood').forEach(r => (moodWas[r.dataset.m!] = getComputedStyle(r).opacity));
+  const l = svg.querySelector<SVGElement>('.lit');
+  litWas = l ? getComputedStyle(l).opacity : null;
 }
 // ...and after it, each wash heads for its strength for now.
 function fadeMood(svg: Element) {
   const on = MOOD_OF[Math.min(S.slot, 3)];
   svg.getBoundingClientRect(); // the starting strengths take effect first, so the change is a fade
   svg.querySelectorAll<SVGElement>('.mood').forEach(r => (r.style.opacity = Number(r.dataset.m) === on ? '1' : '0'));
+  const l = svg.querySelector<SVGElement>('.lit');
+  if (l) l.style.opacity = String(LIT_OF[Math.min(S.slot, 3)]);
 }
 function drawMap() {
   const look = S.mapStyle === 'crew' ? 'crew' : S.mapStyle === 'night' ? 'night' : 'day';
@@ -103,7 +111,7 @@ function drawMap() {
         label = P
           ? `<text x="${P.x}" y="${P.y}" text-anchor="${P.a}" style="font-size:${P.fs}px;stroke-width:${(3 * k * P.fs) / fs}px">${l.s || l.n}</text>`
           : '';
-      return `<g class="loc${cls}" data-id="${id}" tabindex="0" role="button" aria-label="${l.n}${id === home ? ', your home' : been.has(id) ? '' : ', not been yet'}${lvl >= 2 ? ', police about' : ''}">${ring}<circle class="dot" cx="${l.x}" cy="${l.y}" r="${8 * k}" style="stroke-width:${(sel ? 3 : 1.5) * k}px"/>${house}${label}<circle class="hit" cx="${l.x}" cy="${l.y}" r="${20 * k}"/></g>`;
+      return `<g class="loc${cls}" data-id="${id}" tabindex="0" role="button" aria-label="${l.n}${id === home ? ', your home' : been.has(id) ? '' : ', not been yet'}${lvl >= 2 ? ', police about' : ''}">${ring}<circle class="dot" cx="${l.x}" cy="${l.y}" r="${8 * k}" style="stroke-width:${(sel ? 3 : 1.5) * k}px"/>${house}${look === 'day' && id !== home ? glyph(id, l.x, l.y, k) : ''}${label}<circle class="hit" cx="${l.x}" cy="${l.y}" r="${20 * k}"/></g>`;
     })
     .join('');
   const boros = few
@@ -159,7 +167,7 @@ function drawMap() {
   const svg = $('map');
   keepMood(svg);
   svg.setAttribute('viewBox', `${vx} ${vy} ${vw} ${vh}`);
-  svg.innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>${MOODS}</defs>${BG}${look === 'night' ? WIN : ''}${look === 'day' ? mood(vx, vy, vw, vh) : ''}${glow}${boros}${pts}${extra}`;
+  svg.innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>${MOODS}${look === 'day' ? DECO_DEFS : ''}</defs>${look === 'day' ? BG_BASE + DECO_OVER : BG}${look === 'night' ? WIN : ''}${look === 'day' ? mood(vx, vy, vw, vh) + litWindows(litWas ?? String(LIT_OF[Math.min(S.slot, 3)])) : ''}${glow}${boros}${pts}${extra}`;
   const wrap = $('mapwrap');
   wrap.classList.toggle('crew', look === 'crew');
   wrap.classList.toggle('night', look === 'night');

@@ -17,7 +17,6 @@ Priority: **Now**, **Next**, **Later**. Each item keeps its number for good: "do
 
 | # | Item | Area | Notes |
 | --- | --- | --- | --- |
-| 45 | The map looks more alive | Interface | Owner: "still feeling a bit demo-y". Ideas to pick from: textured, varied buildings with shadows and rooftop detail; a little life on the streets (a few cars and people moving, lit windows in the evening); landmark drawings for key places (the pub sign, the station canopy, the Arches) instead of plain circles; each area with its own feel (estate tower blocks, High Street shopfronts). |
 | 46 | A criminal feel across the interface | Interface | Ideas to pick from: a darker wet-night palette; grainy CCTV-style textures; stamped or redacted type for what you've heard the police know; your territory shown as tags on the map. |
 | 47 | Standing shown by small changes of style | Interface | No labels, no numbers: a hidden stage (0–4) from the ladder you're on, set once per step up and faded in. Ideas: colours deepen (faded paper and red at first, richer later); thin borders turn from grey to faint brass; headings tighten and gain weight; buttons go from flat to a slight raised finish; a thin warm rim on the faces of people loyal to you; your flat and the places you hold drawn in bolder, warmer ink. Also through the world, not style: how a room reacts when you walk in, the line under each face, who comes looking for you. |
 | 48 | The dealer's phone is awkward | Interface, Money | Playtest: the phone only sells deals you're carrying, but stop and search pushes you to keep them at the flat, and once your actions are used up you can't drop off or collect them (both are free). Options to weigh: let the phone sell from your stash at home, or let drop-off and pick-up at home work after your actions run out. |
@@ -41,6 +40,8 @@ Priority: **Now**, **Next**, **Later**. Each item keeps its number for good: "do
 | 18 | Front business and the financial investigator | Money | Unexplainable cash draws an investigator. First front: laundrette, takeaway, pawnshop or car wash. |
 | 19 | Arrest pipeline and playable prison | Police | Warning signs, raid, charge, conviction. Today: staged warnings, a day's notice, the arrest, release under investigation and 7 days before Webb can come again. |
 | 20 | Realism: cash seizure and home search on arrest | Police | Half your cash is taken (a quarter with a solicitor) and everything you carry. Real practice (search on arrest, seizure of suspected criminal cash) needs a source or the owner's call before changing. |
+| 63 | Word on the street from strangers | Talk | Day 1 night report: Ricky ("Doesn't know you", never met) tells you how Ray's gear comes in. The nightly gossip (sim/day.ts) picks any speaker. Only people who know you should pass things on; inside knowledge like the Thursday van needs trust. A stranger's talk could reach you second-hand ("Word is…") instead. |
+| 64 | Consider removing "Word on the street" altogether | Talk | Owner's idea. The nightly card of overheard gossip; decide together with 63, since removing it settles that too. Check what it carries first (police knowledge, asks becoming doable) so nothing the player relies on goes with it. |
 
 ## Later
 
