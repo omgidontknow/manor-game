@@ -42,8 +42,8 @@ right end holds Playtest (voices, hidden numbers, replays) and New game.
 - Drag the sheet up for the rest: the description, the street, and the actions you can't take. Drag it down, or tap
   the map, to close it.
 - Tapping a person chip turns the sheet into their page, with a back arrow to the place.
-- **Unavailable actions** collapse into one line, "Not now (3)", which opens to show each with its reason. The reasons
-  matter, so they stay one tap away rather than being hidden.
+- **Unavailable actions** sink below the ones you can take, greyed, each with its reason showing (owner's choice).
+  A menu averages about 3.5 actions, 2 of them unavailable, so this costs a couple of rows.
 - **Bigger tap targets:** each place gets an invisible 44 px hit circle. The drawing stays the same size.
 - "End the day" stays in the sheet, below the actions.
 
@@ -97,7 +97,7 @@ Each step is small, playable on its own, and merged before the next.
 1. **Tab shell and menu.** Tab bar, the five tabs holding today's cards, and Playtest behind ⋯. The map tab keeps
    today's panel under the map for now. Mostly moving things, so it's quick to test.
 2. **Bottom sheet** for the place and person panel on the Map tab, with drag, close and back.
-3. **Actions:** "Not now (n)" collapse, and 44 px hit circles on the map.
+3. **Actions:** unavailable ones sink to the bottom, and 44 px hit circles on the map.
 4. **Night report cards,** with swipe and Next.
 5. **Phone tab** as message threads.
 6. **Desktop arrangement:** tabs in the right column, docked sheet.
@@ -109,7 +109,6 @@ Answered by the owner, 22 December 2026:
 1. **Tab names:** Map · Today · Phone · You · Crew. "Phone" stays.
 2. **What people say about you:** on the You tab.
 3. **Night report:** Next is enough; no "skip to the end".
-4. **Is "Not now (n)" right,** or should unavailable actions stay listed, just greyed and lower down? Open: the owner
-   asked for the trade-off. Recommended: start with them listed, greyed and sunk below the actions you can take, since
-   the reasons teach the rules; collapse them into "Not now (n)" only if the sheet still feels long.
+4. **Unavailable actions:** stay listed, greyed and sunk below the actions you can take, each with its reason (the
+   reasons teach the rules). Folding them into "Not now (n)" is the fallback if the sheet feels long in play.
 5. **Desktop:** yes, second priority, built last.
