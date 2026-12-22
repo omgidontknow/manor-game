@@ -9,7 +9,7 @@ import { present } from './sim/arches.ts';
 import { idOf } from './sim/news.ts';
 import { members } from './sim/boss.ts';
 import { speak } from './sim/speech.ts';
-import type { FirmId, Memory, NewsMeta, NpcId, Said } from './types.ts';
+import type { FirmId, Memory, NewsMeta, NpcId, Said, Words } from './types.ts';
 
 const STREET = [
   'Quiet.',
@@ -81,7 +81,7 @@ const commWord = (c: { g: number; fe: number; r: number }) =>
 
 // No meters: standing reaches the player as things people say about them.
 // What people say about you. It joins the night's news and is written to the journal when it reaches you.
-function aboutYou(news: Said[], line: [string, string], o?: NewsMeta) {
+function aboutYou(news: Said[], line: [string, Words], o?: NewsMeta) {
   news.push([line[0], line[1], Object.assign({ you: 1, w: 2, about: null }, o)]);
 }
 const COMM_SHORT: Record<string, string> = {

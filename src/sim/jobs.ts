@@ -35,9 +35,7 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
     } else if (s.goods.length || s.supply) {
       const k = s.goods.length,
         d = s.supply,
-        what = [k ? `${k} item${k > 1 ? 's' : ''}` : '', d ? `${d} deal${d > 1 ? 's' : ''}` : '']
-          .filter(Boolean)
-          .join(' and ');
+        what = { items: k, deals: d };
       s.goods = [];
       s.supply = 0;
       const fake = s.fakeId > s.day;
@@ -67,7 +65,7 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
     remember(S, cid!, 'got-nicked-doing-a-job', 3, 'talk', { t: -1 });
     log(S, { k: 'crewLifted', who: cid!, at: loc }, 'bad');
     if (regard(S, cid!) < 3 && chance(S, 'police', 0.6))
-      addFact(S, `named-${cid}`, false, `${NPCS[cid!].n} named you in a police interview`);
+      addFact(S, `named-${cid}`, false, { k: 'namedFact', who: cid! });
     return;
   }
   // Repeating a job: what changes depends on the sort of work (REPEATS in content/jobs.js). Robbing the same place
@@ -131,7 +129,7 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
         {
           k: 'gotGoods',
           by: cid || null,
-          item: j.k === 'phone' ? 'a phone' : j.item!.toLowerCase(),
+          item: { n: j.item!, k: j.k! },
           buyers: buyersFor(S, j.k!),
           worth: v,
           noBuyer: NO_BUYER[j.k!] || null,
@@ -150,8 +148,7 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
     addFact(S, pick(S, 'police', j.facts));
     if (!cid && cop) knowFace(S, cop, 1);
   }
-  if (n >= 2)
-    addFact(S, `pat-${j.id}-${loc}`, false, `Police have linked ${n + 1} ${j.noun} at ${LOCS[loc].n} this week`);
+  if (n >= 2) addFact(S, `pat-${j.id}-${loc}`, false, { k: 'patternFact', n: n + 1, noun: j.noun!, at: loc });
 }
 
 // "Bernie or Sharon should pay about £60", naming only buyers the player can find.

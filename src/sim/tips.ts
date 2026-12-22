@@ -12,6 +12,7 @@ import { addRep, aw } from './standing.ts';
 import { closeness } from './news.ts';
 import { oppDeal } from './money.ts';
 import { job } from './verbs.ts';
+import type { Happened } from '../happened.ts';
 import type {
   Action,
   DealOpp,
@@ -51,7 +52,7 @@ function oppJob(S: GameState, o: OpenOpp) {
             ? `Tip from ${short(o.who)}. Uses ${need} of your deals. Until ${dateShort(o.exp)}`
             : `Needs ${need} deals. Taz sells them`
       : undefined,
-    win: (_: GameState, c: number) => `It came off. ${money(c)}.`,
+    win: (_: GameState, c: number) => ({ k: 'tipWon', cash: c }) as Happened,
     fail: 'It went wrong. You got out with nothing, but the chance has gone.',
     onWin: (S: GameState) => {
       if (need) S.supply -= need;
@@ -145,7 +146,7 @@ function oppDay(S: GameState, news: Said[]) {
       S.tipsHeld.push({ k: o.k, who: o.who, by: S.day + T.jobs.tipWait });
       news.push([
         short(o.who),
-        `${short(o.who)} was asking after you at ${LOCS[locOf(S, o.who)].n}.`,
+        { k: 'askingAfter', who: o.who, at: locOf(S, o.who) },
         { direct: 1, w: 2, channel: 'line', until: S.day + 1 }
       ]);
     }

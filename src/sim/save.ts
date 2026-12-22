@@ -29,6 +29,7 @@ function loadState(d: GameState | null, saved: GameState | null, seed?: number):
   // Attention kept but never read, gone since step 5.
   delete byName(S).att;
   delete byName(S).attB;
+  delete byName(S).lastSold; // the words for the last thing sold: sales now record the thing itself
   if (!S.seen) S.seen = KF_IDS.slice();
   if (!S.awInit) {
     S.awInit = 1;

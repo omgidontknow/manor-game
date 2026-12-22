@@ -1,3 +1,6 @@
+import { isHappening } from '../happened.ts';
+import type { Item } from '../happened.ts';
+import { theItem } from '../words.ts';
 import type { GameState } from '../types.ts';
 // ---------- Actions as data ----------
 // Content declares actions and jobs as plain data: what they need, what they cost, what they do, and the words.
@@ -276,7 +279,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
   // Selling and buying.
   sellAllBernie: (S: GameState) => {
     const s = S;
-    S.lastSold = (g => (g.length === 1 ? theItem(g[0]) : null))(S.goods.filter(g => g.k !== 'car'));
+    const one = (g => (g.length === 1 ? itemOf(g[0]) : null))(S.goods.filter(g => g.k !== 'car'));
     let t = 0;
     const cars = s.goods.filter(g => g.k === 'car');
     s.goods = s.goods.filter(g => g.k !== 'car');
@@ -299,12 +302,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     s.sold += n;
     s.toBernie = (s.toBernie || 0) + n;
     s.goods = cars;
-    soldLog(
-      S,
-      ord.concat(rest),
-      { k: 'bernieTook', n, item: s.lastSold || null, cash: t, glut: glut(S), car: !!cars.length },
-      'good'
-    );
+    soldLog(S, ord.concat(rest), { k: 'bernieTook', n, item: one, cash: t, glut: glut(S), car: !!cars.length }, 'good');
   },
   sellOneBernie: (S: GameState) => {
     const s = S;
@@ -319,10 +317,10 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     s.cash += t;
     s.earned += t;
     s.sold += 1;
-    soldLog(S, [g], { k: 'bernieOne', item: theItem(g), cash: t, glut: glut(S) }, 'good');
+    soldLog(S, [g], { k: 'bernieOne', item: itemOf(g), cash: t, glut: glut(S) }, 'good');
   },
   sellAllFergal: (S: GameState) => {
-    S.lastSold = (g => (g.length === 1 ? theItem(g[0]) : null))(S.goods.filter(g => g.k !== 'car'));
+    const one = (g => (g.length === 1 ? itemOf(g[0]) : null))(S.goods.filter(g => g.k !== 'car'));
     const cars = S.goods.filter(g => g.k === 'car');
     S.goods = S.goods.filter(g => g.k !== 'car');
     soldOrderElsewhere(S, S.goods, 'fergal');
@@ -336,10 +334,10 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     S.sold += n;
     N(S, 'fergal').met = true;
     remember(S, 'fergal', 'brings-me-stuff', 0.5, 'money', { t: 0.2 });
-    soldLog(S, soldF, { k: 'fergal', n, item: S.lastSold || null, cash: t }, 'good');
+    soldLog(S, soldF, { k: 'fergal', n, item: one, cash: t }, 'good');
   },
   sellAllExchange: (S: GameState) => {
-    S.lastSold = (g => (g.length === 1 ? theItem(g[0]) : null))(S.goods.filter(g => g.k !== 'car'));
+    const one = (g => (g.length === 1 ? itemOf(g[0]) : null))(S.goods.filter(g => g.k !== 'car'));
     const cars = S.goods.filter(g => g.k === 'car');
     S.goods = S.goods.filter(g => g.k !== 'car');
     soldOrderElsewhere(S, S.goods, 'exchange');
@@ -355,7 +353,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     S.cash += t;
     S.earned += t;
     S.sold += n;
-    soldLog(S, soldE, { k: 'exchange', n, item: S.lastSold || null, cash: t }, 'good');
+    soldLog(S, soldE, { k: 'exchange', n, item: one, cash: t }, 'good');
   },
   // A buyer from BUYERS: takes only the kinds it rates above zero, honours orders promised to it.
   sellTo: (S: GameState, k) => {
@@ -396,7 +394,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
         k: 'buyer',
         buyer: k,
         n: sold.length,
-        item: sold.length === 1 ? theItem(sold[0]) : null,
+        item: sold.length === 1 ? itemOf(sold[0]) : null,
         cash: t,
         left: !!keep.length
       },
@@ -482,7 +480,7 @@ function runEffects(S: GameState, list: Clause[] | undefined, c?: EffectCtx) {
   (list || []).forEach(([v, ...a]) => {
     if (!VERBS[v]) throw new Error('Unknown verb: ' + v);
     const r = CTX.has(v) ? VERBS[v](S, c, ...a) : VERBS[v](S, ...a);
-    if (typeof r === 'string' && c.lines) c.lines.push(r);
+    if (c.lines && (typeof r === 'string' || isHappening(r))) c.lines.push(r);
   });
 }
 // Hints: a string (with placeholders), or a list of [condition, text] pairs: the first whose condition holds shows; null always holds.
@@ -561,7 +559,8 @@ const SELLS: Record<string, (S: GameState, ...a: string[]) => Good[]> = {
   sellTo: (S: GameState, k: string) =>
     S.goods.filter(g => (BUYERS[k].rates[g.k] || 0) > 0 || forBuyer(S, g, BUYERS[k].who))
 };
-const theItem = (g: Good) => (g.k === 'phone' ? 'the phone' : `the ${g.n.charAt(0).toLowerCase() + g.n.slice(1)}`);
+// A thing you carry, as a happening names it: what it is and what kind.
+const itemOf = (g: Good): Item => ({ n: g.n, k: g.k });
 
 // Stealing to order happens where the thing is: the order's own place, with that place's police facts.
 const orderPlace = (S: GameState) => S.order && (S.order.at || 'retail');
@@ -650,7 +649,7 @@ export {
   compile,
   job,
   SELLS,
-  theItem,
+  itemOf,
   orderPlace,
   placeFacts,
   orderActs,

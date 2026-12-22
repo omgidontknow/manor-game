@@ -5,7 +5,7 @@ const sellWords = (M, k, v) =>
   M.tell({
     k: 'gotGoods',
     by: null,
-    item: 'it',
+    item: { n: 'it', k: 'goods' },
     buyers: M.buyersFor(k),
     worth: v,
     noBuyer: M.NO_BUYER[k] || null,
@@ -16,6 +16,8 @@ const sellWords = (M, k, v) =>
 const load = () => require(path.join(__dirname, '../dist/sim.js'))();
 // A log line's words, as the player would read them (the log keeps what happened; the words are told when shown).
 const TX = load().lineText;
+// Words in news, a text or a journal entry: a happening is told, plain words pass through.
+const WD = t => load().words(t || '');
 let fails = 0,
   warns = 0;
 const ok = (c, msg) => {
@@ -185,14 +187,17 @@ function lint() {
       const w = S4.report && S4.report.word;
       if (!w) continue;
       (Array.isArray(w[0]) ? w : [w]).forEach(x => {
-        if ([...tips].some(tp => (x[1] || '').startsWith(tp.split('{')[0]))) {
+        if ([...tips].some(tp => WD(x[1]).startsWith(tp.split('{')[0]))) {
           texts++;
-          ok(x[2] === 'text', 'a tip reached you other than by text or in person: ' + x[1]);
-          ok(!x[3] && !/undefined/.test(x[1]), 'a texted tip should be one message with no separate note: ' + x[1]);
+          ok(x[2] === 'text', 'a tip reached you other than by text or in person: ' + WD(x[1]));
+          ok(
+            !x[3] && !/undefined/.test(WD(x[1])),
+            'a texted tip should be one message with no separate note: ' + WD(x[1])
+          );
         }
-        if (x[2] === 'line' && /was asking after you at /.test(x[1])) cues++;
+        if (x[2] === 'line' && /was asking after you at /.test(WD(x[1]))) cues++;
       });
-      const lines = (Array.isArray(w[0]) ? w : [w]).map(x => x[1]);
+      const lines = (Array.isArray(w[0]) ? w : [w]).map(x => WD(x[1]));
       ok(new Set(lines).size === lines.length, 'the same line twice in one night: ' + lines.join(' / '));
     }
     ok(
@@ -276,8 +281,8 @@ function lint() {
       'Shona should remember being told about Dex, with no witnesses: ' + JSON.stringify(m)
     );
     ok(
-      lines.some(l => /told her about Dex/.test(l)),
-      'succession line should say what you did: ' + lines.join(' / ')
+      lines.some(l => /told her about Dex/.test(M9.words(l))),
+      'succession line should say what you did: ' + lines.map(l => M9.words(l)).join(' / ')
     );
   }
   {
@@ -296,7 +301,7 @@ function lint() {
       sold += before - S.supply;
       const w = S.report.word;
       ok(
-        (Array.isArray(w[0]) ? w : [w]).some(x => /dealer's phone rang\. You sold \d+ deals? for £\d+/.test(x[1])),
+        (Array.isArray(w[0]) ? w : [w]).some(x => /dealer's phone rang\. You sold \d+ deals? for £\d+/.test(WD(x[1]))),
         'no phone sales in the report'
       );
     }
@@ -329,7 +334,9 @@ function lint() {
       M.endDay();
       S.event = null;
       const w = S.report.word;
-      (Array.isArray(w[0]) ? w : [w]).filter(x => /burner/.test(x[1])).forEach(x => said.push([S.day - 1, x[1]]));
+      (Array.isArray(w[0]) ? w : [w])
+        .filter(x => /burner/.test(WD(x[1])))
+        .forEach(x => said.push([S.day - 1, WD(x[1])]));
     }
     ok(
       said.length === 2 &&
@@ -693,7 +700,7 @@ function lint() {
     const shown = JSON.stringify([
       S.today.map(TX),
       S.report && { ...S.report, lines: S.report.lines.map(TX) },
-      S.journal,
+      (S.journal || []).map(j => WD(j.t)),
       Object.values(S.npc).map(x => x.said)
     ]);
     ok(
@@ -781,9 +788,9 @@ function lint() {
     S.npc.shona.t = 3;
     const news = [];
     M.archesWordDay(news);
-    const n = news.find(x => /Packages to the estate/.test(x[1]));
+    const n = news.find(x => /Packages to the estate/.test(WD(x[1])));
     ok(
-      n && n[0] === 'Dex' && /^Shona says you're alright\./.test(n[1]) && !(n[2] || {}).note,
+      n && n[0] === 'Dex' && /^Shona says you're alright\./.test(WD(n[1])) && !(n[2] || {}).note,
       'Dex offers work because Shona vouched: ' + JSON.stringify(n)
     );
   }
@@ -910,7 +917,7 @@ function lint() {
     S.home = 'none';
     S.slot = 3;
     M.endDay();
-    const said = ((S.report && S.report.word) || []).map(w => w.t || w[1] || '').join(' ');
+    const said = ((S.report && S.report.word) || []).map(w => WD(w.t || w[1])).join(' ');
     ok(
       !/parked across from yours/.test(said) && !S.held.some(h => /parked across/.test(h.t)),
       'a warning about the flat you lost should be dropped: ' + said.slice(0, 200)
@@ -1172,8 +1179,8 @@ function lint() {
     );
     const line = M.firmSucceed('novak', 'Marek was arrested.');
     ok(
-      M.S.firms.novak.boss === 'ilona' && /Ilona runs the Novaks now/.test(line),
-      'Ilona should take over the Novaks: ' + line
+      M.S.firms.novak.boss === 'ilona' && /Ilona runs the Novaks now/.test(M.words(line)),
+      'Ilona should take over the Novaks: ' + M.words(line)
     );
     M.S.npc.jaz.crew = true;
     const l2 = M.installBoss('quinlan', 'jaz');
@@ -1257,7 +1264,7 @@ function lint() {
       M.endDay();
       M.S.event = null;
       const w = M.S.report.word;
-      (Array.isArray(w[0]) ? w : [w]).forEach(x => lines.push(x[1]));
+      (Array.isArray(w[0]) ? w : [w]).forEach(x => lines.push(WD(x[1])));
     }
     ok(
       M.S.cash > c0 + 200 && lines.some(l => /^Jaz sent up £\d+ from the Novaks this week\./.test(l)),
@@ -1272,7 +1279,7 @@ function lint() {
       M.endDay();
       M.S.event = null;
       const w = M.S.report.word;
-      (Array.isArray(w[0]) ? w : [w]).forEach(x => lines.push(x[1]));
+      (Array.isArray(w[0]) ? w : [w]).forEach(x => lines.push(WD(x[1])));
     }
     ok(!M.firmIsYours('novak'), 'a boss who has turned should stop answering to you');
     const iw = lines.findIndex(l => /running the Novaks like it's his own/.test(l)),
@@ -1347,7 +1354,7 @@ function lint() {
     ok(
       (S.diary || []).some(d =>
         (Array.isArray(d.word[0]) ? d.word : [d.word]).some(
-          w => w && /^Your rackets made you £\d+ this week\./.test(w[1])
+          w => w && /^Your rackets made you £\d+ this week\./.test(WD(w[1]))
         )
       ),
       'a weekly line for the rackets'
@@ -1526,7 +1533,7 @@ function lint() {
       M.endDay();
       S.event = null;
       const w = S.report.word;
-      return (Array.isArray(w[0]) ? w : [w]).map(x => x[1]).join(' / ');
+      return (Array.isArray(w[0]) ? w : [w]).map(x => WD(x[1])).join(' / ');
     };
     ok(/If you want work, come to the Arches/.test(said()), "Dex tells you there's work");
     ok(!run('bigpkg').ok(S), 'the longer run needs trust');
@@ -1555,7 +1562,7 @@ function lint() {
     S.event = null;
     const w = S.report.word;
     ok(
-      (Array.isArray(w[0]) ? w : [w]).some(x => /flat going in South Tower/.test(x[1])) &&
+      (Array.isArray(w[0]) ? w : [w]).some(x => /flat going in South Tower/.test(WD(x[1]))) &&
         M.actsFor('ferndale').some(a => /flat Sully knows about/.test(a.l)),
       "once you've dealt with Sully and he likes you, he mentions it and the offer appears"
     );

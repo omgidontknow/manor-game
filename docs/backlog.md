@@ -62,4 +62,5 @@ Priority: **Now**, **Next**, **Later**.
 | Give Kostas a tie | People | He has no friends or rivals, so news doesn't travel through him. |
 | Check the police ring and street descriptions don't read as a meter | Interface | The only heat cues outside people. |
 | Personal threads; secrets; being remembered; portraits with history; felt absence; overheard scenes; people grown by events | People | The character-depth list from the design doc. |
+| Tag the Kostas lead in content | Rules | The lead is spotted by matching words ("Ray's gear… Thursday") in what people say. Tag the story, tip or line that carries it instead, so tip texts and home offers can become happenings too (step 6 left them as words for this). |
 | Extend the audit to NPC voices | Tests | Make each line carry the fact it depends on, so it's checked when shown. |

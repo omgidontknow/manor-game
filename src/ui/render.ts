@@ -25,7 +25,7 @@ import { $, wordList } from './dom.ts';
 import { toon } from './toon.ts';
 import { SAMPLE, esc, outcomeHtml, renderLog } from './voice.ts';
 import { drawMap } from './map.ts';
-import { lineText } from '../tell.ts';
+import { lineText, words } from '../tell.ts';
 import type { NpcId } from '../types.ts';
 
 const DIARY_START = 5;
@@ -57,7 +57,7 @@ function renderStanding() {
     byDay(
       all.slice(0, talkShown),
       j => j.d,
-      j => `<li><b>${esc(j.w)}</b> “${esc(j.t)}”</li>`,
+      j => `<li><b>${esc(j.w)}</b> “${esc(words(j.t))}”</li>`,
       d => (d === S.day - 1 ? 'Last night' : dateShort(d))
     ) || '<li class="empty">Nobody\'s talking about you yet.</li>';
   if (all.length > talkShown)
@@ -203,7 +203,7 @@ function render() {
           )
             .map(
               w =>
-                `<li class="who">${w[2] === 'line' ? esc(w[1]) : w[2] === 'text' ? `Text from ${esc(w[0])}: ${esc(w[1])}` : `${esc(w[0])}: “${esc(w[1])}”`}</li>`
+                `<li class="who">${w[2] === 'line' ? esc(words(w[1])) : w[2] === 'text' ? `Text from ${esc(w[0])}: ${esc(words(w[1]))}` : `${esc(w[0])}: “${esc(words(w[1]))}”`}</li>`
             )
             .join('')}</ul></details>`
       )
@@ -266,7 +266,7 @@ function render() {
       ownLines() || '<li class="empty">No territory yet.</li>';
   const known = Object.keys(S.facts).filter(k => S.facts[k].known);
   $('heard').innerHTML =
-    known.map(k => `<li>${factText(S, k)}</li>`).join('') ||
+    known.map(k => `<li>${words(factText(S, k))}</li>`).join('') ||
     '<li class="empty">Nothing yet. Ask around at the Crown, or listen to the word on the street.</li>';
   $<HTMLInputElement>('debug').checked = !!S.debug;
   $<HTMLInputElement>('voicesChk').checked = S.voices === true;
@@ -296,7 +296,7 @@ function render() {
    }.</p>
    <p>Police facts: ${
      Object.keys(S.facts)
-       .map(k => `${factText(S, k)} (weight ${S.facts[k].w}${S.facts[k].known ? ', known' : ''})`)
+       .map(k => `${words(factText(S, k))} (weight ${S.facts[k].w}${S.facts[k].known ? ', known' : ''})`)
        .join('; ') || 'none'
    }.</p>
    <p>Bernie pays ${Math.round(bernieRate(S, 'phone') * 100)}% for phones, ${Math.round(bernieRate(S, 'goods') * 100)}% for goods. Stop-and-search chance here: ${Math.round(searchChance(S, S.sel) * 100)}%.</p><p>Closest to you (0–10): ${

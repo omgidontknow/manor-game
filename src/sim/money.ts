@@ -24,13 +24,6 @@ function riseCandidate(S: GameState) {
 }
 // A tip that costs money up front.
 function oppDeal(S: GameState, o: DealOpp) {
-  const what = o.line
-    ? `his phone, about ${o.line} regular customers and ${o.supply} deals. They buy off you every night you've got deals`
-    : o.buy
-      ? `${o.buy.n} ${o.buy.item.toLowerCase()}${o.buy.n > 1 ? 's' : ''}`
-      : o.supply
-        ? `${o.supply} deals`
-        : 'a share';
   return {
     l: `★ ${o.l}`,
     h: `Tip from ${short(o.who)}. ${money(o.stake)} up front${o.fund ? `, ${money(o.fund.back)} back in ${o.fund.days} days if it lands` : ''}. Until ${dateShort(o.exp)}`,
@@ -43,14 +36,14 @@ function oppDeal(S: GameState, o: DealOpp) {
       if (o.buy) {
         for (let i = 0; i < o.buy.n; i++)
           s.goods.push({ n: o.buy.item, v: between(S, 'tips', o.buy.lo, o.buy.hi), k: 'goods' });
-        log(S, { k: 'paidFor', who: o.who, cash: o.stake, what, forBernie: true }, 'good');
+        log(S, { k: 'paidFor', who: o.who, cash: o.stake, buy: o.buy, supply: 0 }, 'good');
       } else if (o.line) {
         s.supply += o.supply || 0;
         S.line = { c: (S.line ? S.line.c : 0) + o.line, since: S.day };
         log(S, { k: 'phoneLine', who: o.who, cash: o.stake, line: o.line, supply: o.supply || 0 }, 'good');
       } else if (o.supply) {
         s.supply += o.supply;
-        log(S, { k: 'paidFor', who: o.who, cash: o.stake, what, forBernie: false }, 'good');
+        log(S, { k: 'paidFor', who: o.who, cash: o.stake, buy: null, supply: o.supply }, 'good');
       } else {
         const fund = o.fund!; // what's left: a stake in someone's venture
         (s.payouts = s.payouts || []).push({
@@ -73,7 +66,7 @@ function payoutDay(S: GameState, news: Said[]) {
       S.cash += p.back;
       S.earned += p.back;
       remember(S, p.who, 'paid-you-back', 1, 'favour', { t: 0.5 });
-      news.push([short(p.who), `It landed. ${money(p.back)}, like I said.`, { must: 1 }]);
+      news.push([short(p.who), { k: 'landed', cash: p.back }, { must: 1 }]);
     } else {
       remember(S, p.who, 'lost-your-money', 2, 'talk', { t: -1 });
       news.push([short(p.who), "It didn't land. Customs. The money's gone, and I'm not happy either.", { must: 1 }]);
@@ -119,11 +112,7 @@ function lineDay(S: GameState, news: Said[], arrest: unknown) {
   S.earned += v;
   const grew = L.c < P.max && chance(S, 'jobs', P.grow);
   if (grew) L.c++;
-  news.push([
-    '',
-    `The dealer's phone rang. You sold ${n} deal${n > 1 ? 's' : ''} for ${money(v)}.${grew ? " A new number, too: word's getting round." : ''}${S.supply ? '' : " That's you out."}`,
-    { must: 1, channel: 'line' }
-  ]);
+  news.push(['', { k: 'phoneRang', n, cash: v, grew, out: !S.supply }, { must: 1, channel: 'line' }]);
 }
 
 // The burner running out: a warning the night before its last day, and word when it's dead.

@@ -5,7 +5,7 @@ import { dispatch } from './dispatch.ts';
 import { esc } from './voice.ts';
 import { showEvent } from './events.ts';
 import { render } from './render.ts';
-import { lineText } from '../tell.ts';
+import { lineText, words } from '../tell.ts';
 
 function showReport() {
   const r = S.report;
@@ -25,10 +25,10 @@ function showReport() {
   <div class="word"><small>Word on the street</small>${wordList(r.word)
     .map(w =>
       w[2] === 'line'
-        ? `<p>${esc(w[1])}</p>`
+        ? `<p>${esc(words(w[1]))}</p>`
         : w[2] === 'text'
-          ? `<p><b>Text from ${w[0]}:</b> ${w[1]}${w[3] ? `<span class="tipwhere">★ ${esc(w[3])}</span>` : ''}</p>`
-          : `<p><b>${w[0]}:</b> “${w[1]}”${w[3] ? `<span class="tipwhere">★ ${esc(w[3])}</span>` : ''}</p>`
+          ? `<p><b>Text from ${w[0]}:</b> ${words(w[1])}${w[3] ? `<span class="tipwhere">★ ${esc(w[3])}</span>` : ''}</p>`
+          : `<p><b>${w[0]}:</b> “${words(w[1])}”${w[3] ? `<span class="tipwhere">★ ${esc(w[3])}</span>` : ''}</p>`
     )
     .join('')}</div>
   <div class="btns"><button class="go" id="closeR">Next</button></div>`;

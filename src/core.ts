@@ -7,9 +7,9 @@ import { byName, keys, regard } from './state.ts';
 import { initNpc } from './sim/people.ts';
 import { initAr } from './sim/arches.ts';
 import { knowAddress } from './sim/home.ts';
-import { theItem } from './sim/verbs.ts';
+import { itemOf } from './sim/verbs.ts';
 import { noticeLead } from './sim/kostas.ts';
-import type { Dice, GameState, Good, LogLine, Memory, NpcId, PlaceId } from './types.ts';
+import type { Dice, GameState, Good, LogLine, Memory, NpcId, PlaceId, Words } from './types.ts';
 import type { Happened, Glut } from './happened.ts';
 
 const ARREST_AT = T.police.arrestAt,
@@ -152,7 +152,7 @@ const fillDays = (S: GameState, text: string, map: Record<string, number | null 
 const log = (S: GameState, f: Happened, c?: string, sp?: NpcId | null) => {
   const e: LogLine = { f, c: c || '', id: (S.logN = (S.logN || 0) + 1), ...(sp ? { sp } : {}) };
   S.today.push(e);
-  if ('said' in f && typeof noticeLead === 'function') noticeLead(S, f.said);
+  if ('said' in f && typeof f.said === 'string' && typeof noticeLead === 'function') noticeLead(S, f.said);
   return e;
 };
 // Things picked up by an action are tagged with the line that reported them, so a sale the same day can join that line.
@@ -176,12 +176,12 @@ function soldLog(S: GameState, sold: Good[], sale: Happened, c: string) {
   const got = [...new Set(es)];
   S.today = S.today.filter(x => !got.includes(x));
   // "Got a phone. Bernie took it for £48."
-  return log(S, { k: 'withGot', got, sale, it: sold.length === 1 ? theItem(sold[0]) : null }, c);
+  return log(S, { k: 'withGot', got, sale, it: sold.length === 1 ? itemOf(sold[0]) : null }, c);
 }
 const reps = (S: GameState, id: string, loc: PlaceId) =>
   S.hist.filter(h => h.a === id && h.loc === loc && S.day - h.d < 7).length;
 const strength = (S: GameState) => Object.values(S.facts).reduce((a, f) => a + f.w, 0);
-const factText = (S: GameState, k: string) => S.facts[k].t || FACTS[k].t;
+const factText = (S: GameState, k: string): Words => S.facts[k].t || FACTS[k].t;
 const soldRecently = (S: GameState, k: string) => S.sales.filter(x => x.k === k && !x.at && S.day - x.d < 7).length;
 const bernieRate = (S: GameState, k: string) =>
   Math.max(0.4, 1 - 0.12 * soldRecently(S, k)) *
@@ -191,7 +191,7 @@ const bulk = (n: number) => Math.max(0.75, 1 - 0.05 * (n - 1));
 const glut = (S: GameState): Glut =>
   bernieRate(S, 'phone') < 0.7 ? 'phone' : bernieRate(S, 'goods') < 0.7 ? 'goods' : null;
 
-function addFact(S: GameState, k: string, known?: boolean, text?: string) {
+function addFact(S: GameState, k: string, known?: boolean, text?: Words) {
   const f = S.facts[k];
   if (/^(grass|named)-/.test(k) && !f) knowAddress(S, 2);
   if (f) {

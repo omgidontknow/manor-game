@@ -15,6 +15,7 @@ import { addRepBorough } from './standing.ts';
 import { installArches, isBoss } from './boss.ts';
 import { NEEDS, VERBS, WORDS } from './verbs.ts';
 import type { Action, BossId, FirmId, GameState, NpcId, PlaceId, Racket, RacketFirm, Said } from '../types.ts';
+import type { Happened } from '../happened.ts';
 
 const ownsFirm = (S: GameState) => !!S.own;
 // Saves from before rackets belonged to firms
@@ -192,7 +193,7 @@ function racketPersonActs(S: GameState, id: NpcId): Action[] {
 function racketDay(S: GameState, news: Said[]) {
   S.rk = S.rk || {};
   let made = 0;
-  const notes: string[] = [];
+  const notes: Happened[] = [];
   for (const [k, r] of Object.entries(S.rk)) {
     const R = RACKETS[k],
       c = controls(S, r.firm);
@@ -216,7 +217,7 @@ function racketDay(S: GameState, news: Said[]) {
     if (R.kind === 'sellSupply') {
       const n = Math.min(S.supply, between(S, 'firms', ...R.per));
       if (!n) {
-        notes.push(`Nothing to sell on the ${R.n}.`);
+        notes.push({ k: 'rkNothing', racket: k });
         continue;
       }
       for (let i = 0; i < n; i++) v += between(S, 'firms', ...R.price);
@@ -234,14 +235,14 @@ function racketDay(S: GameState, news: Said[]) {
     } else if (R.kind === 'supply') {
       if ((S.day - (r.since || 0)) % R.every !== 0) continue;
       if (S.cash < R.cost) {
-        notes.push(`No money for the ${R.n} this week.`);
+        notes.push({ k: 'rkNoMoney', racket: k });
         continue;
       }
       const q = Math.round(R.qty * m);
       S.cash -= R.cost;
       S.spent += R.cost;
       S.supply += q;
-      notes.push(`The ${R.n} brought back ${q} deals.`);
+      notes.push({ k: 'rkSupply', racket: k, deals: q });
     }
     if (v) {
       const mine = Math.round(v * m * T.jobs.crewShare * (r.worker ? 1 : 1 - T.firms.managerShare));
@@ -255,13 +256,13 @@ function racketDay(S: GameState, news: Said[]) {
     if (r.worker && chance(S, 'police', Math.min(0.2, x.h * 0.015))) {
       x.out = S.day + 3;
       x.h = 0;
-      notes.push(`${short(id)} was lifted working the ${R.n}. Out for three days.`);
+      notes.push({ k: 'rkLifted', who: id, racket: k });
     }
   }
   S.rkWeek = (S.rkWeek || 0) + made;
   notes.forEach(t => news.push(['', t, { must: 1, channel: 'line' }]));
   if (S.day % 7 === 0 && S.rkWeek) {
-    news.push(['', `Your rackets made you ${money(S.rkWeek)} this week.`, { must: 1, channel: 'line' }]);
+    news.push(['', { k: 'rkWeek', cash: S.rkWeek }, { must: 1, channel: 'line' }]);
     S.rkWeek = 0;
   }
   const O = S.own;
@@ -298,11 +299,7 @@ function ownManagerDay(S: GameState, news: Said[]) {
     P = T.firms;
   if (!present(S, b) || isOut(S, N(S, b))) {
     if (!present(S, b)) {
-      news.push([
-        '',
-        `With ${short(b)} gone, ${O.n} has nobody running it. It's yours to run again.`,
-        { must: 1, channel: 'line' }
-      ]);
+      news.push(['', { k: 'ownUnrun', who: b, firm: O.n }, { must: 1, channel: 'line' }]);
       O.runBy = null;
       Object.keys(S.rk || {}).forEach(k => {
         if (S.rk![k].firm === 'own') delete S.rk![k];
@@ -316,21 +313,11 @@ function ownManagerDay(S: GameState, news: Said[]) {
   if (g <= P.warnBelow && S.day >= (O.warnedOn || 0) + 5) {
     O.warned = (O.warned || 0) + 1;
     O.warnedOn = S.day;
-    news.push([
-      '',
-      O.warned === 1
-        ? `Word is ${short(b)} has been running ${O.n} like it's his own.`
-        : `${short(b)} has stopped picking up when you ring.`,
-      { must: 1, channel: 'line' }
-    ]);
+    news.push(['', { k: 'managerWarns', who: b, firm: O.n, first: O.warned === 1 }, { must: 1, channel: 'line' }]);
   }
   if (g <= P.turnBelow && (O.warned || 0) >= 2 && (has(b, 'ambitious') || has(b, 'greedy') || g <= P.turnBelow - 2)) {
     remember(S, b, 'stopped-answering-to-you', 4, 'threat', { t: -2 });
-    news.push([
-      '',
-      `${short(b)} has taken ${O.n} for himself, rackets and all. It doesn't answer to you any more.`,
-      { must: 1, channel: 'line' }
-    ]);
+    news.push(['', { k: 'ownTaken', who: b, firm: O.n }, { must: 1, channel: 'line' }]);
     firmTakesRackets(S, 'own');
     S.own = null;
     return false;
@@ -358,7 +345,7 @@ function initOwn() {
       S.own = { n: name, day: S.day, tax: 0, runBy: null };
       addRepBorough(S, 2, 'kf');
       if (isBoss(S)) S.flags.ownSplit = 1;
-      return `${name.charAt(0).toUpperCase() + name.slice(1)} it is.${isBoss(S) ? " You can't run this and the Arches both: one of them needs someone in charge." : " Put your crew on the rackets from the places they're run, or from their cards."}`;
+      return { k: 'founded', firm: name, boss: isBoss(S) } as Happened;
     },
     // someone runs your own firm for you: they staff the rackets and take a share; their loyalty matters like any installed boss
     ownManager: (S: GameState, id: NpcId) => {
@@ -369,7 +356,7 @@ function initOwn() {
       S.flags.ownInstall = 0;
       remember(S, id, 'put-me-in-charge', 6, 'favour', { t: 3, r: 2 });
       setRole(S, id, `Runs ${O.n} for you`);
-      return `${short(id)} runs ${O.n} for you now.`;
+      return { k: 'runsFor', who: id, firm: O.n } as Happened;
     },
     ownTax: (S: GameState, v: number) => {
       const O = S.own!;
@@ -381,11 +368,11 @@ function initOwn() {
       const b = npc(S.ar.boss);
       if (regard(S, b) >= 3) {
         remember(S, b, 'kept-off-our-corners', 2, 'favour', { t: 0.5 });
-        return `${short(b)} takes your word. For now.`;
+        return { k: 'ownPromise', who: b, ok: true } as Happened;
       }
       S.ar.war = true;
       remember(S, b, 'set-up-on-our-patch', 4, 'threat', { t: -3 });
-      return `${short(b)} doesn't know you well enough to take your word. The Arches will come for you.`;
+      return { k: 'ownPromise', who: b, ok: false } as Happened;
     }
   });
 }

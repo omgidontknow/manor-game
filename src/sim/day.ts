@@ -1,4 +1,4 @@
-import type { GameState } from '../types.ts';
+import type { GameState, Words } from '../types.ts';
 // What people tell you at the end of the day. Police knowledge reaches you through them.
 // One piece of street talk is generated every night, whether or not it reaches you, so the dice don't depend on
 // what you hear. Anything it tells you about what the police know only counts once you've actually heard it.
@@ -31,7 +31,7 @@ function wordOnStreet(S: GameState) {
   const f = S.facts,
     hidden = Object.keys(f).filter(k => !f[k].known),
     str = strength(S),
-    said = (who: string, t: string, m?: NewsMeta): [string, string, NewsMeta] => [
+    said = (who: string, t: Words, m?: NewsMeta): Said => [
       who,
       t,
       Object.assign({ direct: 1, w: 0.5, until: S.day, about: null }, m || {})
@@ -51,12 +51,12 @@ function wordOnStreet(S: GameState) {
     );
   if (hidden.length && chance(S, 'people', 0.25)) {
     const k = pick(S, 'people', hidden);
-    return said('Sully', `Heard Pike talking. They know this: ${factText(S, k).toLowerCase()}.`, { w: 1.5, reveal: k });
+    return said('Sully', { k: 'pikeKnows', knows: factText(S, k) }, { w: 1.5, reveal: k });
   }
   const hot = keys(S.area).filter(k => S.area[k]! >= 4);
   if (hot.length && chance(S, 'people', 0.5)) {
     const k = pick(S, 'people', hot);
-    return said('Taz', `${LOCS[k].n}'s crawling with police. Someone's been taking the mick there.`);
+    return said('Taz', { k: 'crawling', at: k });
   }
   if (soldRecently(S, 'phone') >= 3 && chance(S, 'people', 0.5))
     return said('Bernie', "Everyone's bringing me phones. Too many. Prices are going to drop.");
@@ -206,7 +206,7 @@ function payWages(S: GameState, n: Night) {
         remember(S, id, 'you-pay-me-on-time', 1, 'money', { t: 0.5 });
       } else {
         remember(S, id, 'you-didnt-pay-me', 2, 'talk', { t: -2 });
-        n.land.push([short(id), `Where's my ${money(wg)}? I don't work for free.`]);
+        n.land.push([short(id), { k: 'unpaid', cash: wg }]);
       }
     });
 }

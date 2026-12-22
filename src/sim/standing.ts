@@ -140,19 +140,10 @@ function commRemark(S: GameState, news: Said[]) {
   if (!sp.length) return;
   const who = pick(S, 'people', sp),
     C = COMM_SHORT[n];
-  const w = commWord(c!), // the filter kept only communities with a view
-    line = {
-      'Afraid of you': `${C} are scared of you. Nobody says it, but they are.`,
-      'With you': `${C} have got your back. Mostly.`,
-      'Warm to you': `${C} reckon you're alright.`,
-      'Respect you': `${C} don't like you, but they respect you.`,
-      'Undecided about you': `${C} haven't made their minds up about you.`,
-      'Wary of you': `${C} are wary of you. Watch yourself.`,
-      'Against you': `${C} are turning against you. I'd keep your head down.`
-    }[w];
+  const w = commWord(c!); // the filter kept only communities with a view
   (S.flags.cr = S.flags.cr || {})[n] = S.day;
   (S.flags.cw = S.flags.cw || {})[n] = w;
-  aboutYou(news, [short(who), line]);
+  aboutYou(news, [short(who), { k: 'groupView', group: C, view: w }]);
 }
 function copRemark(S: GameState, news: Said[]) {
   keys(NPCS)
@@ -164,12 +155,7 @@ function copRemark(S: GameState, news: Said[]) {
           S.flags[k] = 1;
           const g = (BOROUGHS[boroOfLoc(locOf(S, id))] || BOROUGHS.kf).local;
           if (!present(S, g)) return;
-          aboutYou(news, [
-            short(g),
-            t === 3
-              ? `${NPCS[id].n} knows your face now. Asked me who you run with.`
-              : `${NPCS[id].n} has got it in for you. Stay out of ${COPHE[id] === 'she' ? 'her' : 'his'} way.`
-          ]);
+          aboutYou(news, [short(g), { k: 'copKnowsYou', cop: id, hard: t !== 3 }]);
         }
       });
     });

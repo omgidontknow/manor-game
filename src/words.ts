@@ -44,4 +44,7 @@ const daysAgo = (day: number, d: number) => {
   if (t.getUTCMonth() === now.getUTCMonth()) return 'earlier this month';
   return `back in ${MONN[t.getUTCMonth()]}`;
 };
-export { money, CAL_START, DAYN, MONN, dateOf, dateShort, dateLong, weekdayOf, ordinal, daysAgo };
+// A thing by name: "the phone", "the laptop".
+const theItem = (g: { n: string; k: string }) =>
+  g.k === 'phone' ? 'the phone' : `the ${g.n.charAt(0).toLowerCase() + g.n.slice(1)}`;
+export { theItem, money, CAL_START, DAYN, MONN, dateOf, dateShort, dateLong, weekdayOf, ordinal, daysAgo };

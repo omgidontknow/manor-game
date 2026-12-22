@@ -943,7 +943,7 @@ The plan for closing the gaps below is in `docs/foundations.md`.
 | Content as data | Done: places, people, boroughs, actions, jobs, story events, memory types, homes, buyers and tips are data |
 | Tuning | Done for balance numbers, grouped by system; some prices are still written in action text |
 | Pure simulation | Done: the rules never touch the screen and run headless for tests |
-| Facts first | Done for memories, news and the day’s log (`src/happened.ts`, told by `src/tell.ts`); the night report’s own lines, texts and story text are still sentences |
+| Facts first | Done (`src/happened.ts`, told by `src/tell.ts`): memories, the day’s log, the night report, news, texts, remarks and story outcomes. Still words: tip texts and home offers (content speech), and menu labels and hints (step 9) |
 | Reveal layer | Mostly: a reveal file, plus a test that fails if a hidden number reaches the screen |
 | LLM boundary | Text only, with written fallbacks; no reply checks yet |
 | Saves | One version with ad-hoc migration and defaults for new fields |

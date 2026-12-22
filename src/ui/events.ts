@@ -3,6 +3,7 @@ import { EVENTS } from '../sim/stories.ts';
 import { $ } from './dom.ts';
 import { dispatch } from './dispatch.ts';
 import { render } from './render.ts';
+import { words } from '../tell.ts';
 
 function showEvent() {
   const id = S.event;
@@ -17,7 +18,7 @@ $('sheet').addEventListener('click', e => {
   if (!b || b.disabled) return;
   const r = dispatch({ type: 'choose', i: Number(b.dataset.ev) });
   if (!r.ok) return;
-  const out = r.told;
+  const out = words(r.told ?? '');
   $('sheet').innerHTML =
     `<h2 id="rTitle">What happened</h2><p>${out}</p><div class="btns"><button class="go" id="closeE">Carry on</button></div>`;
   $('closeE').onclick = () => {

@@ -10,7 +10,8 @@ import { FIRMS } from '../content/world.ts';
 import { byName, keys, short } from '../state.ts';
 import { remember } from './memory.ts';
 import { initAr, present, quitCrew } from './arches.ts';
-import type { Firm, FirmId, GameState, NpcId } from '../types.ts';
+import type { Firm, FirmId, GameState, NpcId, Words } from '../types.ts';
+import type { Happened } from '../happened.ts';
 
 const initFirm = (f: FirmId): Firm =>
   f === 'arches'
@@ -67,7 +68,7 @@ const firmBossName = (S: GameState, f: FirmId) => {
 // When a firm's boss goes (arrested, dead, retired, pushed out), the next heir still in it takes over, a little
 // less sure of their grip. If the boss was someone you installed, the firm stops answering to you.
 // Returns the line for the night report. (The Arches has its own, story-rich succession in sim/arches.js.)
-function firmSucceed(S: GameState, f: FirmId, why: string) {
+function firmSucceed(S: GameState, f: FirmId, why: Words): Happened {
   const F = S.firms[f],
     old = F.boss;
   if (old && old !== 'you' && !F.gone.includes(old)) F.gone.push(old);
@@ -76,13 +77,13 @@ function firmSucceed(S: GameState, f: FirmId, why: string) {
   if (!next) {
     F.boss = null;
     F.grip = 0;
-    return `${why} Nobody is left to run ${FIRMS[f].n}.`;
+    return { k: 'succeeded', firm: f, why, next: null };
   }
   F.boss = next;
   F.grip = Math.max(2, FIRMS[f].grip0 - 2);
   F.case = 0;
   F.caseWarned = 0; // a new boss starts with a clean sheet
-  return `${why} ${short(next)} runs ${FIRMS[f].n} now.`;
+  return { k: 'succeeded', firm: f, why, next };
 }
 // Putting one of your own people in charge of a firm you've taken. They leave your crew to run it, and remember
 // you trusted them with it. From then on it answers to you through them, for as long as they stay loyal.
@@ -96,6 +97,6 @@ function installBoss(S: GameState, f: FirmId, id: NpcId) {
   F.case = 0;
   F.caseWarned = 0;
   remember(S, id, 'put-me-in-charge', 6, 'favour', { t: 3, r: 2 });
-  return `${short(id)} runs ${FIRMS[f].n} for you now.`;
+  return { k: 'runsFor', who: id, firm: FIRMS[f].n } as Happened;
 }
 export { initFirm, setupFirms, firmMembers, firmOf, firmIsYours, firmBossName, firmSucceed, installBoss };

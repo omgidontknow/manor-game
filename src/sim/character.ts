@@ -30,15 +30,6 @@ function callbackFor(S: GameState, id: NpcId) {
 function callbackLine(S: GameState, id: NpcId, m: Memory) {
   return recallSaid(S, id, m);
 }
-function callbackLineOld(S: GameState, id: NpcId, m: Memory) {
-  const w = dayAgo(S, m.d),
-    when = w.charAt(0).toUpperCase() + w.slice(1),
-    t = memText(m);
-  if (m.src) return `${t}. ${when}, wasn't it?`;
-  if (BAD.includes(m.kind) || m.tag === 'betrayal') return `${when}. ${t}. Don't think I've forgotten.`;
-  if (GOOD.includes(m.kind)) return `${when}. ${t}. I remember that.`;
-  return `${when}. ${t}. Still thinking about that.`;
-}
 
 // Asks: made overnight by people who are close enough to ask, and who don't already have an ask open.
 function askDay(S: GameState, news: Said[]) {
@@ -136,4 +127,4 @@ function textDay(S: GameState, news: Said[]) {
     sent++;
   }
 }
-export { callbackFor, callbackLine, callbackLineOld, askDay, askDef, askActs, textDay };
+export { callbackFor, callbackLine, askDay, askDef, askActs, textDay };

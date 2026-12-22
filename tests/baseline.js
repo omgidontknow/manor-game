@@ -38,6 +38,13 @@ function bots(R) {
   };
 }
 
+// The night's word as the player reads it: a happening is told, plain words pass through, the shape is kept.
+const told = (M, w) =>
+  Array.isArray(w)
+    ? typeof w[0] === 'string' && w.length > 1 && !Array.isArray(w[1])
+      ? [w[0], M.words(w[1]), ...w.slice(2)]
+      : w.map(x => told(M, x))
+    : w;
 // What happened in the world by the end of a day, kept independent of how the save is laid out.
 function world(M) {
   const S = M.S,
@@ -61,7 +68,13 @@ function world(M) {
     goods: S.goods.length,
     seen: [...S.seen].sort(),
     npc,
-    night: night ? { lines: night.lines.map(l => M.lineText(l)), word: night.word, arrest: night.arrest } : null,
+    night: night
+      ? {
+          lines: night.lines.map(l => M.lineText(l)),
+          word: told(M, night.word),
+          arrest: night.arrest
+        }
+      : null,
     facts: Object.keys(S.facts)
       .sort()
       .map(k => [k, S.facts[k].w, !!S.facts[k].known]),

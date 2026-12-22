@@ -17,26 +17,27 @@ import { NEEDS, VERBS } from './verbs.ts';
 import { firmTakesRackets } from './own.ts';
 import { tuned } from './stories.ts';
 import type { FirmId, NpcId, Said } from '../types.ts';
+import type { Happened } from '../happened.ts';
 
 function installFrom(S: GameState, f: FirmId, id: NpcId) {
   const line = installBoss(S, f, id);
   S.flags.novakTaken = 0;
-  const out = [line];
+  const out: Happened[] = [line];
   if (f === 'novak') {
     if (S.flags.ilonaPact && id !== 'ilona' && present(S, 'ilona')) {
       remember(S, 'ilona', 'passed-over', 5, 'threat', { t: -6 });
       (S.outOf = S.outOf || {}).ilona = 1;
-      out.push('Ilona walks out of the yard without a word.');
+      out.push({ k: 'line', t: 'Ilona walks out of the yard without a word.' });
     }
     if (present(S, 'vince') && firmMembers(S, 'novak').includes('vince') && id !== 'vince') {
       (S.outOf = S.outOf || {}).vince = 1;
       remember(S, 'vince', 'took-the-yard', 6, 'threat', { t: -6 });
       S.flags.vinceGrudge = 1;
-      out.push("Vince won't take orders from your people. He's gone, and he'll be back.");
+      out.push({ k: 'line', t: "Vince won't take orders from your people. He's gone, and he'll be back." });
     }
   }
   S.firms[f].seen = S.firms[f].since = S.day;
-  return out.join(' ');
+  return { k: 'all', parts: out } as Happened;
 }
 
 // Each night, for every firm that answers to you through someone you installed:
@@ -59,11 +60,7 @@ function firmDay(S: GameState, news: Said[]) {
     S.earned += v;
     F.week = (F.week || 0) + v;
     if (S.day > (F.since || 0) && (S.day - (F.since || 0)) % 7 === 0) {
-      news.push([
-        '',
-        `${short(b)} sent up ${money(F.week)} from ${FIRMS[f].n} this week.`,
-        { must: 1, channel: 'line' }
-      ]);
+      news.push(['', { k: 'tribute', who: b, cash: F.week, firm: f }, { must: 1, channel: 'line' }]);
       F.week = 0;
     }
     if (S.day - (F.seen || S.day) >= P.neglectDays && (S.day - (F.seen || 0)) % 7 === 0)
@@ -73,9 +70,7 @@ function firmDay(S: GameState, news: Said[]) {
       F.warnedOn = S.day;
       news.push([
         '',
-        F.warned === 1
-          ? `Word is ${short(b)} has been running ${FIRMS[f].n} like it's his own.`
-          : `${short(b)} has stopped picking up when you ring.`,
+        { k: 'managerWarns', who: b, firm: FIRMS[f].n, first: F.warned === 1 },
         { must: 1, channel: 'line' }
       ]);
     }
@@ -83,28 +78,24 @@ function firmDay(S: GameState, news: Said[]) {
       F.installed = null;
       firmTakesRackets(S, f);
       remember(S, b, 'stopped-answering-to-you', 4, 'threat', { t: -2 });
-      news.push([
-        '',
-        `${short(b)} doesn't send money any more. ${FIRMS[f].n.charAt(0).toUpperCase() + FIRMS[f].n.slice(1)} don't answer to you now.`,
-        { must: 1, channel: 'line' }
-      ]);
+      news.push(['', { k: 'firmTurned', who: b, firm: f }, { must: 1, channel: 'line' }]);
       continue;
     }
     F.case = (F.case || 0) + P.caseDriftYours;
     if (F.case >= P.caseFall * 0.7 && !F.caseWarned) {
       F.caseWarned = 1;
-      news.push([
-        '',
-        `Police have been sitting outside ${LOCS[FIRMS[f].base].n}. ${short(b)} should be careful.`,
-        { must: 1, channel: 'line' }
-      ]);
+      news.push(['', { k: 'firmWatched', who: b, firm: f }, { must: 1, channel: 'line' }]);
     }
     if (F.case >= P.caseFall) {
       F.case = 0;
       F.caseWarned = 0;
       firmTakesRackets(S, f);
-      const line = firmSucceed(S, f, `${short(b)} was arrested.`);
-      news.push(['', line + " They don't answer to you any more.", { must: 1, channel: 'line' }]);
+      const line = firmSucceed(S, f, { k: 'bossArrested', who: b });
+      news.push([
+        '',
+        { k: 'all', parts: [line, { k: 'line', t: "They don't answer to you any more." }] },
+        { must: 1, channel: 'line' }
+      ]);
     }
   }
 }
@@ -174,7 +165,15 @@ function initNovaks() {
         S.flags[flagOnWin] = 1;
         return "It's done. The yard is yours to hand to someone.";
       }
-      if (!bossHere) return 'It went wrong. ' + firmSucceed(S, f, '') + ' They know your face now.';
+      if (!bossHere)
+        return {
+          k: 'all',
+          parts: [
+            { k: 'line', t: 'It went wrong.' },
+            firmSucceed(S, f, ''),
+            { k: 'line', t: 'They know your face now.' }
+          ]
+        } as Happened;
       F.grip = Math.min(10, F.grip + 1);
       remember(S, npc(F.boss!), 'moved-against-me', 6, 'threat', { t: -6, fe: 2 });
       return 'It went wrong. The old guard held, and now they know your face.';

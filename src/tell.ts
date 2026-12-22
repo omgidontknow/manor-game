@@ -2,18 +2,18 @@
 // content tables, never the game. The rules never import this file (tests/facts.js checks).
 import { NPCS } from './content/people.ts';
 import { LOCS } from './content/places.ts';
-import { COPHE, CORNERS } from './content/world.ts';
+import { COPHE, CORNERS, FIRMS } from './content/world.ts';
 import { RACKETS } from './content/rackets.ts';
 import { BUYERS } from './content/boroughs.ts';
 import { short } from './state.ts';
-import { dateShort, daysAgo, money } from './words.ts';
-import type { Buyers, Happened, Glut } from './happened.ts';
-import type { LogLine, NpcId } from './types.ts';
+import { dateShort, daysAgo, money, theItem } from './words.ts';
+import type { Buyers, Happened, Glut, Item } from './happened.ts';
+import type { BossId, LogLine, NpcId, Words } from './types.ts';
 
 type Tellers = { [K in Happened['k']]: (f: Extract<Happened, { k: K }>) => string };
 
 const q = (who: NpcId, said: string) => `${short(who)}: “${said}”`;
-const items = (n: number, item: string | null) => (n === 1 && item ? item : n + ' item' + (n > 1 ? 's' : ''));
+const items = (n: number, item: Item | null) => (n === 1 && item ? theItem(item) : n + ' item' + (n > 1 ? 's' : ''));
 const GLUT: Record<string, string> = {
   phone: " “More phones? I can't shift them fast enough.”",
   goods: " “I've got a back room full of this stuff already.”"
@@ -30,8 +30,25 @@ const whereToSell = (b: Buyers, worth: number, noBuyer: string | null) => {
     less = b.less.map(short);
   return `${either(full.length ? full : less)} should pay about ${money(worth)}${full.length && less.length ? ` (${less.join(' or ')} a bit less)` : ''}`;
 };
+const bossName = (b: BossId) => (b === 'you' ? 'you' : short(b));
+// What a new corner's line tells you to do next.
+const howTo = (crew: boolean) =>
+  crew
+    ? 'Put one of your crew on it (from their person card) and it sells for you every night.'
+    : "It earns nothing until someone works it: you'll need crew. Jaz, Ricky, Nadia and Sully might be persuaded.";
+const carried = (k: number, d: number) =>
+  [k ? `${k} item${k > 1 ? 's' : ''}` : '', d ? `${d} deal${d > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ');
+const NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 const first = (t: string) => (t.match(/^[^.!?]*[.!?]/) || [t])[0];
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+// What the police know, said mid-sentence: lower-case its first word, unless that word is someone's name.
+// (It used to lower-case the lot, so "Jaz Okafor" and "the High Street" came out as "jaz okafor", "the high street".)
+const known = (k: Words) => {
+  const t = words(k);
+  return typeof k !== 'string' && (k.k === 'grassFact' || k.k === 'namedFact')
+    ? t
+    : t.charAt(0).toLowerCase() + t.slice(1);
+};
 
 const TELL: Tellers = {
   line: f => f.t,
@@ -45,7 +62,7 @@ const TELL: Tellers = {
   helped: f => `${f.did}. ${q(f.who, f.said)}`,
   noTell: f => q(f.who, 'Why would I tell you anything?'),
   jazSully: () => "Jaz: “Sully's been talking to PC Reid about you. I'm sorry, mate.”",
-  policeKnow: f => q(f.who, `Word is the police know this: ${f.knows.toLowerCase()}.`),
+  policeKnow: f => q(f.who, `Word is the police know this: ${known(f.knows)}.`),
   intel: f => q(f.who, f.said),
   jazNo: () => 'Jaz: “After what you did to Kai? No chance.”',
   recruit: f => (f.yes ? `${short(f.who)} is in. “${f.said}” You can send them on jobs now.` : q(f.who, f.said)),
@@ -55,22 +72,79 @@ const TELL: Tellers = {
     'You gave Kai £20 and told him to stay off the corners. He looked at you like nobody had said that before.',
   pike: f =>
     f.knows
-      ? `Pike pockets the money. “They've got this on you: ${f.knows.toLowerCase()}.”`
+      ? `Pike pockets the money. “They've got this on you: ${known(f.knows)}.”`
       : 'Pike pockets the money. “Nothing on you. Yet. Come back next week.”',
   barlowGate: () => "Barlow pockets it without looking down. “Gate's open to you this week. I never saw you.”",
   dunn: f =>
     f.knows
-      ? `Dunn, quietly: “They've got this on you: ${f.knows.toLowerCase()}.”`
+      ? `Dunn, quietly: “They've got this on you: ${known(f.knows)}.”`
       : 'Dunn shrugs. “Nothing on you up at Central. Yet.”',
-  askAround: f => `${f.lead}${f.knows.toLowerCase()}.”`,
+  askAround: f => `${f.lead}${known(f.knows)}.”`,
   gazetteKnows: f =>
-    `A Gazette story about a police operation in Kilnfield. Reading between the lines, they know: ${f.knows.toLowerCase()}.`,
+    `A Gazette story about a police operation in Kilnfield. Reading between the lines, they know: ${known(f.knows)}.`,
+  warnKnows: f => `Watch yourself. Word is the police know this: ${known(f.knows)}.`,
+  pikeKnows: f => `Heard Pike talking. They know this: ${known(f.knows)}.`,
+  crawling: f => `${LOCS[f.at].n}'s crawling with police. Someone's been taking the mick there.`,
+  askingAfter: f => `${short(f.who)} was asking after you at ${LOCS[f.at].n}.`,
+  grassFact: f => `${NPCS[f.who].n} has been talking to the police about you`,
+  namedFact: f => `${NPCS[f.who].n} named you in a police interview`,
+  patternFact: f => `Police have linked ${f.n} ${f.noun} at ${LOCS[f.at].n} this week`,
+  cornerTaken: f => `They've taken back the ${CORNERS[f.corner]}.`,
+  muscleWith: f => `${short(f.who)} was with you. Mick came off worse.`,
+  cornerRented: f =>
+    `${bossName(f.boss)} thinks about it. “The ${CORNERS[f.corner]}. £100 a week. Don't make me regret it.” ${howTo(f.crew)}`,
+  madeLt: f =>
+    `${bossName(f.boss)} nods once. “Good.”${f.corner ? ` The ${CORNERS[f.corner]} is yours to run. ${howTo(f.crew)}` : ''}${f.ray ? " When Ray goes, whenever that is, it's you he'll name." : " Being this close to the top, you can see exactly how it's held."}`,
+  plotterBacksDown: f => `${short(f.who)} backs down in front of the whole garage. Nobody's talking now.`,
+  plotterWalks: f => `${short(f.who)} walks out. They'll turn up somewhere. Probably with Connie.`,
+  plotterBought: f => `${short(f.who)} takes the envelope and stops talking. For now.`,
+  riseRefused: f =>
+    f.walked
+      ? `${short(f.who)} laughs. “Then find someone else.” They've walked.`
+      : `${short(f.who)} says nothing. Which says plenty.`,
+  groupView: f => {
+    const C = f.group;
+    return {
+      'Afraid of you': `${C} are scared of you. Nobody says it, but they are.`,
+      'With you': `${C} have got your back. Mostly.`,
+      'Warm to you': `${C} reckon you're alright.`,
+      'Respect you': `${C} don't like you, but they respect you.`,
+      'Undecided about you': `${C} haven't made their minds up about you.`,
+      'Wary of you': `${C} are wary of you. Watch yourself.`,
+      'Against you': `${C} are turning against you. I'd keep your head down.`
+    }[f.view]!;
+  },
+  copKnowsYou: f =>
+    f.hard
+      ? `${NPCS[f.cop].n} has got it in for you. Stay out of ${COPHE[f.cop] === 'she' ? 'her' : 'his'} way.`
+      : `${NPCS[f.cop].n} knows your face now. Asked me who you run with.`,
+  leftBehind: f =>
+    `With nowhere to keep it, you left ${f.n === 1 && f.item ? 'the ' + f.item.toLowerCase() : f.n + ' things'} behind.`,
+  sofaNights: f => `That's ${NUM[f.n] || f.n} nights. I've got my own stuff going on. Sort yourself out.`,
+  roughStop: f =>
+    `Two officers woke you at five and turned out your pockets. They took ${f.n === 1 ? 'what you had' : 'all ' + f.n + ' things you were carrying'}.`,
+  evicted: f => `You're out. ${f.lost ? "Whatever you left, I've binned. " : ''}Don't come back.`,
+  raidFact: f => `Police raided your home and found ${f.n} thing${f.n === 1 ? '' : 's'} that weren't yours to have`,
+  raided: f =>
+    `Police kicked your door in at six this morning. They carried out ${f.n} thing${f.n === 1 ? '' : 's'} in bags.`,
+  evictNotice: f => `I've had the police through my door because of you. You've got ${f.days} days to get out.`,
+  unpaid: f => `Where's my ${money(f.cash)}? I don't work for free.`,
+  landed: f => `It landed. ${money(f.cash)}, like I said.`,
+  phoneRang: f =>
+    `The dealer's phone rang. You sold ${f.n} deal${f.n > 1 ? 's' : ''} for ${money(f.cash)}.${f.grew ? " A new number, too: word's getting round." : ''}${f.out ? " That's you out." : ''}`,
   gossip: f => `${f.who}: “${f.said}”`,
   news: f => {
     const when = f.d === f.day ? 'today' : daysAgo(f.day, f.d);
     return f.by === f.teller || f.by === 'The estate'
-      ? `${f.teller}: “${f.said}” That was ${when}.`
-      : `${f.teller}: “${f.by} was saying ${when}: ${f.said}”`;
+      ? `${f.teller}: “${words(f.said)}” That was ${when}.`
+      : `${f.teller}: “${f.by} was saying ${when}: ${words(f.said)}”`;
+  },
+  retold: f => {
+    const when = daysAgo(f.day, f.d),
+      or = f.hearsay ? ' Or so I heard.' : '';
+    return f.by === f.teller || f.by === 'The estate'
+      ? `Did you hear, ${when}? ${words(f.said)}${or}`
+      : `Did you hear what ${f.by} was saying, ${when}? “${words(f.said)}”${or}`;
   },
   tip: f => q(f.who, f.said),
   onCorner: f => `${short(f.who)} is working the ${CORNERS[f.corner]} from tonight.`,
@@ -103,7 +177,9 @@ const TELL: Tellers = {
   moved: f =>
     `You moved into ${f.into}. ${money(f.cash)} up front. ${f.brought ? 'You brought your things with you. ' : ''}The police will have to find you all over again.`,
   paidFor: f =>
-    `Paid ${short(f.who)} ${money(f.cash)} for ${f.what}.${f.forBernie ? ' Bernie should pay well for them.' : ''}`,
+    f.buy
+      ? `Paid ${short(f.who)} ${money(f.cash)} for ${f.buy.n} ${f.buy.item.toLowerCase()}${f.buy.n > 1 ? 's' : ''}. Bernie should pay well for them.`
+      : `Paid ${short(f.who)} ${money(f.cash)} for ${f.supply ? `${f.supply} deals` : 'a share'}.`,
   phoneLine: f =>
     `Paid ${short(f.who)} ${money(f.cash)} for the phone, ${f.line} regular customers and ${f.supply} deals. It'll ring tonight: every night you've got deals, they'll buy some.`,
   staked: f => `Gave ${short(f.who)} ${money(f.cash)}. Now you wait.`,
@@ -112,22 +188,22 @@ const TELL: Tellers = {
   cardsLost: () => 'Lost the lot. Ricky reckons the dealer was marking the cards.',
   bernieTook: f =>
     `Bernie took ${items(f.n, f.item)} for ${money(f.cash)}.${f.n > 1 ? ' He knocked a bit off for taking the lot.' : ''}${glut(f.glut)}${f.car ? " He wouldn't go near the car." : ''}`,
-  bernieOne: f => `Bernie gave you ${money(f.cash)} for ${f.item}.${glut(f.glut)}`,
+  bernieOne: f => `Bernie gave you ${money(f.cash)} for ${theItem(f.item)}.${glut(f.glut)}`,
   fergal: f =>
-    `Fergal weighed ${f.n === 1 && f.item ? f.item : 'it all'} and paid ${money(f.cash)}. “Same again whenever.”`,
+    `Fergal weighed ${f.n === 1 && f.item ? theItem(f.item) : 'it all'} and paid ${money(f.cash)}. “Same again whenever.”`,
   exchange: f => `The man at the Exchange counted out ${money(f.cash)} for ${items(f.n, f.item)} without looking up.`,
   buyer: f => {
     const b = BUYERS[f.buyer];
     return (
       (f.n === 1 && f.item
-        ? b.line.replace(/\{n\} \w+\{s\}/, f.item)
+        ? b.line.replace(/\{n\} \w+\{s\}/, theItem(f.item))
         : b.line.replace('{n}', String(f.n)).replace('{s}', f.n > 1 ? 's' : '')
       ).replace('{cash}', money(f.cash)) + (f.left ? ` ${b.leaves}` : '')
     );
   },
   // "Got a phone. Bernie took it for £48."
   withGot: f => {
-    const sale = f.it ? tell(f.sale).replace(f.it, 'it') : tell(f.sale);
+    const sale = f.it ? tell(f.sale).replace(theItem(f.it), 'it') : tell(f.sale);
     return f.got.map(l => first(lineText(l))).join(' ') + ' ' + sale;
   },
   order: f => `Bernie wants a ${f.item} from ${LOCS[f.at].n}. He'll pay ${money(f.pay)}.`,
@@ -135,7 +211,7 @@ const TELL: Tellers = {
     `Bernie paid ${money(f.pay)} for the ${f.item}.${f.by ? ` ${short(f.by)} took a cut for getting it: you keep ${money(f.keep)}.` : ''}`,
   barlowBlind: () => 'Sgt Barlow looks straight through you. Money well spent.',
   searched: f =>
-    `On your way into ${LOCS[f.at].n}, ${NPCS[f.cop].n} stopped and searched you. ${cap(COPHE[f.cop] || 'they')} took the ${f.what} you were carrying, and the job's off. ${f.fake ? "Your fake ID held: the name on the file isn't yours." : 'Your details are on file now.'}`,
+    `On your way into ${LOCS[f.at].n}, ${NPCS[f.cop].n} stopped and searched you. ${cap(COPHE[f.cop] || 'they')} took the ${carried(f.what.items, f.what.deals)} you were carrying, and the job's off. ${f.fake ? "Your fake ID held: the name on the file isn't yours." : 'Your details are on file now.'}`,
   searchedClean: f =>
     `On your way into ${LOCS[f.at].n}, ${NPCS[f.cop].n} stopped and searched you. Nothing on you, so ${COPHE[f.cop] || 'they'} let you go after a good look at your face. The job's off: too many eyes on you here today.`,
   crewLifted: f =>
@@ -146,9 +222,59 @@ const TELL: Tellers = {
     `Got the ${f.item.toLowerCase()}. ${short(f.to)} pays ${money(f.pay)} if you get ${f.item.endsWith('s') ? 'them' : 'it'} to him by ${dateShort(f.by)}.${f.wary}`,
   crewRun: f => `${short(f.by)} did the run. You get ${money(f.cash)} after their cut.${f.wary}`,
   gotGoods: f =>
-    `${f.by ? short(f.by) + ' got' : 'Got'} ${f.item}. ${whereToSell(f.buyers, f.worth, f.noBuyer)}${f.by ? ' after their cut' : ''}.${f.wary}`,
+    `${f.by ? short(f.by) + ' got' : 'Got'} ${f.item.k === 'phone' ? 'a phone' : f.item.n.toLowerCase()}. ${whereToSell(f.buyers, f.worth, f.noBuyer)}${f.by ? ' after their cut' : ''}.${f.wary}`,
   emptyHanded: f => `${short(f.by)} came back empty-handed.${f.wary}`,
-  job: f => f.t + f.wary,
+  job: f => words(f.t) + f.wary,
+  tipWon: f => `It came off. ${money(f.cash)}.`,
+  rkNothing: f => `Nothing to sell on the ${RACKETS[f.racket].n}.`,
+  rkNoMoney: f => `No money for the ${RACKETS[f.racket].n} this week.`,
+  rkSupply: f => `The ${RACKETS[f.racket].n} brought back ${f.deals} deals.`,
+  rkLifted: f => `${short(f.who)} was lifted working the ${RACKETS[f.racket].n}. Out for three days.`,
+  rkWeek: f => `Your rackets made you ${money(f.cash)} this week.`,
+  ownUnrun: f => `With ${short(f.who)} gone, ${f.firm} has nobody running it. It's yours to run again.`,
+  managerWarns: f =>
+    f.first
+      ? `Word is ${short(f.who)} has been running ${f.firm} like it's his own.`
+      : `${short(f.who)} has stopped picking up when you ring.`,
+  ownTaken: f => `${short(f.who)} has taken ${f.firm} for himself, rackets and all. It doesn't answer to you any more.`,
+  founded: f =>
+    `${cap(f.firm)} it is.${f.boss ? " You can't run this and the Arches both: one of them needs someone in charge." : " Put your crew on the rackets from the places they're run, or from their cards."}`,
+  runsFor: f => `${short(f.who)} runs ${f.firm} for you now.`,
+  ownPromise: f =>
+    f.ok
+      ? `${short(f.who)} takes your word. For now.`
+      : `${short(f.who)} doesn't know you well enough to take your word. The Arches will come for you.`,
+  archesBoss: f => `${short(f.who)} runs the Arches now.`,
+  walkedFrom: f => `${short(f.who)} won't work for ${short(f.next)} and has walked away.`,
+  staysOn: f => `${short(f.who)} stays on, for now. Watch that space.`,
+  backedPaid: f => `${short(f.who)} hasn't forgotten who backed them. The North Tower corner is yours.`,
+  noTime: f => `${short(f.who)} has no time for you. Expect trouble from the Arches.`,
+  cornerLifted: f => `${short(f.who)} got lifted on the ${CORNERS[f.corner]}.`,
+  cornerRent: f => `${money(f.cash)} went to the Arches for the ${CORNERS[f.corner]}. Next due ${dateShort(f.due)}.`,
+  cornerLost: f => `You couldn't find ${money(f.cash)} for the ${CORNERS[f.corner]}. The Arches have taken it back.`,
+  archesWork: f =>
+    `${f.vouch ? `${short(f.vouch)} says you're alright. ` : f.quiet ? "You've been about and you keep your mouth shut. " : ''}If you want work, come to the Arches. Packages to the estate, fifty a run. Don't open them.`,
+  archesLonger: f =>
+    `${f.runs} runs and not one went missing. ${short(f.boss)}'s noticed. There's a longer one if you want it, from the Arches over to Saltwharf. Ninety quid.`,
+  wontWork: f => `${short(f.who)} won't work for you and has walked.`,
+  hasGone: f => `${short(f.who)} has gone.`,
+  alreadyRun: f => `You already run ${f.firm}. Someone has to run the Arches for you.`,
+  plotBeaten: f =>
+    `${f.mine.length ? names(f.mine) + ' stood' : 'You stood'} with you. ${short(f.who)} is out of Kilnfield by nightfall.`,
+  plotLost: f =>
+    `It's over. ${short(f.who)} runs the Arches now, and you're back on the street with a black eye. ${f.theirs.length ? names(f.theirs) + ' went with them.' : ''}`,
+  succeeded: f =>
+    [
+      words(f.why),
+      f.next ? `${short(f.next)} runs ${FIRMS[f.firm].n} now.` : `Nobody is left to run ${FIRMS[f.firm].n}.`
+    ]
+      .filter(Boolean)
+      .join(' '),
+  bossArrested: f => `${short(f.who)} was arrested.`,
+  tribute: f => `${short(f.who)} sent up ${money(f.cash)} from ${FIRMS[f.firm].n} this week.`,
+  firmTurned: f => `${short(f.who)} doesn't send money any more. ${cap(FIRMS[f.firm].n)} don't answer to you now.`,
+  firmWatched: f =>
+    `Police have been sitting outside ${LOCS[FIRMS[f.firm].base].n}. ${short(f.who)} should be careful.`,
   vanBuy: f =>
     `Kostas took you round the back. ${money(f.cash)} for ${f.deals} deals straight off Ray's van. “You didn't get these here.”`,
   vanHit: f =>
@@ -162,6 +288,8 @@ const TELL: Tellers = {
 };
 
 const tell = (f: Happened): string => (TELL[f.k] as (f: Happened) => string)(f);
+// Words as written, or a happening told.
+const words = (t: Words): string => (typeof t === 'string' ? t : tell(t));
 
 // A log line's words: its fact told, with any live voice in place of what the person said.
 function lineText(l: Pick<LogLine, 'f' | 't' | 'vq'>): string {
@@ -176,4 +304,4 @@ const saidIn = (l: Pick<LogLine, 'f' | 't' | 'vq'>) => {
   return m ? m[1] : null;
 };
 
-export { TELL, tell, lineText, saidIn };
+export { TELL, tell, words, lineText, saidIn };

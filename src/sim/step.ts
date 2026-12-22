@@ -10,7 +10,8 @@ import { visit } from './tips.ts';
 import { endDay } from './day.ts';
 import { chooseEvent, dayDone, takeAction } from './turn.ts';
 import { loadState } from './save.ts';
-import type { Action, GameState, LogLine, NpcId, PlaceId } from '../types.ts';
+import type { Action, GameState, LogLine, NpcId, PlaceId, Words } from '../types.ts';
+import type { Happened } from '../happened.ts';
 
 export type Command =
   | { type: 'new'; seed: number } // a new game
@@ -32,7 +33,7 @@ export interface StepOut {
   n0: number; // where today's log stood before the command
   lines?: LogLine[]; // the lines an action added to today's log (the screen picks one to voice)
   dayEnded?: boolean; // the night report is ready
-  told?: string; // what a story choice led to
+  told?: Words; // what a story choice led to
 }
 
 // Commands that change only how the screen looks. They aren't kept in the replay log, so a replay leaves these
@@ -86,7 +87,7 @@ function run(S: GameState, c: Command): StepOut {
     case 'choose': {
       const out = chooseEvent(S, c.i);
       if (out == null) return no;
-      return { ok: true, n0, told: String(out) };
+      return { ok: true, n0, told: typeof out === 'object' ? (out as Happened) : String(out) };
     }
     case 'dismiss':
       S.report = null;

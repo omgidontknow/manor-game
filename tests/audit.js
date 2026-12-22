@@ -84,7 +84,8 @@ function audit(strategyName, strategy, seed) {
       where = `${strategyName} seed ${seed} day ${day}`;
     // --- What reached the player tonight ---
     const word = rep.word ? (Array.isArray(rep.word[0]) ? rep.word : [rep.word]) : [];
-    word.forEach(([who, t, ch]) => {
+    word.forEach(([who, said, ch]) => {
+      const t = M.words(said); // checked as the player reads it
       const id = who && byName(who);
       if (
         who &&
@@ -174,10 +175,11 @@ function audit(strategyName, strategy, seed) {
     });
     // --- What people say about you ---
     (S().journal || []).forEach(j => {
-      const k = j.d + j.w + j.t;
+      const t = M.words(j.t), // a happening is told; plain words pass through
+        k = j.d + j.w + t;
       if (journalSeen.has(k)) return;
       journalSeen.add(k);
-      if (/undefined|NaN|\[object/.test(j.t)) flag('broken text in What people say', `${where}: ${j.w}: ${j.t}`);
+      if (/undefined|NaN|\[object/.test(t)) flag('broken text in What people say', `${where}: ${j.w}: ${t}`);
     });
     // --- Memories as people would voice them ---
     Object.entries(S().npc).forEach(([id, x]) =>

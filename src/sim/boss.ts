@@ -15,6 +15,7 @@ import { firmMembers, installBoss } from './firm.ts';
 import { addRep, aw } from './standing.ts';
 import { ownsFirm } from './own.ts';
 import type { Action, NpcId, PlaceId, Said } from '../types.ts';
+import type { Happened } from '../happened.ts';
 
 const ARCHES = CREWS.arches.roster;
 const WEIGHT: Partial<Record<NpcId, number>> = { ray: 3, lee: 3, dex: 2, shona: 1.5, taz: 1, kai: 0.5 };
@@ -33,7 +34,7 @@ const listNames = (ids: NpcId[]) =>
 // Taking over, by any route.
 function takeOver(S: GameState, how: string) {
   const a = S.ar,
-    lines: string[] = [],
+    lines: Happened[] = [],
     old = a.boss;
   a.boss = 'you';
   a.mine = S.day;
@@ -55,7 +56,7 @@ function takeOver(S: GameState, how: string) {
       if (how === 'coup' && standsWith(S, id)) {
         leave(S, id, `Walked out when you took the Arches`);
         (a.free = a.free || []).push(id);
-        lines.push(`${short(id)} won't work for you and has walked.`);
+        lines.push({ k: 'wontWork', who: id });
         return;
       }
       x.crew = true;
@@ -75,22 +76,24 @@ function takeOver(S: GameState, how: string) {
   }
   if (present(S, 'taz') && N(S, 'taz').crew) setRole(S, 'taz', 'Runs your corners on the estate');
   addRep(S, 3, 'arches');
-  lines.unshift(
-    {
-      heir: 'Ray named you before they took him away. The Arches are yours.',
-      retire: 'Ray hands you the keys to the garage and a list of who owes what. The Arches are yours.',
-      coup: "It's done. The Arches are yours.",
-      webb: "With Ray inside, the Arches needed someone. It's you."
-    }[how] || 'The Arches are yours.'
-  );
+  lines.unshift({
+    k: 'line',
+    t:
+      {
+        heir: 'Ray named you before they took him away. The Arches are yours.',
+        retire: 'Ray hands you the keys to the garage and a list of who owes what. The Arches are yours.',
+        coup: "It's done. The Arches are yours.",
+        webb: "With Ray inside, the Arches needed someone. It's you."
+      }[how] || 'The Arches are yours.'
+  });
   if (old && old !== 'you' && old !== 'ray' && present(S, old)) {
     leave(S, old, 'Run out of Kilnfield');
-    lines.push(`${short(old)} has gone.`);
+    lines.push({ k: 'hasGone', who: old });
   }
   // Your second firm: you already run your own, so someone has to run the Arches for you.
   if (ownsFirm(S)) {
     S.flags.archesInstall = 1;
-    lines.push(`You already run ${S.own!.n}. Someone has to run the Arches for you.`);
+    lines.push({ k: 'alreadyRun', firm: S.own!.n });
   }
   return lines;
 }
@@ -106,7 +109,7 @@ function installArches(S: GameState, id: NpcId) {
   S.flags.archesInstall = 0;
   installBoss(S, 'arches', id);
   setRole(S, id, 'Runs the Arches for you');
-  return `${short(id)} runs the Arches for you now.`;
+  return { k: 'runsFor', who: id, firm: 'the Arches' } as Happened;
 }
 
 // The player's own move on the boss.
@@ -140,7 +143,7 @@ function playerCoup(S: GameState) {
       (id: NpcId) => present(S, id) && remember(S, id, 'took-the-arches-by-force', 4, 'threat', { fe: 3, t: -2 })
     );
     o.with_.forEach((id: NpcId) => remember(S, id, 'made-me-part-of-it', 3, 'favour', { t: 2, r: 2 }));
-    log(S, { k: 'line', t: l.join(' ') }, 'good');
+    log(S, { k: 'all', parts: l }, 'good');
     return;
   }
   S.ar.war = true;
@@ -168,7 +171,7 @@ function resolvePlot(S: GameState) {
     leave(S, id, 'Run out of Kilnfield after a move on you');
     S.ar.grip += 2;
     mine.forEach(m => remember(S, m, 'stood-with-you-when-it', 2, 'favour', { t: 1 }));
-    return `${mine.length ? listNames(mine) + ' stood' : 'You stood'} with you. ${short(id)} is out of Kilnfield by nightfall.`;
+    return { k: 'plotBeaten', mine, who: id } as Happened;
   }
   // Lost: the firm is theirs.
   members(S).forEach(id => quitCrew(S, id));
@@ -187,7 +190,7 @@ function resolvePlot(S: GameState) {
   S.ar.pension = 0;
   remember(S, id, 'took-the-arches-off-you', 3, 'threat', { r: 1 });
   S.slot = Math.min(2, S.slot + 1);
-  return `It's over. ${short(id)} runs the Arches now, and you're back on the street with a black eye. ${theirs.length ? listNames(theirs) + ' went with them.' : ''}`;
+  return { k: 'plotLost', who: id, theirs } as Happened;
 }
 
 // Each night, while the Arches are yours.

@@ -110,10 +110,7 @@ function homelessNight(S: GameState, out: boolean, land: Said[]) {
   }
   if (S.goods.length > H.carry) {
     const left = S.goods.splice(H.carry);
-    land.push([
-      'You',
-      `With nowhere to keep it, you left ${left.length === 1 ? 'the ' + left[0].n.toLowerCase() : left.length + ' things'} behind.`
-    ]);
+    land.push(['You', { k: 'leftBehind', n: left.length, item: left.length === 1 ? left[0].n : null }]);
   }
   if (S.hostel === S.day) {
     land.push(['You', 'A bunk at the hostel by the station. Someone snored all night, but you slept.']);
@@ -132,10 +129,7 @@ function homelessNight(S: GameState, out: boolean, land: Said[]) {
     }
     if (S.sofaN === H.sofaNights + 1) {
       remember(S, 'jaz', 'outstayed-welcome', 1, 'talk', { t: -0.7 });
-      land.push([
-        'Jaz',
-        `That's ${['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][S.sofaN] || S.sofaN} nights. I've got my own stuff going on. Sort yourself out.`
-      ]);
+      land.push(['Jaz', { k: 'sofaNights', n: S.sofaN }]);
       return 'sofa';
     }
     remember(S, 'jaz', 'outstayed-welcome', 2, 'talk', { t: -1.2 });
@@ -151,10 +145,7 @@ function homelessNight(S: GameState, out: boolean, land: Said[]) {
     S.goods = [];
     S.supply = 0;
     addFact(S, 'sleepsrough');
-    land.push([
-      'You',
-      `Two officers woke you at five and turned out your pockets. They took ${n === 1 ? 'what you had' : 'all ' + n + ' things you were carrying'}.`
-    ]);
+    land.push(['You', { k: 'roughStop', n }]);
   }
   keys(NPCS)
     .filter(id => N(S, id).crew && present(S, id))
@@ -181,11 +172,7 @@ function homeDay(S: GameState, news: Said[]) {
   if (S.evict && S.day >= S.evict && h) {
     const lost = homeLoad(S);
     S.hs = { goods: [], supply: 0 };
-    news.push([
-      h.landlord,
-      `You're out. ${lost ? "Whatever you left, I've binned. " : ''}Don't come back.`,
-      { must: 1 }
-    ]);
+    news.push([h.landlord, { k: 'evicted', lost: !!lost }, { must: 1 }]);
     S.home = 'none';
     S.evict = 0;
     S.debt = 0;
@@ -229,28 +216,19 @@ function homeDay(S: GameState, news: Said[]) {
     S.hs = { goods: [], supply: 0 };
     knowFace(S, 'webb', 1);
     if (n) {
-      addFact(
-        S,
-        'raid',
-        true,
-        `Police raided your home and found ${n} thing${n === 1 ? '' : 's'} that weren't yours to have`
-      );
+      addFact(S, 'raid', true, { k: 'raidFact', n });
       if (S.facts.raid) S.facts.raid.w += Math.floor(n / 3);
     }
     news.push([
       nb,
       n
-        ? `Police kicked your door in at six this morning. They carried out ${n} thing${n === 1 ? '' : 's'} in bags.`
+        ? { k: 'raided', n }
         : 'Police kicked your door in at six this morning. Came out empty-handed, and not happy about it.',
       { must: 1 }
     ]);
     if (n || chance(S, 'people', T.home.evictIfEmpty)) {
       S.evict = S.day + T.home.evictNotice;
-      news.push([
-        h.landlord,
-        `I've had the police through my door because of you. You've got ${T.home.evictNotice} days to get out.`,
-        { must: 1 }
-      ]);
+      news.push([h.landlord, { k: 'evictNotice', days: T.home.evictNotice }, { must: 1 }]);
     } else
       news.push([h.landlord, "Police at my door at six in the morning. Do that again and you're out.", { must: 1 }]);
   }

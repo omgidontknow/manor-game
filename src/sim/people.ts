@@ -435,16 +435,15 @@ function npcDay(S: GameState): Said[] {
       if (hid.length) {
         const k = pick(S, 'people', hid);
         S.facts[k].known = true;
-        aboutYou(news, [short(id), `Watch yourself. Word is the police know this: ${factText(S, k).toLowerCase()}.`]);
+        aboutYou(news, [short(id), { k: 'warnKnows', knows: factText(S, k) }]);
       }
     }
     if (g <= -5 && (has(id, 'talkative') || has(id, 'greedy')) && chance(S, 'people', 0.2))
-      addFact(S, `grass-${id}`, false, `${NPCS[id].n} has been talking to the police about you`);
+      addFact(S, `grass-${id}`, false, { k: 'grassFact', who: id });
     if (x.crew && g <= -2) {
       quitCrew(S, id);
       news.push([short(id), "I'm out. Find another mug.", { must: 1 }]);
-      if (chance(S, 'people', 0.3))
-        addFact(S, `grass-${id}`, false, `${NPCS[id].n} has been talking to the police about you`);
+      if (chance(S, 'people', 0.3)) addFact(S, `grass-${id}`, false, { k: 'grassFact', who: id });
     }
   }
   if (regard(S, 'sully') < 4 && Object.keys(S.facts).length && chance(S, 'people', 0.25))

@@ -25,11 +25,12 @@ function check(R_) {
     ok(!/from '[./]*\/?tell\.ts'/.test(s), `${path.relative(SRC, f)} imports the telling layer`);
     // A content line passes content's words through; it is never built from a template in the rules.
     ok(!/k: 'line',\s*t: `/.test(s), `${path.relative(SRC, f)} writes the words of a content line itself`);
+    // Nor is overnight news or a remark: who says it, then a happening or fixed words, never a template.
+    ok(
+      !/(?:\.push\(\[|aboutYou\(\w+, \[|said\()\s*[^,\[\]()]+(?:\([^()]*\))?,\s*(?:[^,\[\]]*\?\s*)?`/.test(s),
+      `${path.relative(SRC, f)} builds the words of news or a remark itself`
+    );
   }
-  // Lines the rules still build out of words, to be turned into happenings in step 6 part 2.
-  const LEFT = { 'sim/boss.ts': /k: 'line', t: l\.join\(' '\)/ };
-  for (const [f, re] of Object.entries(LEFT))
-    ok(re.test(fs.readFileSync(path.join(SRC, f), 'utf8')), `${f}: a known leftover has gone; take it off the list`);
 
   // 2. The words for each kind. Every kind must be covered here or by the bots (see below).
   const corner = Object.keys(M.CORNERS)[0],
@@ -39,9 +40,15 @@ function check(R_) {
   const WORDS = [
     [{ k: 'jazNo' }, 'Jaz: “After what you did to Kai? No chance.”'],
     [{ k: 'barlowGate' }, "Barlow pockets it without looking down. “Gate's open to you this week. I never saw you.”"],
-    [{ k: 'dunn', knows: 'A Car' }, "Dunn, quietly: “They've got this on you: a car.”"],
+    [
+      { k: 'dunn', knows: 'A regular face hanging round the High Street shops' },
+      "Dunn, quietly: “They've got this on you: a regular face hanging round the High Street shops.”"
+    ],
     [{ k: 'dunn', knows: null }, 'Dunn shrugs. “Nothing on you up at Central. Yet.”'],
-    [{ k: 'askAround', lead: 'Nell: “They say ', knows: 'A Car' }, 'Nell: “They say a car.”'],
+    [
+      { k: 'askAround', lead: 'Nell: “They say ', knows: 'A regular face hanging round the High Street shops' },
+      'Nell: “They say a regular face hanging round the High Street shops.”'
+    ],
     [{ k: 'onCorner', who: 'taz', corner }, `Taz is working the ${C} from tonight.`],
     [{ k: 'onRacket', who: 'dex', racket, firm: 'the Novaks' }, `Dex is running the ${R} for the Novaks from tonight.`],
     [{ k: 'offRacket', who: 'dex', racket }, `Dex is off the ${R}.`],
@@ -60,7 +67,7 @@ function check(R_) {
     ],
     [{ k: 'staked', who: 'dawn', cash: 200 }, 'Gave Dawn £200. Now you wait.'],
     [
-      { k: 'fergal', n: 1, item: 'the copper pipe', cash: 30 },
+      { k: 'fergal', n: 1, item: { n: 'Copper pipe', k: 'goods' }, cash: 30 },
       'Fergal weighed the copper pipe and paid £30. “Same again whenever.”'
     ],
     [{ k: 'fergal', n: 3, item: null, cash: 30 }, 'Fergal weighed it all and paid £30. “Same again whenever.”'],
@@ -69,15 +76,15 @@ function check(R_) {
       "Gaz looked over 2 items and counted out £90. He wasn't interested in the rest."
     ],
     [
-      { k: 'buyer', buyer: 'gaz', n: 1, item: 'the car', cash: 90, left: false },
+      { k: 'buyer', buyer: 'gaz', n: 1, item: { n: 'Car', k: 'car' }, cash: 90, left: false },
       'Gaz looked over the car and counted out £90.'
     ],
     [
       {
         k: 'withGot',
         got: [{ f: { k: 'line', t: 'Got a phone. Bernie should pay about £50.' }, c: 'good' }],
-        sale: { k: 'bernieOne', item: 'the phone', cash: 48, glut: null },
-        it: 'the phone'
+        sale: { k: 'bernieOne', item: { n: 'Phone', k: 'phone' }, cash: 48, glut: null },
+        it: { n: 'Phone', k: 'phone' }
       },
       'Got a phone. Bernie gave you £48 for it.'
     ],
@@ -89,9 +96,167 @@ function check(R_) {
     [{ k: 'vanCaught' }, 'The driver came back early with a mate. You walked off before it turned into anything.'],
     [{ k: 'connieVan', cash: 250 }, 'Connie listened, then counted out £250. “Thursdays. Mick, write that down.”'],
     [{ k: 'jazSully' }, "Jaz: “Sully's been talking to PC Reid about you. I'm sorry, mate.”"],
-    [{ k: 'policeKnow', who: 'jaz', knows: 'You Were Seen' }, 'Jaz: “Word is the police know this: you were seen.”'],
+    [
+      { k: 'policeKnow', who: 'jaz', knows: 'Known to sleep rough on the Ferndale estate' },
+      'Jaz: “Word is the police know this: known to sleep rough on the Ferndale estate.”'
+    ],
     [{ k: 'hitBack', who: 'taz' }, "Taz hit back. You're hurt and lose your next action."],
-    [{ k: 'pike', knows: 'A Car' }, "Pike pockets the money. “They've got this on you: a car.”"],
+    // Night news, remarks and story outcomes (step 6 part 2).
+    [
+      { k: 'pikeKnows', knows: 'The same thief working the station at rush hour' },
+      'Heard Pike talking. They know this: the same thief working the station at rush hour.'
+    ],
+    [
+      { k: 'crawling', at: 'station' },
+      "Kilnfield station's crawling with police. Someone's been taking the mick there."
+    ],
+    [{ k: 'askingAfter', who: 'nadia', at: 'crown' }, 'Nadia was asking after you at The Crown.'],
+    [{ k: 'grassFact', who: 'ricky' }, 'Ricky Doyle has been talking to the police about you'],
+    [{ k: 'namedFact', who: 'sully' }, 'Sean “Sully” Sullivan named you in a police interview'],
+    [{ k: 'cornerTaken', corner }, "They've taken back the North Tower corner."],
+    [{ k: 'muscleWith', who: 'lee' }, 'Lee was with you. Mick came off worse.'],
+    [{ k: 'plotterBacksDown', who: 'dex' }, "Dex backs down in front of the whole garage. Nobody's talking now."],
+    [{ k: 'plotterWalks', who: 'dex' }, "Dex walks out. They'll turn up somewhere. Probably with Connie."],
+    [{ k: 'plotterBought', who: 'dex' }, 'Dex takes the envelope and stops talking. For now.'],
+    [{ k: 'groupView', group: 'The estate', view: 'Wary of you' }, 'The estate are wary of you. Watch yourself.'],
+    [{ k: 'copKnowsYou', cop: 'webb', hard: false }, 'DS Marcus Webb knows your face now. Asked me who you run with.'],
+    [{ k: 'copKnowsYou', cop: 'reid', hard: true }, 'PC Hannah Reid has got it in for you. Stay out of her way.'],
+    [{ k: 'raided', n: 2 }, 'Police kicked your door in at six this morning. They carried out 2 things in bags.'],
+    [{ k: 'rkNothing', racket }, 'Nothing to sell on the dealing round.'],
+    [{ k: 'rkNoMoney', racket }, 'No money for the dealing round this week.'],
+    [{ k: 'rkSupply', racket, deals: 3 }, 'The dealing round brought back 3 deals.'],
+    [{ k: 'rkLifted', who: 'taz', racket }, 'Taz was lifted working the dealing round. Out for three days.'],
+    [{ k: 'rkWeek', cash: 240 }, 'Your rackets made you £240 this week.'],
+    [
+      { k: 'ownUnrun', who: 'taz', firm: 'the Crew' },
+      "With Taz gone, the Crew has nobody running it. It's yours to run again."
+    ],
+    [
+      { k: 'managerWarns', who: 'taz', firm: 'the Crew', first: true },
+      "Word is Taz has been running the Crew like it's his own."
+    ],
+    [{ k: 'managerWarns', who: 'taz', firm: 'the Crew', first: false }, 'Taz has stopped picking up when you ring.'],
+    [
+      { k: 'ownTaken', who: 'taz', firm: 'the Crew' },
+      "Taz has taken the Crew for himself, rackets and all. It doesn't answer to you any more."
+    ],
+    [
+      { k: 'founded', firm: 'the Crew', boss: true },
+      "The Crew it is. You can't run this and the Arches both: one of them needs someone in charge."
+    ],
+    [
+      { k: 'founded', firm: 'the Crew', boss: false },
+      "The Crew it is. Put your crew on the rackets from the places they're run, or from their cards."
+    ],
+    [{ k: 'runsFor', who: 'taz', firm: 'the Arches' }, 'Taz runs the Arches for you now.'],
+    [{ k: 'ownPromise', who: 'taz', ok: true }, 'Taz takes your word. For now.'],
+    [
+      { k: 'ownPromise', who: 'taz', ok: false },
+      "Taz doesn't know you well enough to take your word. The Arches will come for you."
+    ],
+    [{ k: 'archesBoss', who: 'shona' }, 'Shona runs the Arches now.'],
+    [{ k: 'walkedFrom', who: 'dex', next: 'shona' }, "Dex won't work for Shona and has walked away."],
+    [{ k: 'staysOn', who: 'lee' }, 'Lee stays on, for now. Watch that space.'],
+    [{ k: 'backedPaid', who: 'dex' }, "Dex hasn't forgotten who backed them. The North Tower corner is yours."],
+    [{ k: 'noTime', who: 'lee' }, 'Lee has no time for you. Expect trouble from the Arches.'],
+    [{ k: 'cornerLifted', who: 'taz', corner }, 'Taz got lifted on the North Tower corner.'],
+    [
+      { k: 'cornerRent', cash: 100, corner, due: 9 },
+      '£100 went to the Arches for the North Tower corner. Next due Tue 11 Mar.'
+    ],
+    [
+      { k: 'cornerLost', cash: 100, corner },
+      "You couldn't find £100 for the North Tower corner. The Arches have taken it back."
+    ],
+    [
+      { k: 'archesWork', vouch: 'lee', quiet: false },
+      "Lee says you're alright. If you want work, come to the Arches. Packages to the estate, fifty a run. Don't open them."
+    ],
+    [
+      { k: 'archesWork', vouch: null, quiet: true },
+      "You've been about and you keep your mouth shut. If you want work, come to the Arches. Packages to the estate, fifty a run. Don't open them."
+    ],
+    [
+      { k: 'archesLonger', runs: 2, boss: 'ray' },
+      "2 runs and not one went missing. Ray's noticed. There's a longer one if you want it, from the Arches over to Saltwharf. Ninety quid."
+    ],
+    [{ k: 'wontWork', who: 'lee' }, "Lee won't work for you and has walked."],
+    [{ k: 'hasGone', who: 'lee' }, 'Lee has gone.'],
+    [{ k: 'alreadyRun', firm: 'the Novaks' }, 'You already run the Novaks. Someone has to run the Arches for you.'],
+    [
+      { k: 'plotBeaten', mine: ['lee', 'taz'], who: 'dex' },
+      'Lee and Taz stood with you. Dex is out of Kilnfield by nightfall.'
+    ],
+    [
+      { k: 'plotLost', who: 'dex', theirs: ['shona'] },
+      "It's over. Dex runs the Arches now, and you're back on the street with a black eye. Shona went with them."
+    ],
+    [
+      { k: 'succeeded', firm: 'novak', why: 'Marek was arrested.', next: 'ilona' },
+      'Marek was arrested. Ilona runs the Novaks now.'
+    ],
+    [{ k: 'succeeded', firm: 'novak', why: '', next: null }, 'Nobody is left to run the Novaks.'],
+    [{ k: 'bossArrested', who: 'marek' }, 'Marek was arrested.'],
+    [{ k: 'tribute', who: 'ilona', cash: 50, firm: 'novak' }, 'Ilona sent up £50 from the Novaks this week.'],
+    [
+      { k: 'firmTurned', who: 'ilona', firm: 'novak' },
+      "Ilona doesn't send money any more. The Novaks don't answer to you now."
+    ],
+    [
+      { k: 'firmWatched', who: 'ilona', firm: 'novak' },
+      'Police have been sitting outside Novak Haulage. Ilona should be careful.'
+    ],
+    // What the police know, when it was made in play, is told the same wherever it's repeated.
+    [
+      { k: 'pike', knows: { k: 'grassFact', who: 'jaz' } },
+      "Pike pockets the money. “They've got this on you: Jaz Okafor has been talking to the police about you.”"
+    ],
+    [
+      { k: 'warnKnows', knows: { k: 'namedFact', who: 'taz' } },
+      'Watch yourself. Word is the police know this: Tariq “Taz” Hussain named you in a police interview.'
+    ],
+    [
+      { k: 'patternFact', n: 3, noun: 'jobs like this', at: 'ferndale' },
+      'Police have linked 3 jobs like this at Ferndale estate this week'
+    ],
+    [{ k: 'raidFact', n: 1 }, "Police raided your home and found 1 thing that weren't yours to have"],
+    [{ k: 'leftBehind', n: 1, item: 'Drill' }, 'With nowhere to keep it, you left the drill behind.'],
+    [{ k: 'leftBehind', n: 3, item: null }, 'With nowhere to keep it, you left 3 things behind.'],
+    [{ k: 'sofaNights', n: 4 }, "That's four nights. I've got my own stuff going on. Sort yourself out."],
+    [{ k: 'roughStop', n: 1 }, 'Two officers woke you at five and turned out your pockets. They took what you had.'],
+    [{ k: 'evicted', lost: true }, "You're out. Whatever you left, I've binned. Don't come back."],
+    [
+      { k: 'evictNotice', days: 3 },
+      "I've had the police through my door because of you. You've got 3 days to get out."
+    ],
+    [
+      { k: 'phoneRang', n: 2, cash: 50, grew: true, out: true },
+      "The dealer's phone rang. You sold 2 deals for £50. A new number, too: word's getting round. That's you out."
+    ],
+    [{ k: 'landed', cash: 400 }, 'It landed. £400, like I said.'],
+    [{ k: 'unpaid', cash: 40 }, "Where's my £40? I don't work for free."],
+    [{ k: 'tipWon', cash: 120 }, 'It came off. £120.'],
+    [{ k: 'riseRefused', who: 'jaz', walked: true }, "Jaz laughs. “Then find someone else.” They've walked."],
+    [
+      { k: 'madeLt', boss: 'ray', corner, crew: false, ray: true },
+      `Ray nods once. “Good.” The ${C} is yours to run. It earns nothing until someone works it: you'll need crew. Jaz, Ricky, Nadia and Sully might be persuaded. When Ray goes, whenever that is, it's you he'll name.`
+    ],
+    [
+      { k: 'cornerRented', boss: 'shona', corner, crew: true },
+      `Shona thinks about it. “The ${C}. £100 a week. Don't make me regret it.” Put one of your crew on it (from their person card) and it sells for you every night.`
+    ],
+    [
+      { k: 'retold', by: 'Jaz', teller: 'Taz', said: { k: 'landed', cash: 400 }, d: 1, day: 3, hearsay: false },
+      'Did you hear what Jaz was saying, on Monday? “It landed. £400, like I said.”'
+    ],
+    [
+      { k: 'retold', by: 'Taz', teller: 'Taz', said: 'Ray is in Spain.', d: 2, day: 3, hearsay: true },
+      'Did you hear, yesterday? Ray is in Spain. Or so I heard.'
+    ],
+    [
+      { k: 'pike', knows: 'Phone snatches by someone on foot, running towards Ferndale' },
+      "Pike pockets the money. “They've got this on you: phone snatches by someone on foot, running towards Ferndale.”"
+    ],
     [{ k: 'pike', knows: null }, 'Pike pockets the money. “Nothing on you. Yet. Come back next week.”'],
     [{ k: 'offCorner', who: 'taz', corner }, `Taz is off the ${C}.`],
     [{ k: 'refused', who: 'dex', said: 'No.' }, 'Dex: “No.”'],
@@ -131,7 +296,7 @@ function check(R_) {
     [{ k: 'landlordPaid', cash: 40, owe: 20, key: false }, 'Paid the landlord £40. You still owe £20.'],
     [{ k: 'landlordPaid', cash: 40, owe: 0, key: false }, 'Paid the landlord £40. All square.'],
     [
-      { k: 'bernieOne', item: 'the phone', cash: 48, glut: 'phone' },
+      { k: 'bernieOne', item: { n: 'Phone', k: 'phone' }, cash: 48, glut: 'phone' },
       "Bernie gave you £48 for the phone. “More phones? I can't shift them fast enough.”"
     ],
     [{ k: 'barlowBlind' }, 'Sgt Barlow looks straight through you. Money well spent.'],

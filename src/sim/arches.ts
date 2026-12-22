@@ -10,6 +10,7 @@ import { firmIsYours, firmMembers } from './firm.ts';
 import { isBoss, takeOver } from './boss.ts';
 import { NEEDS, archesVouch } from './verbs.ts';
 import type { BossId, CornerHolder, NpcId, PlaceId, Said } from '../types.ts';
+import type { Happened } from '../happened.ts';
 
 const initAr = () => ({
   boss: 'ray' as BossId,
@@ -72,8 +73,8 @@ function arrestMember(S: GameState, id: NpcId) {
 }
 
 // Who takes over when the boss falls.
-function succession(S: GameState, why: string) {
-  const lines = [why];
+function succession(S: GameState, why: string): Happened[] {
+  const lines: Happened[] = [{ k: 'line', t: why }];
   const cands = (['dex', 'shona'] satisfies NpcId[]).filter(id => present(S, id) && !(id === 'dex' && S.ar.dexOut));
   let next: NpcId =
     cands.length === 2
@@ -91,27 +92,27 @@ function succession(S: GameState, why: string) {
   S.ar.war = false;
   setRole(S, next, 'Boss of the Arches crew');
   N(S, next).loc = 'arches';
-  lines.push(`${short(next)} runs the Arches now.`);
+  lines.push({ k: 'archesBoss', who: next });
   const other = cands.find(c => c !== next);
   if (other) {
     if (regard(S, other) >= 0 && chance(S, 'firms', 0.5)) {
       leave(S, other, 'Walked away from the Arches crew');
-      lines.push(`${short(other)} won't work for ${short(next)} and has walked away.`);
+      lines.push({ k: 'walkedFrom', who: other, next });
       (S.ar.free = S.ar.free || []).push(other);
-    } else lines.push(`${short(other)} stays on, for now. Watch that space.`);
+    } else lines.push({ k: 'staysOn', who: other });
   }
   if (present(S, 'lee') && N(S, 'lee').mem.length >= 0 && S.ar.gone.includes('ray')) {
     leave(S, 'lee', 'Out of work since Ray went');
     (S.ar.free = S.ar.free || []).push('lee');
-    lines.push("Lee was Ray's man. With Ray gone, he's out of a job, and open to offers.");
+    lines.push({ k: 'line', t: "Lee was Ray's man. With Ray gone, he's out of a job, and open to offers." });
   }
   if (present(S, 'taz')) {
     setRole(S, 'taz', 'Arches crew lieutenant');
-    lines.push('Taz moves up to lieutenant.');
+    lines.push({ k: 'line', t: 'Taz moves up to lieutenant.' });
   }
   if (present(S, 'kai') && N(S, 'kai').t < 4) {
     setRole(S, 'kai', '16 now, dealing on the estate for the Arches');
-    lines.push('Kai has been moved up to dealing. Jaz is furious.');
+    lines.push({ k: 'line', t: 'Kai has been moved up to dealing. Jaz is furious.' });
     remember(S, 'jaz', 'kai-got-pulled-in-deeper', 1, 'talk', { t: -0.3 });
   }
   const g = regard(S, next);
@@ -121,12 +122,12 @@ function succession(S: GameState, why: string) {
     S.ar.corners.north = 'you';
     lines.push(
       told
-        ? "Shona hasn't forgotten you told her about Dex. The North Tower corner is yours."
-        : `${short(next)} hasn't forgotten who backed them. The North Tower corner is yours.`
+        ? { k: 'line', t: "Shona hasn't forgotten you told her about Dex. The North Tower corner is yours." }
+        : { k: 'backedPaid', who: next }
     );
   } else if (g <= -3) {
     S.ar.war = true;
-    lines.push(`${short(next)} has no time for you. Expect trouble from the Arches.`);
+    lines.push({ k: 'noTime', who: next });
   }
   return lines;
 }
@@ -134,37 +135,36 @@ function succession(S: GameState, why: string) {
 function coup(S: GameState, there: PlaceId) {
   const dex = 3 + (S.ar.backed === 'dex' ? 2 : 0) + (there ? 2 : 0) + (regard(S, 'shona') < 0 ? 1 : 0),
     ray = S.ar.grip + (present(S, 'lee') ? 2 : 0) + (present(S, 'shona') && S.ar.backed !== 'dex' ? 1 : 0);
-  let out = '';
+  const out: Happened[] = [];
   if (there) {
     heat(S, 'arches', 3);
     if (chance(S, 'firms', 0.4)) {
       S.slot = Math.min(2, S.slot + 1);
-      out += "You took a fist to the face in the middle of it. You'll lose tomorrow morning. ";
+      out.push({ k: 'line', t: "You took a fist to the face in the middle of it. You'll lose tomorrow morning." });
     }
   }
   if (dex + between(S, 'firms', -2, 2) >= ray) {
     leave(S, 'ray', 'Retired to Spain. Nobody believes it');
-    const l = succession(S, `Dex took the Arches. Ray is “retiring to Spain”.`);
-    out += l.join(' ');
+    out.push(...succession(S, 'Dex took the Arches. Ray is “retiring to Spain”.'));
   } else {
     S.ar.dexOut = true;
     S.ar.grip += 2;
     leave(S, 'dex', 'Ran out of Kilnfield after a failed move on Ray');
-    out += 'Dex lost. Lee and Shona held the Arches, and Dex has been run out of Kilnfield.';
+    out.push({ k: 'line', t: 'Dex lost. Lee and Shona held the Arches, and Dex has been run out of Kilnfield.' });
     // Showing up for Dex is backing him; having only promised to, then staying away, is something less, and they remember which.
     if (S.ar.backed === 'dex') {
       if (there) {
         remember(S, 'ray', 'backed-dex-against-me', 6, 'threat', { t: -8 });
         if (present(S, 'lee')) remember(S, 'lee', 'backed-dex', 4, 'threat', { t: -4 });
         S.ar.war = true;
-        out += ' Ray knows whose side you were on.';
+        out.push({ k: 'line', t: 'Ray knows whose side you were on.' });
       } else {
         remember(S, 'ray', 'promised-dex-your-backing', 4, 'threat', { t: -4 });
-        out += ' Ray has heard you promised Dex your backing, even if you stayed away.';
+        out.push({ k: 'line', t: 'Ray has heard you promised Dex your backing, even if you stayed away.' });
       }
     }
   }
-  return out;
+  return { k: 'all', parts: out } as Happened;
 }
 
 // Nightly Arches world: Ray's grip slips, Webb's case on Ray grows, corners pay.
@@ -204,9 +204,8 @@ function arDay(S: GameState, news: Said[]) {
       N(S, w).out = S.day + 3;
       delete a.work[k];
       remember(S, w, 'got-nicked-on-your-corner', 3, 'talk', { t: -1.5 });
-      news.push(['The estate', `${short(w)} got lifted on the ${CORNERS[k]}.`, { must: 1, about: w }]);
-      if (regard(S, w) < 3 && chance(S, 'firms', 0.6))
-        addFact(S, `named-${w}`, false, `${NPCS[w].n} named you in a police interview`);
+      news.push(['The estate', { k: 'cornerLifted', who: w, corner: k }, { must: 1, about: w }]);
+      if (regard(S, w) < 3 && chance(S, 'firms', 0.6)) addFact(S, `named-${w}`, false, { k: 'namedFact', who: w });
     }
   }
   if (take) {
@@ -232,7 +231,7 @@ function cornerRentDay(S: GameState, news: Said[]) {
     S.ar.taxPaid = S.day;
     news.push([
       '',
-      `${money(T.arches.cornerRent)} went to the Arches for the ${CORNERS[r.k]}. Next due ${dateShort(r.due)}.`,
+      { k: 'cornerRent', cash: T.arches.cornerRent, corner: r.k, due: r.due },
       { must: 1, channel: 'line' }
     ]);
   } else {
@@ -240,11 +239,7 @@ function cornerRentDay(S: GameState, news: Said[]) {
     delete S.ar.work[r.k];
     S.ar.rent = null;
     remember(S, npc(S.ar.boss), 'didnt-pay-for-the-corner', 2, 'money', { t: -1.5, r: -0.5 });
-    news.push([
-      '',
-      `You couldn't find ${money(T.arches.cornerRent)} for the ${CORNERS[r.k]}. The Arches have taken it back.`,
-      { must: 1, channel: 'line' }
-    ]);
+    news.push(['', { k: 'cornerLost', cash: T.arches.cornerRent, corner: r.k }, { must: 1, channel: 'line' }]);
   }
 }
 
@@ -261,24 +256,14 @@ function archesWordDay(S: GameState, news: Said[]) {
   if (!by) return;
   if (!S.flags.archesKnowSaid && NEEDS.archesKnows(S) && NEEDS.rayTrusts(S)) {
     S.flags.archesKnowSaid = 1;
-    const why =
-      v && v !== by
-        ? `${short(v)} says you're alright. `
-        : S.ar.runs
-          ? ''
-          : "You've been about and you keep your mouth shut. ";
     news.push([
       short(by),
-      `${why}If you want work, come to the Arches. Packages to the estate, fifty a run. Don't open them.`,
+      { k: 'archesWork', vouch: v && v !== by ? v : null, quiet: !(v && v !== by) && !S.ar.runs },
       { direct: 1, w: 3 }
     ]);
   } else if (S.flags.archesKnowSaid && !S.flags.archesTrustSaid && NEEDS.archesTrusts(S) && NEEDS.rayTrusts(S)) {
     S.flags.archesTrustSaid = 1;
-    news.push([
-      short(by),
-      `${S.ar.runs} runs and not one went missing. ${short(npc(S.ar.boss))}'s noticed. There's a longer one if you want it, from the Arches over to Saltwharf. Ninety quid.`,
-      { direct: 1, w: 3 }
-    ]);
+    news.push([short(by), { k: 'archesLonger', runs: S.ar.runs || 0, boss: npc(S.ar.boss) }, { direct: 1, w: 3 }]);
   }
 }
 export {

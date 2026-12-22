@@ -8,7 +8,8 @@ import type { GameState } from '../types.ts';
 import { T } from '../tuning.ts';
 import { NPCS, RELS } from '../content/people.ts';
 import { N, isNpc, keys, short } from '../state.ts';
-import { boroOfLoc, dayAgo, log } from '../core.ts';
+import { boroOfLoc, log } from '../core.ts';
+import { namesIn, wordKey } from '../happened.ts';
 import { stillTrue } from '../reveal.ts';
 import { locOf } from './people.ts';
 import { present } from './arches.ts';
@@ -77,7 +78,7 @@ function deliverNews(S: GameState, raw: Said[]): Word[] {
   // Nobody who has left talks to you: drop anything they'd have said that hasn't reached you yet.
   const gone = (n: News) => {
     const id = idOf(n.by);
-    return (id && !present(S, id)) || (!n.must && !stillTrue(S, n.t)) || (n.home && n.home !== S.home);
+    return (id && !present(S, id)) || (!n.must && !stillTrue(S, namesIn(n.t))) || (n.home && n.home !== S.home);
   }; // or it's about a home you've left  // or what they said is no longer true
   const must = fresh.filter((n: News) => n.must && !gone(n));
   // Said to your face (tips, introductions) arrives at once if there's room; the rest travels at the speed of closeness.
@@ -92,22 +93,22 @@ function deliverNews(S: GameState, raw: Said[]): Word[] {
   const score = (n: News) =>
     n.w * 2 + (n.you ? 2 : 0) + (n.direct ? 1 : 0) + (n.about ? closeness(S, n.about) : 0) * 0.5 - (S.day - n.d) * 0.05;
   // Never the same words twice in one night: a repeat is dropped, not saved for later.
-  const said = new Set(must.map((n: News) => n.t)),
+  const said = new Set(must.map((n: News) => wordKey(n.t))),
     pickd: News[] = [],
     dup: News[] = [];
   due
     .sort((a, b) => score(b) - score(a))
     .forEach(n => {
-      if (said.has(n.t)) dup.push(n);
+      if (said.has(wordKey(n.t))) dup.push(n);
       else if (pickd.length < T.news.perNight) {
         pickd.push(n);
-        said.add(n.t);
+        said.add(wordKey(n.t));
       }
     });
   S_.held = S_.held.filter(n => !pickd.includes(n) && !dup.includes(n));
   const shown = must.concat(pickd);
   shown.forEach(n => heard(S, n));
-  shown.forEach((n: News) => noticeLead(S, n.t));
+  shown.forEach((n: News) => typeof n.t === 'string' && noticeLead(S, n.t));
   return shown.map((n: News) => {
     const r = told(S, n);
     if (n.channel) r[2] = n.channel;
@@ -127,19 +128,13 @@ function told(S: GameState, n: News): Word {
         S.npc[id] &&
         S.npc[id].met &&
         id !== n.about &&
-        !n.t.includes(short(id)) &&
+        !namesIn(n.t).includes(short(id)) &&
         (!b || boroOfLoc(locOf(S, id)) === b || (RELS[id] || []).some(([o]) => o === n.about))
     )
     .sort((x, y) => closeness(S, y) - closeness(S, x))[0];
   const teller = who ? short(who) : n.by,
-    sure = n.about && closeness(S, n.about) < 2;
-  const when = dayAgo(S, n.d);
-  return [
-    teller,
-    n.by === teller || n.by === 'The estate'
-      ? `Did you hear, ${when}? ${n.t}${sure ? ' Or so I heard.' : ''}`
-      : `Did you hear what ${n.by} was saying, ${when}? “${n.t}”${sure ? ' Or so I heard.' : ''}`
-  ];
+    hearsay = n.about && closeness(S, n.about) < 2; // about someone the teller hardly knows
+  return [teller, { k: 'retold', by: n.by, teller, said: n.t, d: n.d, day: S.day, hearsay: !!hearsay }];
 }
 
 // What hearing a piece of news changes: asks become doable, police knowledge becomes known, gossip about you is recorded.

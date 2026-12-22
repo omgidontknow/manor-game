@@ -47,7 +47,6 @@ const bung = cur(R.bung);
 const burnerDay = cur(R.burnerDay);
 const callbackFor = cur(R.callbackFor);
 const callbackLine = cur(R.callbackLine);
-const callbackLineOld = cur(R.callbackLineOld);
 const canRecruit = cur(R.canRecruit);
 const carried = cur(R.carried);
 const catchUp = cur(R.catchUp);
@@ -61,7 +60,7 @@ const community = cur(R.community);
 const controls = cur(R.controls);
 const copRemark = cur(R.copRemark);
 const cornerActs = cur(R.cornerActs);
-const cornerHowTo = cur(R.cornerHowTo);
+const hasCrew = cur(R.hasCrew);
 const cornerOf = cur(R.cornerOf);
 const cornerRentDay = cur(R.cornerRentDay);
 const coup = cur(R.coup);
@@ -277,7 +276,6 @@ export {
   burnerDay,
   callbackFor,
   callbackLine,
-  callbackLineOld,
   canRecruit,
   carried,
   catchUp,
@@ -291,7 +289,7 @@ export {
   controls,
   copRemark,
   cornerActs,
-  cornerHowTo,
+  hasCrew,
   cornerOf,
   cornerRentDay,
   coup,

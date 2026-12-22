@@ -215,7 +215,7 @@ export interface JobDef {
   deliver?: Delivery; // stolen to order: who pays for it, and by when
   gotIt?: { you: string; crew: string } | ((s: GameState, cid?: NpcId | null) => string); // the line for a prize that isn't goods or cash
   onWin?: Clause[] | ((s: GameState, cid?: NpcId | null) => void);
-  win?: string | ((s: GameState, cash: number) => string);
+  win?: string | ((s: GameState, cash: number) => Words);
   ok?: (s: GameState) => unknown;
   deal?: number;
   busy?: string;
@@ -226,7 +226,7 @@ export interface JobDef {
 export interface Job extends Omit<JobDef, 'gotIt' | 'onWin' | 'win' | 'hint'> {
   gotIt?: (s: GameState, cid?: NpcId | null) => string;
   onWin?: (s: GameState, cid?: NpcId | null) => void;
-  win?: (s: GameState, cash: number) => string;
+  win?: (s: GameState, cash: number) => Words;
   hint?: (s: GameState) => string | undefined;
 }
 
@@ -295,7 +295,7 @@ export interface EventChoice {
   h?: string;
   src: StoryDef['choices'][number];
   ok?: (s: GameState) => unknown;
-  run: (s: GameState) => string;
+  run: (s: GameState) => Words;
 }
 export interface StoryEvent {
   id: string;
@@ -403,7 +403,7 @@ export interface Fact {
   w: number;
   known: boolean;
   day: number;
-  t?: string;
+  t?: Words; // what it is, for facts made in play (a named grass, a pattern); else the content's words
 }
 
 export interface Firm {
@@ -508,7 +508,9 @@ export interface LogLine {
 }
 
 // Word on the street: who, what, and how it reached you.
-export type Word = [who: string, t: string, channel?: string, note?: string]; // note: where a tip is
+// Words someone says or the game tells you: as written (content, the phrasebank), or what happened, told when shown.
+export type Words = string | Happened;
+export type Word = [who: string, t: Words, channel?: string, note?: string]; // note: where a tip is
 
 export interface Report {
   day: number;
@@ -564,12 +566,12 @@ export interface Ask {
 export interface EffectCtx {
   cid?: NpcId | null;
   cash?: number;
-  lines?: string[];
+  lines?: Words[];
   dice?: Dice; // whose dice a content 'chance' rolls: an action's are the jobs', a story's the events'
 }
 
 // A line for the night's news: who says it, what, and how it's sent.
-export type Said = [who: string, t: string, m?: NewsMeta];
+export type Said = [who: string, t: Words, m?: NewsMeta];
 
 // What a line for the night's news can say about itself as it's added: who it's about, how much it matters,
 // whether it must be shown, how it's sent.
@@ -591,7 +593,7 @@ export interface NewsMeta {
 export interface News {
   d: number;
   by: string;
-  t: string;
+  t: Words;
   about: NpcId | null;
   w: number;
   must: boolean;
@@ -636,14 +638,13 @@ export interface GameState {
   supply: number;
   order: { item: string; at: PlaceId; pay: number; got?: boolean; by?: NpcId } | null; // Bernie's order
   lastOrder?: string;
-  lastSold?: string | null;
   today: LogLine[];
   logN?: number;
   actN?: number;
   actFrom?: number;
   report: Report | null;
   diary?: DiaryDay[];
-  journal?: { d: number; w: string; t: string }[];
+  journal?: { d: number; w: string; t: Words }[];
   area: Partial<Record<PlaceId, number>>;
   facts: Record<string, Fact>;
   hist: { a: string; loc: PlaceId; d: number; c?: unknown }[];

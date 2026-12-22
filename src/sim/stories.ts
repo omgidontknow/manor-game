@@ -1,4 +1,5 @@
-import type { GameState } from '../types.ts';
+import type { GameState, Words } from '../types.ts';
+import type { Happened } from '../happened.ts';
 // ---------- Story events: the vocabulary they're written in, and how they run ----------
 // The events themselves are data in content/events.js. Choices with one-off logic call a named verb here.
 import { T } from '../tuning.ts';
@@ -71,10 +72,8 @@ function lintStory(st: StoryDef) {
 }
 
 // What having a corner means, said once when you get it.
-const cornerHowTo = (S: GameState) =>
-  keys(NPCS).some(id => N(S, id).crew)
-    ? 'Put one of your crew on it (from their person card) and it sells for you every night.'
-    : "It earns nothing until someone works it: you'll need crew. Jaz, Ricky, Nadia and Sully might be persuaded.";
+// Do you have crew to put on a corner? (What a new corner's line tells you to do next depends on it.)
+const hasCrew = (S: GameState) => keys(NPCS).some(id => N(S, id).crew);
 // What this module adds to the shared tables. sim/init.js runs it once all content has loaded.
 function initStories() {
   Object.assign(NEEDS, {
@@ -205,18 +204,21 @@ function initStories() {
       S.slot = Math.min(2, S.slot + 1);
       S.ar.hits = (S.ar.hits || 0) + 1;
       const k = myCorners(S)[0];
-      let t = "You'll be sore for a day. You lose tomorrow morning.";
+      const t: Happened[] = [{ k: 'line', t: "You'll be sore for a day. You lose tomorrow morning." }];
       if (S.ar.hits >= T.arches.warHits) {
         S.ar.war = false;
         S.ar.hits = 0;
-        t += " After that, word comes down from the Arches: they've made their point. The war's over.";
+        t.push({
+          k: 'line',
+          t: "After that, word comes down from the Arches: they've made their point. The war's over."
+        });
       }
       if (k && chance(S, 'events', 0.5)) {
         S.ar.corners[k] = 'arches';
         delete S.ar.work[k];
-        t += ` They've taken back the ${CORNERS[k]}.`;
+        t.push({ k: 'cornerTaken', corner: k });
       }
-      return t;
+      return { k: 'all', parts: t } as Happened;
     },
     // A firm's war on you: each hit costs you a morning; enough hits and they've made their point.
     firmHit: (S: GameState, flag: string, count: string) => {
@@ -243,17 +245,17 @@ function initStories() {
     wharfHit: (S: GameState) => {
       S.slot = Math.min(2, S.slot + 1);
       S.flags.whits = (S.flags.whits || 0) + 1;
-      let t = 'You lose tomorrow morning.';
+      const t: Happened[] = [{ k: 'line', t: 'You lose tomorrow morning.' }];
       if (S.ar.roles && S.ar.roles.muscle && present(S, S.ar.roles.muscle)) {
-        t = `${short(S.ar.roles.muscle)} was with you. Mick came off worse.`;
+        t[0] = { k: 'muscleWith', who: S.ar.roles.muscle };
         S.slot = Math.max(0, S.slot - 1);
         S.ar.grip += 0.3;
       }
       if (S.flags.whits >= 3) {
         S.flags.wwar = 0;
-        t += " Word from Saltwharf: Connie's made her point.";
+        t.push({ k: 'line', t: "Word from Saltwharf: Connie's made her point." });
       }
-      return t;
+      return { k: 'all', parts: t } as Happened;
     },
     dexCoup: (S: GameState, there: PlaceId) => coup(S, there),
     rentCorner: (S: GameState) => {
@@ -266,14 +268,14 @@ function initStories() {
       }
       remember(S, npc(S.ar.boss), 'rents-a-corner-off-us', 2, 'favour', { t: 1, r: 1 });
       return k
-        ? `${bossName(S)} thinks about it. “The ${CORNERS[k]}. £100 a week. Don't make me regret it.” ${cornerHowTo(S)}`
+        ? ({ k: 'cornerRented', boss: S.ar.boss, corner: k, crew: hasCrew(S) } as Happened)
         : "There's no corner left to give.";
     },
     rayRetires: (S: GameState) => {
       S.ar.pension = T.boss.pension;
       leave(S, 'ray', 'Retired to Spain on your money');
       remember(S, 'ray', 'took-over-and-looked-after', 4, 'favour', { t: 3 });
-      return takeOver(S, 'retire').join(' ');
+      return { k: 'all', parts: takeOver(S, 'retire') } as Happened;
     },
     takeLieutenant: (S: GameState) => {
       const b = npc(S.ar.boss);
@@ -284,7 +286,7 @@ function initStories() {
       if (present(S, 'lee')) remember(S, 'lee', 'ray-trusts-them', 1, 'talk', { t: 1 });
       const k = Object.keys(CORNERS).find(k => S.ar.corners[k] === 'arches');
       if (k) S.ar.corners[k] = 'you';
-      return `${bossName(S)} nods once. “Good.”${k ? ` The ${CORNERS[k]} is yours to run. ${cornerHowTo(S)}` : ''}${b === 'ray' ? " When Ray goes, whenever that is, it's you he'll name." : " Being this close to the top, you can see exactly how it's held."}`;
+      return { k: 'madeLt', boss: S.ar.boss, corner: k || null, crew: hasCrew(S), ray: b === 'ray' } as Happened;
     },
     frontUpToPlotter: (S: GameState) => {
       const id = S.ar.plot!.who;
@@ -292,11 +294,11 @@ function initStories() {
       if (N(S, id).fe >= 3 || chance(S, 'events', 0.5)) {
         remember(S, id, 'called-me-out-in-front', 4, 'threat', { fe: 4, t: -1 });
         S.ar.grip += 1;
-        return `${short(id)} backs down in front of the whole garage. Nobody's talking now.`;
+        return { k: 'plotterBacksDown', who: id } as Happened;
       }
       leave(S, id, 'Walked out of the Arches after a row with you');
       S.ar.grip += 0.5;
-      return `${short(id)} walks out. They'll turn up somewhere. Probably with Connie.`;
+      return { k: 'plotterWalks', who: id } as Happened;
     },
     buyOffPlotter: (S: GameState) => {
       const id = S.ar.plot!.who;
@@ -304,7 +306,7 @@ function initStories() {
       S.spent += 200;
       S.ar.plot = null;
       remember(S, id, 'bought-me-off', 2, 'money', { t: 3 });
-      return `${short(id)} takes the envelope and stops talking. For now.`;
+      return { k: 'plotterBought', who: id } as Happened;
     },
     ignoreWarning: (S: GameState) => {
       S.ar.plot!.warned = 1;
@@ -328,9 +330,9 @@ function initStories() {
       remember(S, id, 'wouldnt-pay-me-what-im', 2, 'talk', { t: -2 });
       if ((has(id, 'greedy') || has(id, 'ambitious')) && chance(S, 'events', 0.35)) {
         quitCrew(S, id);
-        return `${short(id)} laughs. “Then find someone else.” They've walked.`;
+        return { k: 'riseRefused', who: id, walked: true } as Happened;
       }
-      return `${short(id)} says nothing. Which says plenty.`;
+      return { k: 'riseRefused', who: id, walked: false } as Happened;
     }
   });
   ['ifPresent'].forEach(v => CTX.add(v));
@@ -348,13 +350,16 @@ function initStories() {
         src: ch,
         ok: ch.needs ? (S: GameState) => meets(S, ch.needs) : undefined,
         run: (S: GameState) => {
-          const c = { lines: [] as string[], dice: 'events' as const };
+          const c = { lines: [] as Words[], dice: 'events' as const };
           runEffects(S, ch.do, c);
           if (ch.say) c.lines.push(fill(S, ch.say));
-          return c.lines.filter(Boolean).join(' ');
+          return {
+            k: 'all',
+            parts: c.lines.filter(Boolean).map(t => (typeof t === 'string' ? { k: 'line', t } : t))
+          } as Happened;
         }
       }))
     };
   });
 }
-export { whoIs, tuned, dayOr, EVENTS, pickEvent, lintStory, cornerHowTo, initStories };
+export { whoIs, tuned, dayOr, EVENTS, pickEvent, lintStory, hasCrew, initStories };

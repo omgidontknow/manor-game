@@ -273,6 +273,26 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
   - Left for part 2, listed in `tests/facts.js`: a takeover's lines are still built as sentences in the rules
     (`takeOver`), because they also feed the news and a story.
 
+- **Progress, 22 December 2026: step 6 part 2 done (news, texts, remarks and story outcomes).** What people say
+  overnight, texts, the dealer's phone, home and raid news, racket and firm news, takeovers and story outcomes are
+  happenings too (about 60 more kinds). `Words = string | Happened` is what news, a remark, a journal entry or a
+  story outcome holds; the screen tells it with `words()`.
+  - What the police know (`S.facts[k].t`) is a happening when it was made in play (a named grass, a pattern of jobs,
+    a raid), and the content's words otherwise.
+  - Sales name the item itself (`{n, k}`), not "the phone": the words are made when told. `S.lastSold` was only
+    words, so it went.
+  - Rules that used to read news text now read the happening: `wordKey` (is this the same news?) and `namesIn` (who
+    does it name?) in `src/happened.ts`.
+  - The flag on news heard late is now `hearsay` (it was `sure`, which meant the opposite).
+  - A new test fails if news or a remark is built from a template in the rules; the leftovers list is empty.
+  - Words match the old ones exactly over 1,074 bot days, including 90 story outcomes, with one deliberate fix:
+    what the police know used to be lower-cased whole mid-sentence ("jaz okafor", "the high street"). Now only its
+    first word is, unless that's a name. All 1,147 changed lines differ only in letter case. World hashes were
+    rerecorded for that.
+  - Still words, on purpose: tip texts and home offers (content speech with the place and deadline added; the
+    Kostas lead is spotted in them, see backlog), and menu labels and hints. Those are screen text, not records of
+    what happened, so they move with step 9.
+
 ### 7. Versioned saves
 - New save format `v4`, holding the command log and a snapshot. Migrations run in order, one function per version,
   each tested against a real saved file in `tests/saves/`.
