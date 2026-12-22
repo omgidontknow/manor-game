@@ -105,8 +105,11 @@ Each step is small, playable on its own, and merged before the next.
 Steps 1 and 2 give most of the improvement.
 
 ## Questions for you
-1. **Tab names:** Map · Today · Phone · You · Crew, as in the backlog? "Phone" could be "Burner".
-2. **What people say about you:** on the You tab, or on Phone, as news that reached you?
-3. **Night report:** should a "skip to the end" be on every card, or is Next enough?
-4. **Is "Not now (n)" right,** or should unavailable actions stay listed, just greyed and lower down?
-5. **Desktop:** happy for it to be second priority, built last?
+Answered by the owner, 22 December 2026:
+1. **Tab names:** Map · Today · Phone · You · Crew. "Phone" stays.
+2. **What people say about you:** on the You tab.
+3. **Night report:** Next is enough; no "skip to the end".
+4. **Is "Not now (n)" right,** or should unavailable actions stay listed, just greyed and lower down? Open: the owner
+   asked for the trade-off. Recommended: start with them listed, greyed and sunk below the actions you can take, since
+   the reasons teach the rules; collapse them into "Not now (n)" only if the sheet still feels long.
+5. **Desktop:** yes, second priority, built last.
