@@ -94,7 +94,7 @@ function askActs(S: GameState, id: NpcId): Action[] {
             if (present(S, o)) remember(S, o, 'looked-out-for-someone-i-care', 1, 'favour', { t });
           });
           S.asks = S.asks!.filter(x => x !== a);
-          log(S, d.done, 'good');
+          log(S, { k: 'line', t: d.done }, 'good');
         }
       };
     })

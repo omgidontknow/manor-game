@@ -140,7 +140,7 @@ function playerCoup(S: GameState) {
       (id: NpcId) => present(S, id) && remember(S, id, 'took-the-arches-by-force', 4, 'threat', { fe: 3, t: -2 })
     );
     o.with_.forEach((id: NpcId) => remember(S, id, 'made-me-part-of-it', 3, 'favour', { t: 2, r: 2 }));
-    log(S, l.join(' '), 'good');
+    log(S, { k: 'line', t: l.join(' ') }, 'good');
     return;
   }
   S.ar.war = true;
@@ -154,11 +154,7 @@ function playerCoup(S: GameState) {
   });
   remember(S, b, 'tried-to-take-my-firm', 6, 'threat', { t: -8, r: 1 });
   o.with_.forEach((id: NpcId) => remember(S, id, 'dragged-me-into-a-move', 2, 'talk', { t: -2 }));
-  log(
-    S,
-    `It went wrong. ${o.against.length ? listNames(o.against) : short(b)} held the garage, and you took a beating getting out. You've lost your corners and the Arches want you finished.`,
-    'bad'
-  );
+  log(S, { k: 'coupFailed', against: o.against, boss: b }, 'bad');
 }
 
 function resolvePlot(S: GameState) {
@@ -211,11 +207,7 @@ function bossDay(S: GameState, news: Said[]) {
   S.cash += cut - supply;
   S.earned += cut;
   S.spent += supply;
-  log(
-    S,
-    `The estate's cut came in: ${money(cut)}${supply ? `, less ${money(supply)} to stock your corners` : ''}.`,
-    'good'
-  );
+  log(S, { k: 'estateCut', cash: cut, supply }, 'good');
   if (!m && !a.flags!.noMoney) {
     a.flags!.noMoney = 1;
     say(voice || 'taz', "Nobody's counting the money properly. Some of it's walking.");
@@ -299,10 +291,7 @@ function setRoleFor(S: GameState, id: NpcId, r: string) {
     remember(S, was, 'took-role-off-me', 3, 'talk', { t: -2 }, { a: { role: ROLE_N[r] } });
     setRole(S, was, 'Works for you at the Arches');
   }
-  log(
-    S,
-    `${short(id)} is your ${ROLE_N[r]} now.${was && was !== id && present(S, was) ? ` ${short(was)} heard about it before you could tell them.` : ''}`
-  );
+  log(S, { k: 'role', who: id, role: ROLE_N[r], was: was && was !== id && present(S, was) ? was : null });
 }
 
 // Showing your face: steadies your hold, and people tell you how things stand, in words.
@@ -318,7 +307,7 @@ function checkIn(S: GameState) {
         ? a.roles!.money
         : members(S).find((id: NpcId) => N(S, id).crew);
   if (!v) {
-    log(S, "The garage is empty. Nobody's waiting for you.");
+    log(S, { k: 'garageEmpty' });
     return;
   }
   const g = a.grip,
@@ -333,13 +322,8 @@ function checkIn(S: GameState) {
   const sour = members(S)
     .filter((id: NpcId) => N(S, id).crew && id !== v)
     .sort((x, y) => regard(S, x) - regard(S, y))[0];
-  const m = a.roles!.money && present(S, a.roles!.money) ? '' : " And nobody's minding the money.";
-  log(
-    S,
-    `${short(v)}: “${mood}${sour && regard(S, sour) < 1 ? ` ${short(sour)}'s in a mood with you.` : ''}${m}”`,
-    '',
-    v
-  );
+  const noMoney = !(a.roles!.money && present(S, a.roles!.money));
+  log(S, { k: 'checkIn', who: v, said: mood, sour: sour && regard(S, sour) < 1 ? sour : null, noMoney }, '', v);
 }
 export {
   ARCHES,

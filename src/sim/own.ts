@@ -82,7 +82,7 @@ function putOnRacket(S: GameState, id: NpcId, k: string, f: RacketFirm) {
     run: () => {
       (S.rk = S.rk || {})[k] = { firm: f, worker: id, since: S.day };
       remember(S, id, 'put-me-on-the-racket', 1, 'favour', { t: 0.5 });
-      log(S, `${nm} is running the ${R.n} for ${firmLabel(S, f)} from tonight.`);
+      log(S, { k: 'onRacket', who: id, racket: k, firm: firmLabel(S, f) });
     }
   };
 }
@@ -92,7 +92,7 @@ function takeOffRacket(S: GameState, id: NpcId, k: string) {
     h: 'Uses an action',
     run: () => {
       delete S.rk![k];
-      log(S, `${short(id)} is off the ${RACKETS[k].n}.`);
+      log(S, { k: 'offRacket', who: id, racket: k });
     }
   };
 }
@@ -107,12 +107,12 @@ function giveRacket(S: GameState, k: string, c: Control) {
     run: () => {
       const no = refusal(S, b, c.f, k);
       if (no) {
-        log(S, `${short(b)}: “${no}”`, 'bad');
+        log(S, { k: 'refused', who: b, said: no }, 'bad');
         return;
       }
       (S.rk = S.rk || {})[k] = { firm: c.f, worker: null, since: S.day };
       remember(S, b, 'trusted-me-with-a-racket', 2, 'favour', { t: 1 });
-      log(S, `${short(b)} takes the ${R.n} on for ${F}.`, 'good');
+      log(S, { k: 'takesRacket', who: b, racket: k, firm: F }, 'good');
     }
   };
 }
@@ -124,7 +124,7 @@ function takeRacketBack(S: GameState, k: string, c: Control) {
     run: () => {
       delete S.rk![k];
       remember(S, npc(c.boss), 'took-the-racket-back', 2, 'talk', { t: -2 });
-      log(S, `${short(npc(c.boss))} hands the ${R.n} back without a word.`);
+      log(S, { k: 'racketBack', who: npc(c.boss), racket: k });
     }
   };
 }

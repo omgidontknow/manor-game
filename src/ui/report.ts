@@ -5,6 +5,7 @@ import { dispatch } from './dispatch.ts';
 import { esc } from './voice.ts';
 import { showEvent } from './events.ts';
 import { render } from './render.ts';
+import { lineText } from '../tell.ts';
 
 function showReport() {
   const r = S.report;
@@ -20,7 +21,7 @@ function showReport() {
   ${r.goods ? `<tr><td>Unsold goods</td><td>${r.goods}${r.worth != null ? `, worth about ${money(r.worth)}` : ''}</td></tr>` : ''}
   ${r.debt ? `<tr><td>Owed to the landlord</td><td class="bad">${money(r.debt)}</td></tr>` : ''}</table>
   <h3 style="font-size:22px">What happened</h3>
-  <ul>${r.lines.map(l => `<li class="${l.c}">${esc(l.t)}</li>`).join('') || '<li class="empty">Nothing much.</li>'}</ul>
+  <ul>${r.lines.map(l => `<li class="${l.c}">${esc(lineText(l))}</li>`).join('') || '<li class="empty">Nothing much.</li>'}</ul>
   <div class="word"><small>Word on the street</small>${wordList(r.word)
     .map(w =>
       w[2] === 'line'

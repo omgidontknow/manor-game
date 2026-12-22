@@ -76,11 +76,7 @@ function vanActs(S: GameState, id: PlaceId): Action[] {
         S.supply += T_.buyDeals;
         S.flags.vanBought = S.day;
         remember(S, 'kostas', 'buys-off-the-van', 1, 'money', { t: 0.3 });
-        log(
-          S,
-          `Kostas took you round the back. ${money(T_.buyCost)} for ${T_.buyDeals} deals straight off Ray's van. “You didn't get these here.”`,
-          'good'
-        );
+        log(S, { k: 'vanBuy', cash: T_.buyCost, deals: T_.buyDeals }, 'good');
         rayLearns(
           S,
           T_.buyFound,
@@ -107,11 +103,7 @@ function vanActs(S: GameState, id: PlaceId): Action[] {
         S.flags.vanHit = S.day;
         if (chance(S, 'jobs', T_.hitOdds)) {
           S.supply += T_.hitDeals;
-          log(
-            S,
-            `You had the back of the van open before the driver finished his cigarette. ${T_.hitDeals} deals of Ray's gear.`,
-            'good'
-          );
+          log(S, { k: 'vanHit', deals: T_.hitDeals }, 'good');
           const seen = present(S, 'kostas') && chance(S, 'people', 0.5);
           if (seen) remember(S, 'kostas', 'robbed-the-van', 3, 'threat', { t: -2 });
           rayLearns(
@@ -123,7 +115,7 @@ function vanActs(S: GameState, id: PlaceId): Action[] {
             'Ray wants a name for his van. Yours keeps coming up. Watch yourself.'
           );
         } else {
-          log(S, 'The driver came back early with a mate. You walked off before it turned into anything.', 'bad');
+          log(S, { k: 'vanCaught' }, 'bad');
           rayLearns(
             S,
             T_.hitFound / 2,
@@ -147,11 +139,7 @@ function vanActs(S: GameState, id: PlaceId): Action[] {
           halveSmall(S);
           S.ar.webbRay = (S.ar.webbRay || 0) + T_.webbCase;
           remember(S, 'webb', 'gave-me-the-van', 2, 'favour', { t: 1 });
-          log(
-            S,
-            'Webb wrote it all down without looking up. “Thursdays. Good.” He crossed something out on your file.',
-            'good'
-          );
+          log(S, { k: 'webbVan' }, 'good');
           if (chance(S, 'people', T_.grassOut)) {
             S.flags.grass = S.day;
             rayLearns(
@@ -175,11 +163,7 @@ function vanActs(S: GameState, id: PlaceId): Action[] {
           S.earned += T_.connieCash;
           remember(S, 'connie', 'sold-me-rays-van', 2, 'favour', { t: 1.5, r: 0.5 });
           S.ar.grip = Math.max(0, S.ar.grip - 1);
-          log(
-            S,
-            `Connie listened, then counted out ${money(T_.connieCash)}. “Thursdays. Mick, write that down.”`,
-            'good'
-          );
+          log(S, { k: 'connieVan', cash: T_.connieCash }, 'good');
           rayLearns(
             S,
             T_.connieFound,

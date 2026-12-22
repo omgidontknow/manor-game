@@ -30,7 +30,7 @@ export type Command =
 export interface StepOut {
   ok: boolean; // false: the command did nothing (an action you can't take now)
   n0: number; // where today's log stood before the command
-  entry?: LogLine | null; // the line worth voicing
+  lines?: LogLine[]; // the lines an action added to today's log (the screen picks one to voice)
   dayEnded?: boolean; // the night report is ready
   told?: string; // what a story choice led to
 }
@@ -68,12 +68,12 @@ function run(S: GameState, c: Command): StepOut {
     case 'act': {
       const r = takeAction(S, pickAct(actsFor(S, S.sel), c.i, c.l));
       if (!r) return no;
-      return { ok: true, n0, entry: r.entry, dayEnded: endIfDone(S) };
+      return { ok: true, n0, lines: r.lines, dayEnded: endIfDone(S) };
     }
     case 'ask': {
       const r = takeAction(S, pickAct(pacts(S, c.who), c.i, c.l));
       if (!r) return no;
-      return { ok: true, n0, entry: r.entry, dayEnded: endIfDone(S) };
+      return { ok: true, n0, lines: r.lines, dayEnded: endIfDone(S) };
     }
     case 'send': {
       const a = pickAct(actsFor(S, S.sel), c.i, c.l);
@@ -100,8 +100,7 @@ function run(S: GameState, c: Command): StepOut {
       const e = lineById(S, c.line); // gone if the day ended while the voice was being written
       if (c.t) {
         if (e) {
-          const q = e.t.match(/“([^”]*)”/);
-          e.t = q ? e.t.replace(q[0], `“${c.t}”`) : `${e.t} ${shortName(c.who)}: “${c.t}”`;
+          e.vq = { who: c.who, t: c.t };
           e.v = 1;
         }
         const x = N(S, c.who);

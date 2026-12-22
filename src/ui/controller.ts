@@ -24,7 +24,7 @@ function pact(i: number) {
   const out = dispatch({ type: 'ask', who, i, l: a.l });
   if (!out.ok) return;
   noteOut(out.n0);
-  if (out.entry) voice(who, a.l, out.entry);
+  voice(who, a.l, out.lines);
   render();
   if (out.dayEnded) showReport();
 }

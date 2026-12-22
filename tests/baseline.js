@@ -61,7 +61,7 @@ function world(M) {
     goods: S.goods.length,
     seen: [...S.seen].sort(),
     npc,
-    night: night ? { lines: night.lines.map(l => l.t), word: night.word, arrest: night.arrest } : null,
+    night: night ? { lines: night.lines.map(l => M.lineText(l)), word: night.word, arrest: night.arrest } : null,
     facts: Object.keys(S.facts)
       .sort()
       .map(k => [k, S.facts[k].w, !!S.facts[k].known]),

@@ -696,7 +696,7 @@ The whole game is one JSON object saved in the player’s browser after every ac
 | Reputation | rep (total of what people know; per-person awareness is under People) |
 | People | npc: per person trust, fear, respect, met, crew, loc, role, mem (episodic entries), gist (faded tally), said (last lines), aw (what they know of the player), fam (police familiarity), custody day, jobs done |
 | World | seen (revealed places), vb (map view), zoom, pan, ar (Arches state: boss, grip, Webb’s case on Ray, backed, war, corners, who works them, who has left), flags (one-off events, milestones, last community remarks) |
-| History | today (log), report (last night), diary (last 90 days), journal (what people say about you), hist (jobs in the last 7 days), sales (for fence saturation) |
+| History | today (log, as happenings: the words are told when shown), report (last night), diary (last 90 days), journal (what people say about you), hist (jobs in the last 7 days), sales (for fence saturation) |
 | Settings | mapStyle, voices, debug |
 
 **Added since:** home (which home, what’s kept there, how well police know the address, raids and evictions), crew wages and rises, investments waiting to pay back, the Arches under the player (roles, grip, plots, pension), news waiting to reach you, open asks, words-only dice, and memories as typed facts (old saves are converted on load).
@@ -943,7 +943,7 @@ The plan for closing the gaps below is in `docs/foundations.md`.
 | Content as data | Done: places, people, boroughs, actions, jobs, story events, memory types, homes, buyers and tips are data |
 | Tuning | Done for balance numbers, grouped by system; some prices are still written in action text |
 | Pure simulation | Done: the rules never touch the screen and run headless for tests |
-| Facts first | Done for memories and news; the day’s log of your own actions is still sentences |
+| Facts first | Done for memories, news and the day’s log (`src/happened.ts`, told by `src/tell.ts`); the night report’s own lines, texts and story text are still sentences |
 | Reveal layer | Mostly: a reveal file, plus a test that fails if a hidden number reaches the screen |
 | LLM boundary | Text only, with written fallbacks; no reply checks yet |
 | Saves | One version with ad-hoc migration and defaults for new fields |

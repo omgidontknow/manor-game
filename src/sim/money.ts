@@ -43,18 +43,14 @@ function oppDeal(S: GameState, o: DealOpp) {
       if (o.buy) {
         for (let i = 0; i < o.buy.n; i++)
           s.goods.push({ n: o.buy.item, v: between(S, 'tips', o.buy.lo, o.buy.hi), k: 'goods' });
-        log(S, `Paid ${short(o.who)} ${money(o.stake)} for ${what}. Bernie should pay well for them.`, 'good');
+        log(S, { k: 'paidFor', who: o.who, cash: o.stake, what, forBernie: true }, 'good');
       } else if (o.line) {
         s.supply += o.supply || 0;
         S.line = { c: (S.line ? S.line.c : 0) + o.line, since: S.day };
-        log(
-          S,
-          `Paid ${short(o.who)} ${money(o.stake)} for the phone, ${o.line} regular customers and ${o.supply} deals. It'll ring tonight: every night you've got deals, they'll buy some.`,
-          'good'
-        );
+        log(S, { k: 'phoneLine', who: o.who, cash: o.stake, line: o.line, supply: o.supply || 0 }, 'good');
       } else if (o.supply) {
         s.supply += o.supply;
-        log(S, `Paid ${short(o.who)} ${money(o.stake)} for ${what}.`, 'good');
+        log(S, { k: 'paidFor', who: o.who, cash: o.stake, what, forBernie: false }, 'good');
       } else {
         const fund = o.fund!; // what's left: a stake in someone's venture
         (s.payouts = s.payouts || []).push({
@@ -64,7 +60,7 @@ function oppDeal(S: GameState, o: DealOpp) {
           who: o.who,
           k: o.k
         });
-        log(S, `Gave ${short(o.who)} ${money(o.stake)}. Now you wait.`);
+        log(S, { k: 'staked', who: o.who, cash: o.stake });
       }
     }
   };

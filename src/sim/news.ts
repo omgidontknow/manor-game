@@ -164,13 +164,7 @@ function catchUp(S: GameState, match: (n: News) => unknown, teller: string) {
   S.held = held.filter(n => !got.includes(n));
   got.forEach(n => {
     heard(S, n);
-    const when = n.d === S.day ? 'today' : dayAgo(S, n.d);
-    log(
-      S,
-      n.by === teller || n.by === 'The estate'
-        ? `${teller}: “${n.t}” That was ${when}.`
-        : `${teller}: “${n.by} was saying ${when}: ${n.t}”`
-    );
+    log(S, { k: 'news', teller, by: n.by, said: n.t, d: n.d, day: S.day });
   });
   return got.length;
 }

@@ -8,6 +8,7 @@ import { memLine, memPattern, mood } from '../reveal.ts';
 import { memTop } from '../sim/memory.ts';
 import { role } from '../sim/arches.ts';
 import { foldTips } from '../sim/tips.ts';
+import { lineText, saidIn } from '../tell.ts';
 import { dispatch } from './dispatch.ts';
 import { render } from './render.ts';
 import type { LogLine, NpcId } from '../types.ts';
@@ -28,12 +29,16 @@ const esc = (t: unknown) =>
     /[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c as '&']
   );
-async function voice(id: NpcId, action: string, entry: LogLine | undefined) {
+// The line worth voicing: the first one where someone speaks, else the last.
+const toVoice = (lines: LogLine[] | undefined) =>
+  lines && lines.length ? lines.find(l => saidIn(l) != null) || lines[lines.length - 1] : undefined;
+async function voice(id: NpcId, action: string, lines: LogLine[] | undefined) {
+  const entry = toVoice(lines);
   if (!SAMPLE || S.voices !== true || !entry) return; // live AI voices are opt-in; the phrasebank speaks otherwise
   if (entry.sp) id = entry.sp;
   const x = N(S, id),
     d = NPCS[id],
-    q = entry.t.match(/“([^”]*)”/);
+    q = lineText(entry).match(/“([^”]*)”/);
   const now = S.actN,
     mem =
       memTop(S, id, 8, now)
@@ -48,7 +53,7 @@ How they feel about the player right now: ${mood(S, id)} (trust ${x.t.toFixed(1)
 Today is ${dateLong(S.day)}. What they remember about the player from before this moment, oldest first (what's happening now is described further down; never talk about it as an earlier occasion):
 ${mem}
 ${pat}
-The player just chose: "${action}". What happened: ${entry.t.replace(/“[^”]*”/, '[their line]')}
+The player just chose: "${action}". What happened: ${lineText(entry).replace(/“[^”]*”/, '[their line]')}
 ${q ? `Placeholder line to replace: "${q[1]}". Keep every fact in it exactly: names, places, amounts, and anything about what the police know.` : 'Write what they say in reaction.'}
 ${entry.cb ? `Open by bringing up this specific memory, the way a real person would: ${entry.cb}\n` : ''}If a past incident is relevant, refer to it specifically, the way a real person brings up a grudge or a kindness, using only the details in the memory line: say where or who saw it only if the line says so, and never invent anyone being there. Mention when it happened only if it matters to what they're saying, and then in the line's own words ("last Monday", "back in March"); never give a day number or a full date. "With X there" only means X was around; don't make it sound done for X's benefit or in front of a crowd. Describe what the player did as the memory line says it, not as something bigger or different (telling someone a secret is not standing up for them in front of people). The speaker is ${d.n}. They are talking to the player, who has no name: address the player as "you" and never call them by any name. Rules: one or two short sentences in their own voice. British, plain words, the way this person would really talk. No slurs. No graphic violence. Do not invent facts, promises, prices or names. Reply with the spoken words only, without quotation marks.`;
   const line = entry.id!,
@@ -78,7 +83,7 @@ function outcomeHtml() {
   if (!lastOut || lastOut.loc !== S.sel || lastOut.person !== (S.person || null) || lastOut.day !== S.day) return '';
   const lines = foldTips(S.today.filter(x => (x.id || 0) > lastOut!.from));
   if (!lines.length) return '';
-  return `<ul class="outcome" id="outcome" aria-live="polite">${lines.map(x => `<li class="${x.c}${x.wait ? ' wait' : ''}${x.v ? ' voiced' : ''}">${esc(x.t)}</li>`).join('')}</ul>`;
+  return `<ul class="outcome" id="outcome" aria-live="polite">${lines.map(x => `<li class="${x.c}${x.wait ? ' wait' : ''}${x.v ? ' voiced' : ''}">${esc(lineText(x))}</li>`).join('')}</ul>`;
 }
 function renderLog() {
   const oc = document.getElementById('outcome');
@@ -87,7 +92,7 @@ function renderLog() {
   if (!el || !S) return;
   el.innerHTML =
     foldTips(S.today)
-      .map(x => `<li class="${x.c}${x.wait ? ' wait' : ''}${x.v ? ' voiced' : ''}">${esc(x.t)}</li>`)
+      .map(x => `<li class="${x.c}${x.wait ? ' wait' : ''}${x.v ? ' voiced' : ''}">${esc(lineText(x))}</li>`)
       .join('') || '<li class="empty">Pick a place on the map and get to work.</li>';
 }
 // Other modules change these through a setter: an imported binding can't be assigned.

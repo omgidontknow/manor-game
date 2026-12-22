@@ -212,7 +212,7 @@ function arDay(S: GameState, news: Said[]) {
   if (take) {
     S.cash += take;
     S.earned += take;
-    log(S, `Your corners brought in ${money(take)} overnight.`, 'good');
+    log(S, { k: 'cornersTake', cash: take }, 'good');
   }
   cornerRentDay(S, news);
 }

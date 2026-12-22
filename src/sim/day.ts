@@ -213,14 +213,14 @@ function payWages(S: GameState, n: Night) {
 function settleDebt(S: GameState) {
   if (S.cash < 0) {
     S.debt += -S.cash;
-    log(S, `You were ${money(-S.cash)} short on tonight's rent. It's been added to what you owe the landlord.`, 'bad');
+    log(S, { k: 'rentShort', cash: -S.cash }, 'bad');
     S.cash = 0;
   } else if (S.debt > 0) {
     const p = Math.min(S.cash, S.debt);
     S.cash -= p;
     S.debt -= p;
     S.repaid = (S.repaid || 0) + p;
-    log(S, `Paid ${money(p)} off what you owe the landlord.`);
+    log(S, { k: 'debtPaid', cash: p });
   }
 }
 function landlord(S: GameState, n: Night) {
@@ -295,7 +295,7 @@ function diary(S: GameState) {
   const rp = S.report!; // tonight's, made by the report system
   (S.diary = S.diary || []).unshift({
     day: rp.day,
-    lines: rp.lines.map(l => ({ t: l.t, c: l.c, v: l.v })),
+    lines: rp.lines.map(l => ({ f: l.f, t: l.t, vq: l.vq, c: l.c, v: l.v })),
     word: rp.word,
     earned: Math.round(rp.earned),
     spent: Math.round(rp.spent),

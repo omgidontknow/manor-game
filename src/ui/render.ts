@@ -25,6 +25,7 @@ import { $, wordList } from './dom.ts';
 import { toon } from './toon.ts';
 import { SAMPLE, esc, outcomeHtml, renderLog } from './voice.ts';
 import { drawMap } from './map.ts';
+import { lineText } from '../tell.ts';
 import type { NpcId } from '../types.ts';
 
 const DIARY_START = 5;
@@ -197,7 +198,7 @@ function render() {
       .slice(0, diaryShown)
       .map(
         (d, i) =>
-          `<details class="day"${i === 0 ? '' : ''}><summary>${dateShort(d.day)}: ${d.arrest ? 'arrested. ' : ''}earned ${money(d.earned)}, spent ${money(d.spent)}${d.repaid ? `, paid ${money(d.repaid)} off debt` : ''}, ended with ${money(d.end)}${d.debt ? `, still owing ${money(d.debt)}` : ''}</summary><ul>${d.lines.map(l => `<li class="${l.c}${l.v ? ' voiced' : ''}">${esc(l.t)}</li>`).join('') || '<li class="empty">Nothing much.</li>'}${wordList(
+          `<details class="day"${i === 0 ? '' : ''}><summary>${dateShort(d.day)}: ${d.arrest ? 'arrested. ' : ''}earned ${money(d.earned)}, spent ${money(d.spent)}${d.repaid ? `, paid ${money(d.repaid)} off debt` : ''}, ended with ${money(d.end)}${d.debt ? `, still owing ${money(d.debt)}` : ''}</summary><ul>${d.lines.map(l => `<li class="${l.c}${l.v ? ' voiced' : ''}">${esc(lineText(l))}</li>`).join('') || '<li class="empty">Nothing much.</li>'}${wordList(
             d.word
           )
             .map(

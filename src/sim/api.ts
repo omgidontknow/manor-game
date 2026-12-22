@@ -241,7 +241,7 @@ const visit = cur(R.visit);
 const wageOf = cur(R.wageOf);
 const weekday = cur(R.weekday);
 const whenVan = cur(R.whenVan);
-const whereToSell = cur(R.whereToSell);
+const buyersFor = cur(R.buyersFor);
 const whoIs = cur(R.whoIs);
 const wordOnStreet = cur(R.wordOnStreet);
 export {
@@ -471,7 +471,7 @@ export {
   wageOf,
   weekday,
   whenVan,
-  whereToSell,
+  buyersFor,
   whoIs,
   wordOnStreet
 };

@@ -70,14 +70,10 @@ function oppGame(S: GameState, o: GameOpp) {
         s.cash += o.win;
         s.earned += o.win - o.stake;
         addRep(S, 0.5);
-        log(
-          S,
-          `You walked out of the back room ${money(o.win - o.stake)} up. A couple of the players noted your face, approvingly.`,
-          'good'
-        );
+        log(S, { k: 'cardsWon', cash: o.win - o.stake }, 'good');
       } else {
         s.spent += o.stake;
-        log(S, `Lost the lot. Ricky reckons the dealer was marking the cards.`, 'bad');
+        log(S, { k: 'cardsLost' }, 'bad');
       }
     }
   };
@@ -310,7 +306,7 @@ function visit(S: GameState, loc: PlaceId) {
     openTip(S, o);
     N(S, h.who).met = true;
     const n0 = S.today.length;
-    log(S, `${short(h.who)}: “${tipSaid(S, o)}”`, 'tip');
+    log(S, { k: 'tip', who: h.who, said: tipSaid(S, o) }, 'tip');
     tagTip(S, n0, o, 'heard');
   });
 }
@@ -322,7 +318,7 @@ function askTip(S: GameState, id: NpcId) {
   const o = pick(S, 'tips', mine);
   openTip(S, o);
   const n0 = S.today.length;
-  log(S, `${short(id)}: “${tipSaid(S, o)}”`, 'tip');
+  log(S, { k: 'tip', who: id, said: tipSaid(S, o) }, 'tip');
   tagTip(S, n0, o, 'heard');
 }
 
@@ -358,7 +354,7 @@ function bumpInto(S: GameState, loc: PlaceId) {
       const o = mine[Math.floor(dayRoll(S, id + '#') * mine.length)];
       openTip(S, o);
       const n0 = S.today.length;
-      log(S, `${short(id)}: “${tipSaid(S, o)}”`, 'tip');
+      log(S, { k: 'tip', who: id, said: tipSaid(S, o) }, 'tip');
       tagTip(S, n0, o, 'heard');
     });
 }
@@ -391,7 +387,12 @@ function foldTips(lines: LogLine[]) {
   lines.forEach((l: LogLine) => {
     if (l.tip && heard[l.tip]) {
       const hs = heard[l.tip];
-      if (hs[0] === l) out.push(Object.assign({}, l, { t: hs.map(x => x.t).join(' ') }));
+      if (hs[0] === l) {
+        const one: LogLine = { ...l, f: { k: 'tipHeard', parts: hs } };
+        delete one.vq; // each part keeps its own voice
+        delete one.t;
+        out.push(one);
+      }
       return;
     }
     if (!l.tip || !done[l.tip]) {
@@ -402,10 +403,7 @@ function foldTips(lines: LogLine[]) {
     const ds = done[l.tip];
     if (ds[0] !== l) return;
     const c = ds.some(x => x.c === 'bad') ? 'bad' : ds.some(x => x.c === 'good') ? 'good' : '';
-    out.push({
-      t: `★ ${short(l.who!)}'s tip, ${l.what!.charAt(0).toLowerCase() + l.what!.slice(1)}: ${ds.map(x => x.t).join(' ')}`,
-      c
-    });
+    out.push({ f: { k: 'tipDone', who: l.who!, what: l.what!, parts: ds }, c });
   });
   return out;
 }

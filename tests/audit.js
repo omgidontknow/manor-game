@@ -156,22 +156,21 @@ function audit(strategyName, strategy, seed) {
     });
     // --- The day's log ---
     (rep.lines || []).forEach(l => {
-      const m = /^(\w+) is working the (.+?) from tonight/.exec(l.t);
-      if (m) {
-        const id = byName(m[1]);
-        if (id && !M.cornerOf(id) && !(S().npc[id].out > S().day) && S().npc[id].crew)
-          flag("log says someone is on a corner when they aren't", `${where}: ${l.t}`);
-      }
+      const t = M.lineText(l),
+        f = l.f || {};
+      // Checked against what happened, not the words: someone put on a corner is on it, unless they've been lifted.
+      if (f.k === 'onCorner' && !M.cornerOf(f.who) && !(S().npc[f.who].out > S().day) && S().npc[f.who].crew)
+        flag("log says someone is on a corner when they aren't", `${where}: ${t}`);
       if (
-        /Ray/.test(l.t) &&
+        /Ray/.test(t) &&
         !M.present('ray') &&
         !rayToday &&
         !/gone|went|left|was Ray|Ray was|since Ray|after Ray|without Ray|Ray's out|Give him|Day \d+\.|arrested|back on day|Did you hear/.test(
-          l.t
+          t
         )
       )
-        flag("Ray acts after he's gone", `${where}: ${l.t}`);
-      if (/undefined|NaN|\[object/.test(l.t)) flag('broken text in the log', `${where}: ${l.t}`);
+        flag("Ray acts after he's gone", `${where}: ${t}`);
+      if (/undefined|NaN|\[object/.test(t)) flag('broken text in the log', `${where}: ${t}`);
     });
     // --- What people say about you ---
     (S().journal || []).forEach(j => {

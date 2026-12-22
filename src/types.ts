@@ -9,6 +9,7 @@ import type { BOROUGH_LOCS, BOROUGH_NPCS } from './content/boroughs.ts';
 import type { LOCS_BASE, LOCS_MORE } from './content/places.ts';
 import type { HOME_LOCS } from './content/homes.ts';
 import type { MONEY_LOCS } from './content/money.ts';
+import type { Happened } from './happened.ts';
 // Ids are the keys of the content tables, so a mistyped id fails to compile.
 export type NpcId = keyof typeof NPCS_BASE | keyof typeof NPCS_MORE | keyof typeof BOROUGH_NPCS;
 export type PlaceId =
@@ -491,7 +492,9 @@ export interface Racket {
 }
 
 export interface LogLine {
-  t: string;
+  f?: Happened; // what happened: the words are worked out when shown (src/tell.ts)
+  t?: string; // words kept as they were, in saves from before facts
+  vq?: { who: NpcId; t: string }; // a live voice's words, in place of what the person said
   c: string;
   id?: number;
   wait?: number; // a live voice is still being fetched for it
@@ -525,7 +528,7 @@ export interface Report {
 
 export interface DiaryDay {
   day: number;
-  lines: { t: string; c: string; v?: unknown }[];
+  lines: Pick<LogLine, 'f' | 't' | 'vq' | 'c' | 'v'>[];
   word: Word[] | Word;
   earned: number;
   spent: number;

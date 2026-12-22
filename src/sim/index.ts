@@ -4,6 +4,7 @@ export * from './rules.ts';
 // The rules as they are, each taking the state (a test can then work on a game that isn't the current one).
 export * as rules from './rules.ts';
 export { S, setS } from '../current.ts';
+export { TELL, tell, lineText, saidIn } from '../tell.ts';
 export {
   loadState,
   step,
@@ -231,7 +232,7 @@ export {
   wageOf,
   weekday,
   whenVan,
-  whereToSell,
+  buyersFor,
   whoIs,
   wordOnStreet
 } from './api.ts';

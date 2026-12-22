@@ -43,10 +43,7 @@ function stashAtHome(S: GameState) {
     n++;
   }
   const left = S.goods.length + S.supply;
-  log(
-    S,
-    `Left ${n} thing${n === 1 ? '' : 's'} at home.${left ? ` No room for the other ${left}. You're still carrying ${left === 1 ? 'it' : 'them'}.` : ''}`
-  );
+  log(S, { k: 'stashed', n, left });
 }
 function knowAddress(S: GameState, n: number) {
   S.addr = Math.max(0, Math.min(10, (S.addr || 0) + n));
@@ -100,11 +97,7 @@ function moveTo(S: GameState, k: string) {
   S.sel = h.loc;
   S.person = null;
   remember(S, h.offer!.by, 'rented-me-a-place', 1, 'money', { t: 0.5 });
-  log(
-    S,
-    `You moved into ${h.into || h.n}. ${money(up)} up front. ${S.hs.goods.length || S.hs.supply ? 'You brought your things with you. ' : ''}The police will have to find you all over again.`,
-    'good'
-  );
+  log(S, { k: 'moved', into: h.into || h.n, cash: up, brought: !!(S.hs.goods.length || S.hs.supply) }, 'good');
 }
 // Each night: comings and goings, neighbours' warnings, raids and evictions.
 // A night with no home of your own: a hostel bed if you booked one, Jaz's sofa while he'll have you, or a stairwell.

@@ -86,11 +86,11 @@ function talk(S: GameState, id: NpcId) {
   if (S.own && S.own.runBy === id) S.own.seen = S.day; // visiting the person who runs a firm for you
   if (id === 'webb' || id === 'nair') {
     heat(S, locOf(S, id), 1);
-    log(S, `${NPCS[id].n} looks up, then back down at the file. They wrote something.`, 'bad');
+    log(S, { k: 'copWrites', who: id }, 'bad');
     return;
   }
   if (id === 'ray' && aw(S, 'ray') < T.gates.rayAwareness && !N(S, 'ray').met) {
-    log(S, "Lee steps in front of you. “Ray doesn't see nobodies.”", 'bad', 'lee');
+    log(S, { k: 'rayNobody' }, 'bad', 'lee');
     N(S, 'lee').met = true;
     remember(S, 'lee', 'tried-to-get-to-ray', 1, 'talk', { r: -0.3 });
     return;
@@ -101,7 +101,7 @@ function talk(S: GameState, id: NpcId) {
     aw(S, 'kostas') < T.gates.kostasAwareness &&
     !(aw(S, 'kostas') >= T.gates.kostasWithTrust && N(S, 'kostas').t >= 2)
   ) {
-    log(S, 'Kostas serves you chips and looks straight through you.');
+    log(S, { k: 'kostasBlank' });
     return;
   }
   const first = !x.met;
@@ -114,14 +114,15 @@ function talk(S: GameState, id: NpcId) {
   if (NPCS[id].police) knowFace(S, id, 0.5);
   if (id === 'reid') {
     heat(S, 'high', 0.5);
-    log(S, `PC Reid: “${say(S, id)}” She's memorising your face.`);
+    log(S, { k: 'reidTalk', said: say(S, id) });
     return;
   }
   const cb = !first && !NPCS[id].police && callbackFor(S, id);
-  log(
-    S,
-    `${short(id)}: “${first && stillTrue(S, NPCS[id].line) ? NPCS[id].line : cb ? callbackLine(S, id, cb) : say(S, id)}”`
-  );
+  log(S, {
+    k: 'talk',
+    who: id,
+    said: first && stillTrue(S, NPCS[id].line) ? NPCS[id].line : cb ? callbackLine(S, id, cb) : say(S, id)
+  });
   if (cb) S.today[S.today.length - 1].cb = memLine(S, id, cb);
 }
 function bung(S: GameState, id: NpcId) {
@@ -131,10 +132,7 @@ function bung(S: GameState, id: NpcId) {
   S.spent += 20;
   x.bung = S.day;
   remember(S, id, 'you-gave-me-money', 1, 'money', { t: recent ? 0.5 : 1 });
-  log(
-    S,
-    `You slipped ${short(id)} £20. ${short(id)}: “${speak(S, id, 'bung')}”${recent ? " They're starting to expect it." : ''}`
-  );
+  log(S, { k: 'bung', who: id, said: speak(S, id, 'bung'), again: !!recent });
 }
 // People let you help them once they know you: you've dealt with them on a couple of different days, or what they've
 // heard about you is good enough that they don't need to.
@@ -159,20 +157,20 @@ function favour(S: GameState, id: NpcId) {
     heat(S, 'ferndale', 1);
     addRep(S, 0.5);
   }
-  log(S, `${f[0]}. ${short(id)}: “${speak(S, id, 'thanks')}”`, 'good');
+  log(S, { k: 'helped', who: id, did: f[0], said: speak(S, id, 'thanks') }, 'good');
 }
 function ask(S: GameState, id: NpcId) {
   const x = N(S, id),
     g = regard(S, id);
   if (g < 2 && x.fe < 5) {
     remember(S, id, 'you-came-round-asking-questions', 1, 'talk', { t: -0.3 });
-    log(S, `${short(id)}: “Why would I tell you anything?”`, 'bad');
+    log(S, { k: 'noTell', who: id }, 'bad');
     return;
   }
   if (g < 2) remember(S, id, 'you-leaned-on-me-for', 2, 'threat', { t: -1 });
   if (id === 'jaz' && S.facts.sully) {
     S.facts.sully.known = true;
-    log(S, "Jaz: “Sully's been talking to PC Reid about you. I'm sorry, mate.”", 'bad');
+    log(S, { k: 'jazSully' }, 'bad');
     return;
   }
   // They also pass on anything waiting about themselves or the people they know.
@@ -182,23 +180,32 @@ function ask(S: GameState, id: NpcId) {
   if (hid.length && chance(S, 'people', 0.45)) {
     const k = pick(S, 'people', hid);
     S.facts[k].known = true;
-    log(S, `${short(id)}: “Word is the police know this: ${factText(S, k).toLowerCase()}.”`, 'bad');
+    log(S, { k: 'policeKnow', who: id, knows: factText(S, k) }, 'bad');
     return;
   }
-  log(S, `${short(id)}: “${INTEL[id] && stillTrue(S, INTEL[id]) ? INTEL[id] : 'Nothing worth telling.'}”`);
+  log(S, { k: 'intel', who: id, said: INTEL[id] && stillTrue(S, INTEL[id]) ? INTEL[id] : 'Nothing worth telling.' });
 }
 function recruit(S: GameState, id: NpcId) {
   const x = N(S, id);
   if (id === 'jaz' && has_mem(S, 'kai', 'you-threatened-me')) {
     remember(S, 'jaz', 'asked-me-in-after-what', 2, 'talk', { t: -1 });
-    log(S, 'Jaz: “After what you did to Kai? No chance.”', 'bad');
+    log(S, { k: 'jazNo' }, 'bad');
     return;
   }
   if (!home(S)) {
     remember(S, id, 'you-pushed-me-to-join', 1, 'talk', { t: -0.3 });
     log(
       S,
-      `${short(id)}: “${pick(S, 'words', ["You haven't even got a roof. Ask me when you have.", 'Join you where? You sleep in stairwells.', 'Sort your own life out first.'])}”`,
+      {
+        k: 'recruit',
+        who: id,
+        yes: false,
+        said: pick(S, 'words', [
+          "You haven't even got a roof. Ask me when you have.",
+          'Join you where? You sleep in stairwells.',
+          'Sort your own life out first.'
+        ])
+      },
       'bad'
     );
     return;
@@ -212,14 +219,28 @@ function recruit(S: GameState, id: NpcId) {
     addRep(S, 1);
     log(
       S,
-      `${short(id)} is in. “${pick(S, 'words', ["Go on then. Don't make me regret it.", 'About time someone asked.', "What's my cut?"])}” You can send them on jobs now.`,
+      {
+        k: 'recruit',
+        who: id,
+        yes: true,
+        said: pick(S, 'words', ["Go on then. Don't make me regret it.", 'About time someone asked.', "What's my cut?"])
+      },
       'good'
     );
   } else {
     remember(S, id, 'you-pushed-me-to-join', 1, 'talk', { t: -0.5 });
     log(
       S,
-      `${short(id)}: “${pick(S, 'words', ["Not yet. Prove you're going somewhere.", "I don't know you well enough for that.", "Ask me again when you've got something real."])}”`,
+      {
+        k: 'recruit',
+        who: id,
+        yes: false,
+        said: pick(S, 'words', [
+          "Not yet. Prove you're going somewhere.",
+          "I don't know you well enough for that.",
+          "Ask me again when you've got something real."
+        ])
+      },
       'bad'
     );
   }
@@ -231,13 +252,13 @@ function threaten(S: GameState, id: NpcId) {
   if (chance(S, 'people', hit)) {
     remember(S, id, 'stood-up-to-you', 1, 'threat', { r: -0.5, t: -1 });
     S.slot++;
-    log(S, `${short(id)} hit back. You're hurt and lose your next action.`, 'bad');
+    log(S, { k: 'hitBack', who: id }, 'bad');
     return;
   }
   remember(S, id, 'you-threatened-me', 3, 'threat', { fe: 3, t: -2, r: 1 });
   addRep(S, 0.5);
   spread(S, id, false, 'threatened');
-  log(S, `${short(id)} backs down. “${pick(S, 'words', SCARED)}” They won't forget it.`, 'bad');
+  log(S, { k: 'backsDown', who: id, said: pick(S, 'words', SCARED) }, 'bad');
 }
 function lookOutKai(S: GameState) {
   S.cash -= 20;
@@ -246,11 +267,7 @@ function lookOutKai(S: GameState) {
   remember(S, 'jaz', 'you-looked-out-for-kai', 2, 'favour', { t: 1.5 });
   remember(S, 'dex', 'messed-with-my-runner', 2, 'talk', { t: -1, r: -0.5 });
   if (N(S, 'reid').met) remember(S, 'reid', 'looked-out-for-kai-bennett', 1, 'talk', { t: 0.5 });
-  log(
-    S,
-    'You gave Kai £20 and told him to stay off the corners. He looked at you like nobody had said that before.',
-    'good'
-  );
+  log(S, { k: 'kai' }, 'good');
 }
 function bribePike(S: GameState) {
   S.cash -= 100;
@@ -263,8 +280,8 @@ function bribePike(S: GameState) {
   if (hid.length) {
     const k = pick(S, 'people', hid);
     S.facts[k].known = true;
-    log(S, `Pike pockets the money. “They've got this on you: ${factText(S, k).toLowerCase()}.”`, 'bad');
-  } else log(S, 'Pike pockets the money. “Nothing on you. Yet. Come back next week.”');
+    log(S, { k: 'pike', knows: factText(S, k) }, 'bad');
+  } else log(S, { k: 'pike', knows: null });
 }
 
 function pacts(S: GameState, id: NpcId): Action[] {
@@ -294,7 +311,7 @@ function pacts(S: GameState, id: NpcId): Action[] {
         S.gate = S.day + 7;
         x.met = true;
         remember(S, 'barlow', 'you-paid-me', 2, 'money', { t: 1.5 });
-        log(S, "Barlow pockets it without looking down. “Gate's open to you this week. I never saw you.”", 'bad');
+        log(S, { k: 'barlowGate' }, 'bad');
       }
     });
     return A;
@@ -313,8 +330,8 @@ function pacts(S: GameState, id: NpcId): Action[] {
         if (hid.length) {
           const k = pick(S, 'people', hid);
           S.facts[k].known = true;
-          log(S, `Dunn, quietly: “They\'ve got this on you: ${factText(S, k).toLowerCase()}.”`, 'bad');
-        } else log(S, 'Dunn shrugs. “Nothing on you up at Central. Yet.”');
+          log(S, { k: 'dunn', knows: factText(S, k) }, 'bad');
+        } else log(S, { k: 'dunn', knows: null });
       }
     });
     return A;
@@ -511,7 +528,7 @@ function putOnCorner(S: GameState, id: NpcId, k: string) {
     run: () => {
       S.ar.work[k] = id;
       remember(S, id, 'trusted-me-with-a-corner', 1, 'favour', { t: 0.5 });
-      log(S, `${nm} is working the ${CORNERS[k]} from tonight.`);
+      log(S, { k: 'onCorner', who: id, corner: k });
     }
   };
 }
@@ -522,7 +539,7 @@ function takeOffCorner(S: GameState, id: NpcId, k: string) {
     h: 'Uses an action: you go and pull them off',
     run: () => {
       delete S.ar.work[k];
-      log(S, `${nm} is off the ${CORNERS[k]}.`);
+      log(S, { k: 'offCorner', who: id, corner: k });
     }
   };
 }

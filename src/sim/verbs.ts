@@ -178,7 +178,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     S.cash -= T.homeless.hostel;
     S.spent += T.homeless.hostel;
     S.hostel = S.day;
-    log(S, `You paid ${money(T.homeless.hostel)} for a bunk at the hostel tonight. A locker, a curfew, and a bed.`);
+    log(S, { k: 'hostel', cash: T.homeless.hostel });
   },
   spend: (S: GameState, n) => {
     S.cash -= n;
@@ -209,13 +209,13 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
   reveal: (S: GameState, loc) => {
     if (!S.seen.includes(loc)) S.seen.push(loc);
   },
-  say: (S: GameState, c, t, cls) => log(S, fill(S, t, c), cls),
-  sayOne: (S: GameState, ts, cls) => log(S, pick(S, 'words', ts), cls),
+  say: (S: GameState, c, t, cls) => log(S, { k: 'line', t: fill(S, t, c) }, cls),
+  sayOne: (S: GameState, ts, cls) => log(S, { k: 'line', t: pick(S, 'words', ts) }, cls),
   gossip: (S: GameState, pool) => {
     const l = trueTalk(S, GOSSIPS[pool]);
     if (!l.length) return;
     const g = pick(S, 'words', l);
-    log(S, `${g[0]}: “${g[1]}”`);
+    log(S, { k: 'gossip', who: g[0], said: g[1] });
   },
   // Catch up on what's been going on round here; if there's nothing waiting, ordinary gossip.
   catchUp: (S: GameState, teller, pool) => {
@@ -241,29 +241,25 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     if (hid.length) {
       const k = pick(S, 'people', hid);
       S.facts[k].known = true;
-      log(S, `${who}${factText(S, k).toLowerCase()}.”`, 'bad');
-    } else log(S, none);
+      log(S, { k: 'askAround', lead: who, knows: factText(S, k) }, 'bad');
+    } else log(S, { k: 'line', t: none });
   },
   gazette: (S: GameState) => {
     const hid = Object.keys(S.facts).filter(k => !S.facts[k].known);
     if (hid.length && chance(S, 'people', 0.35)) {
       const k = pick(S, 'people', hid);
       S.facts[k].known = true;
-      log(
-        S,
-        `A Gazette story about a police operation in Kilnfield. Reading between the lines, they know: ${factText(S, k).toLowerCase()}.`,
-        'bad'
-      );
+      log(S, { k: 'gazetteKnows', knows: factText(S, k) }, 'bad');
     } else
-      log(
-        S,
-        pick(S, 'words', [
+      log(S, {
+        k: 'line',
+        t: pick(S, 'words', [
           'Gazette: “Velvet nightclub licence review postponed again.”',
           'Gazette: “Council to rezone the old docks for luxury flats.”',
           'Gazette: “Rise in phone thefts across Thamesford, police say.”',
           'Gazette: “Copper theft costs railway thousands.”'
         ])
-      );
+      });
   },
   shakeDescription: (S: GameState) => {
     delete S.facts.hoodie;
@@ -306,7 +302,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     soldLog(
       S,
       ord.concat(rest),
-      `Bernie took ${n === 1 && s.lastSold ? s.lastSold : n + ' item' + (n > 1 ? 's' : '')} for ${money(t)}.${n > 1 ? ' He knocked a bit off for taking the lot.' : ''}${glut(S)}${cars.length ? " He wouldn't go near the car." : ''}`,
+      { k: 'bernieTook', n, item: s.lastSold || null, cash: t, glut: glut(S), car: !!cars.length },
       'good'
     );
   },
@@ -323,7 +319,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     s.cash += t;
     s.earned += t;
     s.sold += 1;
-    soldLog(S, [g], `Bernie gave you ${money(t)} for ${theItem(g)}.${glut(S)}`, 'good');
+    soldLog(S, [g], { k: 'bernieOne', item: theItem(g), cash: t, glut: glut(S) }, 'good');
   },
   sellAllFergal: (S: GameState) => {
     S.lastSold = (g => (g.length === 1 ? theItem(g[0]) : null))(S.goods.filter(g => g.k !== 'car'));
@@ -340,12 +336,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     S.sold += n;
     N(S, 'fergal').met = true;
     remember(S, 'fergal', 'brings-me-stuff', 0.5, 'money', { t: 0.2 });
-    soldLog(
-      S,
-      soldF,
-      `Fergal weighed ${n === 1 && S.lastSold ? S.lastSold : 'it all'} and paid ${money(t)}. “Same again whenever.”`,
-      'good'
-    );
+    soldLog(S, soldF, { k: 'fergal', n, item: S.lastSold || null, cash: t }, 'good');
   },
   sellAllExchange: (S: GameState) => {
     S.lastSold = (g => (g.length === 1 ? theItem(g[0]) : null))(S.goods.filter(g => g.k !== 'car'));
@@ -364,12 +355,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     S.cash += t;
     S.earned += t;
     S.sold += n;
-    soldLog(
-      S,
-      soldE,
-      `The man at the Exchange counted out ${money(t)} for ${n === 1 && S.lastSold ? S.lastSold : n + ' item' + (n > 1 ? 's' : '')} without looking up.`,
-      'good'
-    );
+    soldLog(S, soldE, { k: 'exchange', n, item: S.lastSold || null, cash: t }, 'good');
   },
   // A buyer from BUYERS: takes only the kinds it rates above zero, honours orders promised to it.
   sellTo: (S: GameState, k) => {
@@ -378,7 +364,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
       sold = S.goods.filter(g => rate(g) > 0 || forBuyer(S, g, b.who)),
       keep = S.goods.filter(g => !sold.includes(g));
     if (!sold.length) {
-      log(S, b.none);
+      log(S, { k: 'line', t: b.none });
       return;
     }
     soldOrderElsewhere(S, sold, b.who);
@@ -406,10 +392,14 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     soldLog(
       S,
       sold,
-      (sold.length === 1
-        ? b.line.replace(/\{n\} \w+\{s\}/, theItem(sold[0]))
-        : b.line.replace('{n}', String(sold.length)).replace('{s}', sold.length > 1 ? 's' : '')
-      ).replace('{cash}', money(t)) + (keep.length ? ` ${b.leaves}` : ''),
+      {
+        k: 'buyer',
+        buyer: k,
+        n: sold.length,
+        item: sold.length === 1 ? theItem(sold[0]) : null,
+        cash: t,
+        left: !!keep.length
+      },
       'good'
     );
   },
@@ -421,7 +411,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
       o = pick(S, 'jobs', known.length ? known : ORDERS.filter(o => o.at === 'retail'));
     S.order = { item: o.item, at: o.at, pay: between(S, 'jobs', ...T.jobs.orderPay), got: false };
     S.lastOrder = o.item;
-    log(S, `Bernie wants a ${o.item} from ${LOCS[o.at].n}. He'll pay ${money(S.order.pay)}.`);
+    log(S, { k: 'order', item: o.item, at: o.at, pay: S.order.pay });
   },
   gotOrder: (S: GameState, c) => {
     S.order!.got = true;
@@ -433,11 +423,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
       v = by ? o.pay * T.jobs.crewShare : o.pay;
     S.cash += v;
     S.earned += v;
-    log(
-      S,
-      `Bernie paid ${money(o.pay)} for the ${o.item}.${by ? ` ${short(by)} took a cut for getting it: you keep ${money(v)}.` : ''}`,
-      'good'
-    );
+    log(S, { k: 'orderPaid', item: o.item, pay: o.pay, by: by || null, keep: v }, 'good');
     S.order = null;
   },
   takeCorner: (S: GameState) => {
@@ -449,7 +435,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     addRep(S, 1);
     remember(S, npc(s.ar.boss), 'took-a-corner-off-us', 4, 'threat', { t: -3, r: 1 });
     if (present(S, 'taz')) remember(S, 'taz', 'pushed-me-off-my-corner', 3, 'threat', { fe: 2, t: -2 });
-    log(S, `You took the ${CORNERS[k]}. The Arches will want it back.`, 'bad');
+    log(S, { k: 'tookCorner', corner: k }, 'bad');
   },
   // Storage.
   stashLockup: (S: GameState) => {
@@ -479,11 +465,11 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
       s.arrears = 0;
       if (s.locked) {
         s.locked = false;
-        log(S, `Paid the landlord ${money(p)}. You got a new key without a word.`, 'good');
+        log(S, { k: 'landlordPaid', cash: p, owe: 0, key: true }, 'good');
         return;
       }
     }
-    log(S, `Paid the landlord ${money(p)}.${s.debt ? ` You still owe ${money(s.debt)}.` : ' All square.'}`);
+    log(S, { k: 'landlordPaid', cash: p, owe: s.debt, key: false });
   },
   set: (S: GameState, k, v) => {
     byName(S)[k] = v;

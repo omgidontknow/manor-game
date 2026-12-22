@@ -251,6 +251,27 @@ Each step lists when it counts as done. Do them in order: later steps rely on ea
 - This gives the LLM voices their fact packets, and gives the arrest pipeline its evidence.
 - **Done when:** nothing in the rules writes a sentence the player sees, the audit checks words against facts
   directly, and the hashes match (or any text-only differences are listed).
+- Done in two parts, like step 3: part 1 is the day's log, part 2 the night report's own lines, texts, the news and
+  story text.
+
+- **Progress, 22 December 2026: step 6 part 1 done (the day's log).** Every line in today's log, the night report
+  and History is now a happening: `{k: 'sold', ...}`-style data defined in `src/happened.ts` (about 80 kinds). The
+  words are worked out when shown, by `src/tell.ts`, which reads only the happening and the content tables. The
+  rules never import it, and `log()` only accepts a happening, so the type checker refuses a sentence.
+  - Named `Happened`, not `Fact`: the game already uses "facts" for what the police know (`S.facts`).
+  - Two kinds of words still ride along, because the rules don't compose them: `said` (what a person said, as the
+    phrasebank or content gave it; the live voices replace exactly this) and `t` on a `line` (a content line passed
+    through as written). A test fails if the rules build a content line out of a template.
+  - A live voice is kept beside the line (`vq`), not written into it, so the line still says what happened.
+  - Hashes match: the baseline's world hashes (which include every night-report line) are unchanged, and a
+    day-by-day comparison of old and new over 984 bot days (state plus every line as words) is identical. Kinds
+    the bots rarely reach have their exact old words checked in `tests/facts.js`. State hashes were rerecorded:
+    the save now stores happenings instead of sentences.
+  - The audit checks "on a corner" against the happening, not by reading the sentence.
+  - Rules that read words are gone from the log: the Kostas lead is noticed in what people said, and the screen,
+    not the rules, picks which line a live voice speaks.
+  - Left for part 2, listed in `tests/facts.js`: a takeover's lines are still built as sentences in the rules
+    (`takeOver`), because they also feed the news and a story.
 
 ### 7. Versioned saves
 - New save format `v4`, holding the command log and a snapshot. Migrations run in order, one function per version,

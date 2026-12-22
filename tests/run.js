@@ -1,7 +1,21 @@
 // Manor test suite: content lint, invariants, replay determinism, balance bots.
 // Usage: node tests/run.js   (after npm run build)
 const path = require('path');
+const sellWords = (M, k, v) =>
+  M.tell({
+    k: 'gotGoods',
+    by: null,
+    item: 'it',
+    buyers: M.buyersFor(k),
+    worth: v,
+    noBuyer: M.NO_BUYER[k] || null,
+    wary: ''
+  })
+    .replace(/^Got it\. /, '')
+    .replace(/\.$/, '');
 const load = () => require(path.join(__dirname, '../dist/sim.js'))();
+// A log line's words, as the player would read them (the log keeps what happened; the words are told when shown).
+const TX = load().lineText;
 let fails = 0,
   warns = 0;
 const ok = (c, msg) => {
@@ -152,16 +166,16 @@ function lint() {
           n0 = S4.today.length;
         M4.visit(loc);
         const got = S4.today.slice(n0).filter(l => l.tip && l.part === 'heard' && heldWho.includes(l.who)); // tips from people you bump into are a separate matter
-        const said = got.filter(l => /^\w+: “/.test(l.t));
+        const said = got.filter(l => /^\w+: “/.test(TX(l)));
         ok(
           said.length === want && got.length === want,
           'in-person tips at ' + loc + ': one spoken line each: ' + JSON.stringify(got)
         );
         for (const l of said) {
-          const words = l.t.split('“')[1].slice(0, -1);
+          const words = TX(l).split('“')[1].slice(0, -1);
           ok(
-            [...tips].some(tp => words.startsWith(tp.split('{')[0])) && !/★/.test(l.t) && !/\{/.test(l.t),
-            'in-person tip badly told: ' + l.t
+            [...tips].some(tp => words.startsWith(tp.split('{')[0])) && !/★/.test(TX(l)) && !/\{/.test(TX(l)),
+            'in-person tip badly told: ' + TX(l)
           );
           inPerson++;
         }
@@ -205,18 +219,18 @@ function lint() {
     const S3 = M3.S;
     S3.seen = ['pawn'];
     ok(
-      /^Bernie should pay/.test(M3.whereToSell('scrap', 60)),
-      'scrap, only the pawn shop found: ' + M3.whereToSell('scrap', 60)
+      /^Bernie should pay/.test(sellWords(M3, 'scrap', 60)),
+      'scrap, only the pawn shop found: ' + sellWords(M3, 'scrap', 60)
     );
     S3.seen = ['pawn', 'scrap', 'tyres'];
     ok(
-      /^Bernie or Sharon should pay .*\(Fergal a bit less\)/.test(M3.whereToSell('scrap', 60)),
-      'scrap, all found: ' + M3.whereToSell('scrap', 60)
+      /^Bernie or Sharon should pay .*\(Fergal a bit less\)/.test(sellWords(M3, 'scrap', 60)),
+      'scrap, all found: ' + sellWords(M3, 'scrap', 60)
     );
     S3.seen = ['pawn'];
     ok(
-      /Nobody you know takes cars/.test(M3.whereToSell('car', 900)),
-      'car, no buyer found: ' + M3.whereToSell('car', 900)
+      /Nobody you know takes cars/.test(sellWords(M3, 'car', 900)),
+      'car, no buyer found: ' + sellWords(M3, 'car', 900)
     );
     for (const [k, list] of Object.entries(M3.SELL_TO))
       list.forEach(([id, loc]) => ok(M3.NPCS[id] && M3.LOCS[loc], `SELL_TO ${k}: bad buyer ${id} at ${loc}`));
@@ -349,7 +363,7 @@ function lint() {
     S.slot = 3;
     M.endDay();
     S.event = null;
-    const L = S.report.lines.map(l => l.t);
+    const L = S.report.lines.map(l => TX(l));
     ok(
       L.filter(t => /Ricky/.test(t)).length === 1 &&
         L.some(t => /^★ Ricky's tip, collect a bag from left luggage: /.test(t)),
@@ -368,8 +382,8 @@ function lint() {
     M2.endDay();
     S2.event = null;
     ok(
-      S2.report.lines.filter(l => /^Ricky: “/.test(l.t) && /station lockers/.test(l.t)).length === 1 &&
-        !S2.report.lines.some(l => /^★/.test(l.t)),
+      S2.report.lines.filter(l => /^Ricky: “/.test(TX(l)) && /station lockers/.test(TX(l))).length === 1 &&
+        !S2.report.lines.some(l => /^★/.test(TX(l))),
       'an untaken tip is one spoken line holding who told you and where'
     );
   }
@@ -676,7 +690,12 @@ function lint() {
       S.slot = 3;
       M.endDay();
     }
-    const shown = JSON.stringify([S.today, S.report, S.journal, Object.values(S.npc).map(x => x.said)]);
+    const shown = JSON.stringify([
+      S.today.map(TX),
+      S.report && { ...S.report, lines: S.report.lines.map(TX) },
+      S.journal,
+      Object.values(S.npc).map(x => x.said)
+    ]);
     ok(
       !/\b[Dd]ay \d+\b/.test(shown),
       'a day number reached the player: ' + (shown.match(/.{40}\b[Dd]ay \d+\b.{20}/) || [''])[0]
@@ -927,7 +946,7 @@ function lint() {
     S.sel = 'pawn';
     S.slot = 0;
     M.takeAction(M.actsFor('pawn').find(a => /^Sell the phone/.test(a.l)));
-    const lines = S.today.filter(l => /phone/i.test(l.t) && !/empty-handed|nothing/i.test(l.t)).map(l => l.t);
+    const lines = S.today.filter(l => /phone/i.test(TX(l)) && !/empty-handed|nothing/i.test(TX(l))).map(l => TX(l));
     ok(
       lines.length === 1 && /^Got a phone\./.test(lines[0]) && /Bernie took it for £\d+/.test(lines[0]),
       'one update for getting and selling the phone: ' + JSON.stringify(lines)
@@ -960,7 +979,7 @@ function lint() {
       M.takeAction(sells.find(a => /the power drill/.test(a.l)));
       const said = S.today
         .slice(n0)
-        .map(l => l.t)
+        .map(l => TX(l))
         .join(' ');
       ok(/power drill/.test(said) && !/1 item/.test(said), `${loc}: the sale names what you sold: ` + said);
     }
@@ -1437,7 +1456,7 @@ function lint() {
       );
       S.slot = 0;
       M.takeAction(a);
-      return S.today[S.today.length - 1].t;
+      return TX(S.today[S.today.length - 1]);
     };
     give('superstore', /^Give the car ring to the Novaks \(Jaz\)/);
     ok((S.rk || {}).cars && S.rk.cars.firm === 'novak' && !S.rk.cars.worker, 'the Novaks take the car ring');
@@ -1568,8 +1587,8 @@ function lint() {
     ]);
     const f = M.foldTips(done);
     ok(
-      f.length === 1 && /Jaz did the run/.test(f[0].t) && /Taz's tip/.test(f[0].t),
-      'a tip heard and done the same day is one line: ' + JSON.stringify(f.map(x => x.t))
+      f.length === 1 && /Jaz did the run/.test(TX(f[0])) && /Taz's tip/.test(TX(f[0])),
+      'a tip heard and done the same day is one line: ' + JSON.stringify(f.map(x => TX(x)))
     );
   }
   {
@@ -1646,7 +1665,7 @@ function lint() {
       S.slot = 0;
       S.area.arches = 0;
       M.takeAction(M.actsFor('arches').find(a => a.id === 'pkg'));
-      last = S.today.map(l => l.t).join(' ');
+      last = S.today.map(l => TX(l)).join(' ');
     }
     ok(
       !/warier/.test(last) && /noticing the routine/.test(last),
@@ -2016,6 +2035,10 @@ function main() {
     .forEach(m => ok(false, m));
   console.log('The night (tests/night.js)');
   require('./night.js')
+    .check(module.exports)
+    .forEach(m => ok(false, m));
+  console.log('Facts first (tests/facts.js)');
+  require('./facts.js')
     .check(module.exports)
     .forEach(m => ok(false, m));
   console.log(fails ? `\n${fails} failure(s), ${warns} warning(s)` : `\nAll passed, ${warns} warning(s)`);

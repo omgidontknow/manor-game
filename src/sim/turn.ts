@@ -38,9 +38,7 @@ function takeAction(S: GameState, a: Action | undefined) {
   }
   S.slot++;
   tagGot(S, g0, n0);
-  const fresh = S.today.filter(e => (e.id || 0) > id0),
-    entry = fresh.length ? fresh.find(e => e.t.includes('“')) || fresh[fresh.length - 1] : null;
-  return { entry };
+  return { lines: S.today.filter(e => (e.id || 0) > id0) };
 }
 const dayOver = (S: GameState) => S.slot >= 3;
 // The day only ends by itself once nobody is left who could still do something: your own actions are spent and
