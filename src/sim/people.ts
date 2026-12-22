@@ -1,12 +1,13 @@
 import type { Doing } from '../offer.ts';
 import type { GameState } from '../types.ts';
 import { T } from '../tuning.ts';
+import { onceADay } from './turn.ts';
 import { LOCS } from '../content/places.ts';
 import { FAVOURS, INTEL, NPCS } from '../content/people.ts';
 import { CORNERS, CORNER_LOC, CREWS, FIRMS } from '../content/world.ts';
 import { RACKETS } from '../content/rackets.ts';
 import { N, isOut, keys, regard, short } from '../state.ts';
-import { addFact, chance, dateShort, factText, heat, log, pick, tagGot } from '../core.ts';
+import { addFact, chance, dateShort, factSince, factText, heat, log, pick, tagGot } from '../core.ts';
 import { SCARED, aboutYou, memLine, say, stillTrue } from '../reveal.ts';
 import { knowFace } from './police.ts';
 import { has_mem, remember, spread, trimMem } from './memory.ts';
@@ -181,7 +182,7 @@ function ask(S: GameState, id: NpcId) {
   if (hid.length && chance(S, 'people', 0.45)) {
     const k = pick(S, 'people', hid);
     S.facts[k].known = true;
-    log(S, { k: 'policeKnow', who: id, knows: factText(S, k) }, 'bad');
+    log(S, { k: 'policeKnow', who: id, knows: factText(S, k), since: factSince(S, k) }, 'bad');
     return;
   }
   log(S, { k: 'intel', who: id, said: INTEL[id] && stillTrue(S, INTEL[id]) ? INTEL[id] : 'Nothing worth telling.' });
@@ -345,6 +346,7 @@ function pacts(S: GameState, id: NpcId): Action[] {
   if (FAVOURS[id])
     A.push({
       l: { k: 'favour', who: id, met: !!x.met, lets: !!letsYouHelp(S, id) },
+      once: 'favour:' + id,
       ok: () => letsYouHelp(S, id) && S.cash >= FAVOURS[id]![2],
       run: () => favour(S, id)
     });
@@ -396,7 +398,7 @@ function pacts(S: GameState, id: NpcId): Action[] {
     run: () => threaten(S, id)
   });
   A.unshift(...askActs(S, id));
-  return A;
+  return A.map(a => onceADay(S, a));
 }
 
 // Each night, people act on how they feel.
@@ -423,7 +425,7 @@ function npcDay(S: GameState): Said[] {
       if (hid.length) {
         const k = pick(S, 'people', hid);
         S.facts[k].known = true;
-        aboutYou(news, [short(id), { k: 'warnKnows', knows: factText(S, k) }]);
+        aboutYou(news, [short(id), { k: 'warnKnows', knows: factText(S, k), since: factSince(S, k) }]);
       }
     }
     if (g <= -5 && (has(id, 'talkative') || has(id, 'greedy')) && chance(S, 'people', 0.2))

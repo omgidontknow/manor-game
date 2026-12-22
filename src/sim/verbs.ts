@@ -20,6 +20,7 @@ import { NPCS } from '../content/people.ts';
 import { CORNERS } from '../content/world.ts';
 import { ACTS, ORDERS, ORDER_JOB } from '../content/jobs.ts';
 import { HOME_ACTS } from '../content/homes.ts';
+import { FACTS } from '../content/facts.ts';
 import { exRate } from '../content/money.ts';
 import { MEMS } from '../content/memories.ts';
 import { BUYERS } from '../content/boroughs.ts';
@@ -45,6 +46,8 @@ import {
 import { trueTalk } from '../reveal.ts';
 import { has_mem, remember, spread } from './memory.ts';
 import { runJob } from './jobs.ts';
+// The clues the police hold that describe how you look (content/facts.ts: look).
+const lookFacts = (S: GameState) => Object.keys(S.facts).filter(k => FACTS[k] && FACTS[k].look);
 import { present } from './arches.ts';
 import { firmIsYours, firmMembers } from './firm.ts';
 import { forBernie, forBuyer, soldOrderElsewhere } from './tips.ts';
@@ -99,7 +102,8 @@ const NEEDS: Record<string, (...a: any[]) => boolean> = {
   bossKnowsYou: (S: GameState, gate: string) => aw(S, S.ar.boss) >= byName(T.gates)[gate],
   archesCorner: (S: GameState) => Object.values(S.ar.corners).includes('arches'),
   stashHas: (S: GameState) => S.stash.goods.length > 0 || S.stash.supply > 0,
-  hoodieKnown: (S: GameState) => !!(S.facts.hoodie && S.facts.hoodie.known),
+  hoodieKnown: (S: GameState) => lookFacts(S).some(k => S.facts[k].known),
+  cutWouldHelp: (S: GameState) => lookFacts(S).some(k => S.facts[k].known && !S.facts[k].cut),
   homeHas: (S: GameState) => S.hs.goods.length > 0 || S.hs.supply > 0,
   homeRoom: (S: GameState) => homeRoom(S) > 0,
   inDebt: (S: GameState) => S.debt > 0,
@@ -265,15 +269,34 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
         ])
       });
   },
+  // A whole new look (clothes and a cut): every description of how you look that the police hold stops fitting, and
+  // officers are half as sure of your face.
   shakeDescription: (S: GameState) => {
-    delete S.facts.hoodie;
+    lookFacts(S).forEach(k => delete S.facts[k]);
     keys(NPCS)
       .filter(id => NPCS[id].police)
       .forEach(id => {
         N(S, id).fam = (N(S, id).fam || 0) / 2;
       });
   },
+  // A fresh cut alone: each description the police hold fits a little less (once per description), and officers are
+  // a bit less sure of your face. Works whether or not you know what they have.
+  freshCut: (S: GameState) => {
+    lookFacts(S)
+      .filter(k => !S.facts[k].cut)
+      .forEach(k => {
+        S.facts[k].cut = true;
+        S.facts[k].w -= T.police.cutEase;
+        if (S.facts[k].w <= 0) delete S.facts[k];
+      });
+    keys(NPCS)
+      .filter(id => NPCS[id].police)
+      .forEach(id => {
+        N(S, id).fam = (N(S, id).fam || 0) * T.police.cutFace;
+      });
+  },
   ifHoodieKnown: (S: GameState, c, yes, no) => runEffects(S, NEEDS.hoodieKnown(S) ? yes : no, c),
+  ifCutHelps: (S: GameState, c, yes, no) => runEffects(S, NEEDS.cutWouldHelp(S) ? yes : no, c),
   train: (S: GameState) => {
     S.fit = Math.min(5, (S.fit || 0) + 1);
   },
@@ -475,7 +498,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
   }
 };
 // Verbs that need the context (who did it, what it paid) take it first.
-const CTX = new Set(['say', 'chance', 'ifSelf', 'seenBy', 'ifHoodieKnown', 'gotOrder']);
+const CTX = new Set(['say', 'chance', 'ifSelf', 'seenBy', 'ifHoodieKnown', 'ifCutHelps', 'gotOrder']);
 function runEffects(S: GameState, list: Clause[] | undefined, c?: EffectCtx) {
   c = c || {};
   (list || []).forEach(([v, ...a]) => {
@@ -515,6 +538,7 @@ function compile(src: ActionSrc | Action): Action {
     ok: def.needs ? (S: GameState) => meets(S, def.needs) : undefined,
     hint: hintFor(def.hint, def.h),
     free: def.free,
+    ...(def.once ? { once: 'act:' + def.l } : {}),
     run: (S: GameState) => runEffects(S, def.do, { dice: 'jobs' })
   };
 }

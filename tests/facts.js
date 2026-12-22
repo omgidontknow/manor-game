@@ -168,7 +168,7 @@ function check(R_) {
     [{ k: 'ownPromise', who: 'taz', ok: true }, 'Taz takes your word. For now.'],
     [
       { k: 'ownPromise', who: 'taz', ok: false },
-      "Taz doesn't know you well enough to take your word. The Arches will come for you."
+      "Taz doesn't think enough of you to take your word. The Arches will come for you."
     ],
     [{ k: 'archesBoss', who: 'shona' }, 'Shona runs the Arches now.'],
     [{ k: 'walkedFrom', who: 'dex', next: 'shona' }, "Dex won't work for Shona and has walked away."],

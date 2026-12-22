@@ -44,7 +44,14 @@ const daysAgo = (day: number, d: number) => {
   if (t.getUTCMonth() === now.getUTCMonth()) return 'earlier this month';
   return `back in ${MONN[t.getUTCMonth()]}`;
 };
+// How long something has been known, roughly, as someone would say it: "since yesterday", "since last Tuesday",
+// "for a couple of weeks", "since March".
+const heldSince = (day: number, d: number) => {
+  const a = daysAgo(day, d);
+  if (a === 'a couple of weeks back') return 'for a couple of weeks';
+  return 'since ' + a.replace(/^on /, '').replace(/^back in /, '');
+};
 // A thing by name: "the phone", "the laptop".
 const theItem = (g: { n: string; k: string }) =>
   g.k === 'phone' ? 'the phone' : `the ${g.n.charAt(0).toLowerCase() + g.n.slice(1)}`;
-export { theItem, money, CAL_START, DAYN, MONN, dateOf, dateShort, dateLong, weekdayOf, ordinal, daysAgo };
+export { heldSince, theItem, money, CAL_START, DAYN, MONN, dateOf, dateShort, dateLong, weekdayOf, ordinal, daysAgo };

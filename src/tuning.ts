@@ -11,6 +11,8 @@ const T = {
     warnOdds: 0.8, // chance a night that the signs or a warning reach you
     rearrestAfter: 7, // days after a release under investigation before Webb can come again
     lieLowCool: 2, // extra points police attention fades everywhere on a night you lie low
+    cutEase: 1, // a fresh cut takes this off each description of your look the police hold (once each)
+    cutFace: 0.75, // ...and officers are this sure of your face afterwards
     searchMax: 0.3, // stop-and-search chance never exceeds this
     searchPerAttention: 0.02, // per point of attention on the spot
     searchPerFamiliarity: 0.035 // per point of the patrolling officer's familiarity with your face
@@ -143,6 +145,7 @@ const T = {
     textCloseness: 3,
     textsPerNight: 1,
     textChance: 0.15, // burner texts: who's close enough to text you, and how often
+    lowStock: 2, // deals or fewer: a corner worker's "need more stock" text is true
     catchUp: 3 // news you hear when you go looking for it (a pint, hanging about)
   },
   news: {

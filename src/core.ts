@@ -1,6 +1,18 @@
 // Hooks the interface fills in. The rules call these; they never touch the screen themselves.
 import { T } from './tuning.ts';
-import { money, CAL_START, DAYN, MONN, dateOf, dateShort, dateLong, weekdayOf, ordinal, daysAgo } from './words.ts';
+import {
+  money,
+  CAL_START,
+  DAYN,
+  MONN,
+  dateOf,
+  dateShort,
+  dateLong,
+  weekdayOf,
+  ordinal,
+  daysAgo,
+  heldSince
+} from './words.ts';
 import { LOCS } from './content/places.ts';
 import { FACTS } from './content/facts.ts';
 import { byName, keys, regard } from './state.ts';
@@ -200,9 +212,15 @@ function addFact(S: GameState, k: string, known?: boolean, text?: Words) {
   if (/^(grass|named)-/.test(k) && !f) knowAddress(S, 2);
   if (f) {
     f.w += 1;
+    f.last = S.day;
     if (known) f.known = true;
   } else S.facts[k] = { w: FACTS[k] ? FACTS[k].w : 3, known: !!known, day: S.day, ...(text ? { t: text } : {}) };
 }
+// Roughly how long the police have had a fact, counted from the last time it was added to.
+const factSince = (S: GameState, k: string) => {
+  const f = S.facts[k];
+  return f && f.day != null ? heldSince(S.day, f.last ?? f.day) : undefined;
+};
 const boroOfLoc = (loc: PlaceId) => (LOCS[loc] && LOCS[loc].b) || 'kf';
 // Heat is where you've been seen: police come where it's high. (Overall and per-borough attention were kept
 // too, but nothing ever read them; they went in step 5.)
@@ -210,6 +228,7 @@ function heat(S: GameState, loc: PlaceId, amount: number) {
   S.area[loc] = Math.min(20, (S.area[loc] || 0) + amount);
 }
 export {
+  factSince,
   ARREST_AT,
   WARN_AT,
   KEY,

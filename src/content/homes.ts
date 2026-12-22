@@ -152,6 +152,7 @@ const HOME_ACTS = [
   },
   {
     l: 'Change your look',
+    once: 1,
     h: '£30. Ditch the hoodie, new trainers, a haircut',
     needs: [['cash', 30], ['hoodieKnown']],
     hint: [

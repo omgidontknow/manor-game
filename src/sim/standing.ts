@@ -21,6 +21,7 @@ import { homeLoc, homeOffers } from './home.ts';
 import { orderActs } from './verbs.ts';
 import { racketActs } from './own.ts';
 import { vanActs } from './kostas.ts';
+import { onceADay } from './turn.ts';
 import type { Action, BoroughId, BossId, FirmId, NpcId, NpcState, PlaceId, Said } from '../types.ts';
 
 const aw = (S: GameState, id: BossId) => (id !== 'you' && S.npc && S.npc[id] && S.npc[id].aw) || 0;
@@ -174,7 +175,7 @@ const actsFor = (S: GameState, id: PlaceId): Action[] =>
       id === homeLoc(S) ? HOME_ACTS : []
     )
     .filter(a => !(a.hide && a.hide(S))) // an action that makes no sense right now isn't shown
-    .map(a => (a.label ? { ...a, l: a.label(S) } : a)); // an action that makes no sense right now isn't shown
+    .map(a => onceADay(S, a.label ? { ...a, l: a.label(S) } : a));
 export {
   aw,
   hear,

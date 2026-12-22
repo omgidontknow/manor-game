@@ -325,6 +325,25 @@ function drawMap() {
 // placed most useful first (where you are, home, live tips, places you've been, the rest), each trying eight spots round
 // its dot and taking the first that overlaps nothing already drawn, or else the one that overlaps least. If any name
 // had to overlap, the whole map tries again a size smaller (down to two steps), and keeps the clearest result.
+// A name's width as drawn, measured in the labels' own font (it changes with the look), not guessed from how many
+// letters it has: a guess runs short on wide names and they end up over each other. Per pixel of font size.
+const ruler = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
+const widths = new Map<string, number>();
+function nameWidth(s: string, f: number): number {
+  const probe = document.querySelector('#map .loc text'),
+    cs = probe ? getComputedStyle(probe) : null,
+    font = `${cs ? cs.fontWeight : 600} 100px ${cs ? cs.fontFamily : 'Barlow, sans-serif'}`,
+    key = font + '|' + s;
+  let w = widths.get(key);
+  if (w == null) {
+    if (!ruler) return s.length * f * 0.56;
+    ruler.font = font;
+    w = ruler.measureText(s).width / 100;
+    if (document.fonts && document.fonts.status === 'loaded') widths.set(key, w); // not cached until the font's in
+  }
+  return w * f + 3; // and the outline drawn round it
+}
+
 // Returns {id:{x,y,a,fs}} with each name's anchor point and the size.
 function labelPlan(
   seen: PlaceId[],
@@ -354,8 +373,8 @@ function labelPlan(
   const over = (a: number[], b: number[]) =>
     Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
   const spots = (l: Place, f: number): Spot[] => {
-    const w = (l.s || l.n).length * f * 0.56,
-      h = f * 1.15,
+    const w = nameWidth(l.s || l.n, f),
+      h = f * 1.45, // as tall as the text draws, top of the capitals to the tails of g and y (and a hair more)
       g = 11 * k,
       dy = f * 0.35;
     const at: [string, number, number][] = [
@@ -382,10 +401,10 @@ function labelPlan(
       fs: f,
       b:
         a === 'start'
-          ? [x, y - f * 0.9, x + w, y - f * 0.9 + h]
+          ? [x, y - f * 1.07, x + w, y - f * 1.07 + h]
           : a === 'end'
-            ? [x - w, y - f * 0.9, x, y - f * 0.9 + h]
-            : [x - w / 2, y - f * 0.9, x + w / 2, y - f * 0.9 + h]
+            ? [x - w, y - f * 1.07, x, y - f * 1.07 + h]
+            : [x - w / 2, y - f * 1.07, x + w / 2, y - f * 1.07 + h]
     }));
   };
   const plan = (f: number) => {
@@ -413,9 +432,9 @@ function labelPlan(
         }
       }
       best = best!; // every place has spots
-      // A label with no clear spot is left off rather than drawn over another, unless it's the place you've picked or
-      // your home: the dot is still there, and picking it shows its name.
-      if (hit(best.b) > 0 && rank(id) > 1) {
+      // A label with no clear spot is left off rather than drawn over another (even your home's), unless it's the
+      // place you've picked: the dot is still there, and picking it shows its name.
+      if (hit(best.b) > 0 && rank(id) > 0) {
         clash++;
         return;
       }

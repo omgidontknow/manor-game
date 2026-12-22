@@ -82,6 +82,7 @@ export {
   endDay,
   exRate,
   factText,
+  factSince,
   fam,
   favour,
   feel,

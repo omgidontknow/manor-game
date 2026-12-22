@@ -394,6 +394,7 @@ const ACTS = {
     },
     {
       l: 'Ask around about the police',
+      once: 1,
       h: '£15 in drinks. Find out what they know about you',
       needs: [['cash', 15]],
       do: [
@@ -461,6 +462,7 @@ const SALT_ACTS = {
     },
     {
       l: 'Ask around about the police',
+      once: 1,
       h: '£15 in drinks',
       needs: [['cash', 15]],
       do: [
@@ -610,33 +612,36 @@ const SALT_ACTS = {
   ]
 } satisfies Partial<Record<PlaceId, ActionSrc[]>>;
 const ASH_ACTS = {
-  cafe: [{ l: 'Read the Thamesford Gazette', h: 'Free. The crime pages are usually right', do: [['gazette']] }],
+  cafe: [
+    { l: 'Read the Thamesford Gazette', once: 1, h: 'Free. The crime pages are usually right', do: [['gazette']] }
+  ],
   barber: [
     {
       l: 'Get a fresh cut',
+      once: 1,
       needs: [['cash', 15]],
       hint: [
-        [['hoodieKnown'], '£15. Shakes off the description the police have'],
+        [['cutWouldHelp'], '£15. The description the police have will fit you a bit less'],
         [null, '£15. Kwame talks while he cuts']
       ],
       do: [
         ['spend', 15],
         ['meet', 'kwame'],
         ['remember', 'kwame', 'regular-in-the-chair', 1, 'money', { t: 0.4 }],
+        // what the cut does to a description works either way; you only hear about it if you know they have one
         [
-          'ifHoodieKnown',
-          [
-            ['shakeDescription'],
-            ['say', "New cut, new look. The description the police have doesn't fit any more.", 'good']
-          ],
+          'ifCutHelps',
+          [['say', 'New cut. The description the police have fits you a bit less now.', 'good']],
           [['gossip', 'ash']]
-        ]
+        ],
+        ['freshCut']
       ]
     }
   ],
   gym: [
     {
       l: 'Train at Shah Fitness',
+      once: 1,
       needs: [['cash', 10]],
       hint: '£10. Fitter people get hit back less. Fitness {fit}/5',
       do: [

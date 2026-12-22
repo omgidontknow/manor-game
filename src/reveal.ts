@@ -113,7 +113,9 @@ function memNote(S: GameState, m: Memory) {
   const n: string[] = [];
   if (m.rep) n.push(m.rep === 2 ? 'the second time' : `the ${nth(m.rep)} time${(m.wk ?? 0) >= 2 ? ' this week' : ''}`);
   if (m.after) n.push(`only ${ago(m.d - m.after.d)} after ${lc(memText(m.after))}`);
-  if (m.amends != null) n.push(`after what happened ${dayAgo(S, m.amends)}`);
+  // Making up for a hurt says which one, not only when: "after what happened last Saturday: robbed my laundrette".
+  if (m.amends != null)
+    n.push(`after what happened ${dayAgo(S, m.amends)}${m.amendsOf ? `: ${lc(memText(m.amendsOf))}` : ''}`);
   return n.join('; ');
 }
 const dayName = (S: GameState, d: number) => (d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : dateShort(d));

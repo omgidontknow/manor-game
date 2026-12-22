@@ -2045,6 +2045,145 @@ function main() {
   );
   ok(tc > gc, 'varied play should end better off than grinding');
   ok(tc > 0, 'varied play should stay solvent');
+  console.log('"Make your move" says what is missing');
+  {
+    // The gate is how much of a name you are to the boss, not how close you are: warm with Shona or not, the hint
+    // never says she barely knows you.
+    const M = load();
+    const h = M.MENU.coup({ k: 'coup', boss: 'shona', known: false, with_: [], against: [] }).h;
+    ok(/not enough of a name/.test(h) && !/barely knows/.test(h), 'the hint should say what is missing: ' + h);
+  }
+
+  console.log('Texts only claim what happened');
+  {
+    // Jaz is in your crew and close. "Sorted. Same again tomorrow?" only comes on a night a job of Jaz's came off;
+    // "Bit lively tonight, police about" only when the police are thick where Jaz is.
+    const M = load();
+    M.loadState({}, null, 21);
+    const S = M.S;
+    S.burner = S.day + 30;
+    S.npc.jaz.crew = 1;
+    M.T.character.textChance = 1;
+    M.T.character.textCloseness = -99;
+    const sent = () => {
+      const news = [];
+      M.textDay(news);
+      return news.filter(n => n[0] === M.short('jaz')).map(n => n[1]);
+    };
+    const quiet = [];
+    for (let i = 0; i < 60; i++) quiet.push(...sent());
+    ok(
+      quiet.length > 0 && !quiet.some(t => /^Sorted|police about/.test(t)),
+      'with nothing done and no police about, no claims: ' + [...new Set(quiet)]
+    );
+    S.today.push({ f: { k: 'crewRun', by: 'jaz', cash: 50, wary: '' }, c: 'good', id: 999 });
+    const busy = [];
+    for (let i = 0; i < 60; i++) busy.push(...sent());
+    ok(
+      busy.some(t => /^Sorted/.test(t)),
+      'after a job of theirs came off, "Sorted" can come'
+    );
+  }
+
+  console.log('Making up for something says what it was');
+  {
+    // You robbed Maureen's laundrette, then helped her: what she remembers says which hurt the help made up for.
+    const M = load();
+    M.loadState({}, null, 21);
+    const S = M.S;
+    S.day = 3;
+    M.remember('maureen', 'robbed-my-laundrette', 2, 'threat', { t: -1 });
+    S.day = 6;
+    M.remember('maureen', 'you-helped-me-out', 2, 'favour', { t: 1.5 }, { a: { did: 'Fixed my broken dryer' } });
+    const m = S.npc.maureen.mem.find(x => x.tag === 'amends');
+    const t = m && M.memLine('maureen', m);
+    ok(t && /after what happened .*: robbed my laundrette/i.test(t), 'the amends should name the hurt: ' + t);
+  }
+
+  console.log('Some things once a day');
+  {
+    // Every action marked once a day: done once, it's greyed with "Done for today", taking it again does nothing,
+    // and it's back the next morning. Checked on every such place action and on a favour.
+    const M = load();
+    M.loadState({}, null, 21);
+    const S = M.S,
+      L = a => (typeof a.l === 'string' ? a.l : a.l.k);
+    let n = 0;
+    for (const loc of Object.keys(M.ACTS)) {
+      for (const a0 of M.actsFor(loc).filter(a => a.once)) {
+        n++;
+        S.did = [];
+        S.slot = 0;
+        S.cash = 500;
+        S.loc = S.sel = loc;
+        const a = M.actsFor(loc).find(x => x.once === a0.once);
+        if (a.ok && !a.ok(S)) continue; // needs something else first (a known description); the rule is the same
+        M.takeAction(a);
+        const b = M.actsFor(loc).find(x => x.once === a0.once);
+        ok(!b.ok(S) && b.hint(S) === 'Done for today', `${loc} ${L(a)}: should be greyed, done for today`);
+        S.slot = 0;
+        ok(M.takeAction(b) === null, `${loc} ${L(a)}: taking it twice in a day should do nothing`);
+      }
+    }
+    ok(n >= 5, `expected the once-a-day actions to be found, got ${n}`);
+  }
+
+  console.log('Warnings say roughly how long the police have had it');
+  {
+    // A clue first added on day 1 and again on day 3, told on day 17: "for a couple of weeks" (from the last time).
+    const M = load();
+    M.loadState({}, null, 21);
+    const S = M.S;
+    S.day = 1;
+    M.addFact('hoodie', false);
+    S.day = 3;
+    M.addFact('hoodie', false);
+    S.day = 17;
+    const t = M.lineText({ f: { k: 'warnKnows', knows: M.factText('hoodie'), since: M.factSince('hoodie') } });
+    ok(/They've had it for a couple of weeks\.$/.test(t), 'the warning should say roughly since when: ' + t);
+    S.day = 4;
+    ok(M.factSince('hoodie') === 'since yesterday', 'a day later: ' + M.factSince('hoodie'));
+  }
+
+  console.log('A fresh cut blurs the description, known or not');
+  {
+    // The police hold "someone in a grey hoodie" and you don't know. A cut at Kwame's still makes it fit you less
+    // (once), and says nothing about the police; knowing, it tells you so. A whole new look removes it.
+    const M = load();
+    M.loadState({}, null, 21);
+    const S = M.S,
+      L = a => (typeof a.l === 'string' ? a.l : ''),
+      cut = () => {
+        S.slot = 0;
+        S.did = []; // each cut on a new day (a cut is once a day)
+        S.cash = 100;
+        S.loc = S.sel = 'barber';
+        if (!S.seen.includes('barber')) S.seen.push('barber');
+        const n0 = S.today.length;
+        M.takeAction(M.actsFor('barber').find(a => /fresh cut/.test(L(a))));
+        return S.today
+          .slice(n0)
+          .map(l => M.lineText(l))
+          .join(' ');
+      };
+    M.addFact('hoodie', false);
+    S.npc.webb.fam = 4;
+    const said = cut();
+    ok(
+      S.facts.hoodie && S.facts.hoodie.w === 1 && S.facts.hoodie.cut,
+      `a cut should take 1 off the unknown description: ${JSON.stringify(S.facts.hoodie)}`
+    );
+    ok(!/police|description/i.test(said), `not knowing, the cut shouldn't mention the police: ${said}`);
+    ok(Math.abs(S.npc.webb.fam - 4 * M.T.police.cutFace) < 1e-9, 'officers should be less sure of your face');
+    cut();
+    ok(S.facts.hoodie && S.facts.hoodie.w === 1, 'a second cut does nothing more to the same description');
+    M.addFact('hoodie', true);
+    delete S.facts.hoodie.cut;
+    ok(/description the police have/.test(cut()), 'knowing, the cut tells you the description fits less');
+    M.runEffects([['shakeDescription']], {});
+    ok(!S.facts.hoodie, 'a whole new look removes the description');
+  }
+
   console.log('A tip, the job and the sale are one line');
   {
     // Jaz tips you, you take the scooter, Bernie buys it the same day. The sale joins the line that got the scooter,

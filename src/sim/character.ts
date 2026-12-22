@@ -11,7 +11,8 @@ import { N, isOut, keys, regard, short } from '../state.ts';
 import { chance, dateShort, dayAgo, fillDays, log, pick } from '../core.ts';
 import { memText } from '../reveal.ts';
 import { BAD, GOOD, memTop, remember } from './memory.ts';
-import { cornerOf } from './people.ts';
+import { cornerOf, locOf } from './people.ts';
+import { streetLevel } from '../reveal.ts';
 import { present } from './arches.ts';
 import { closeness } from './news.ts';
 import { recallSaid } from './speech.ts';
@@ -92,6 +93,13 @@ function askActs(S: GameState, id: NpcId): Action[] {
 }
 
 // Burner texts: only if you have a burner. From whoever you're closest to, in their mood.
+// What makes a text that claims something true, for the person sending it tonight.
+const TEXT_TRUE: Record<string, (S: GameState, id: NpcId) => boolean> = {
+  ranToday: (S, id) => S.today.some(l => l.f && l.f.k === 'crewRun' && l.f.by === id), // a job of yours came off
+  policeNear: (S, id) => streetLevel(S.area[locOf(S, id)] || 0) >= 2,
+  quietHere: (S, id) => streetLevel(S.area[locOf(S, id)] || 0) === 0,
+  lowStock: S => S.supply <= T.character.lowStock
+};
 function textDay(S: GameState, news: Said[]) {
   if (!(S.burner > S.day)) return;
   const cands = keys(NPCS).filter(
@@ -120,7 +128,10 @@ function textDay(S: GameState, news: Said[]) {
                 ? TEXTS.cold
                 : null;
     if (!pool) continue;
-    const fresh = pool.filter(l => !news.some(n => n[1] === l));
+    const fresh = pool
+      .filter(l => typeof l === 'string' || TEXT_TRUE[l[1]](S, id))
+      .map(l => (typeof l === 'string' ? l : l[0]))
+      .filter(l => !news.some(n => n[1] === l));
     if (!fresh.length) continue;
     news.push([short(id), pick(S, 'words', fresh), { direct: 1, w: 1, channel: 'text', until: S.day + 1 }]);
     sent++;

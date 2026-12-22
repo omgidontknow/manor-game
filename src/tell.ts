@@ -62,7 +62,8 @@ const TELL: Tellers = {
   helped: f => `${f.did}. ${q(f.who, f.said)}`,
   noTell: f => q(f.who, 'Why would I tell you anything?'),
   jazSully: () => "Jaz: “Sully's been talking to PC Reid about you. I'm sorry, mate.”",
-  policeKnow: f => q(f.who, `Word is the police know this: ${known(f.knows)}.`),
+  policeKnow: f =>
+    q(f.who, `Word is the police know this: ${known(f.knows)}.${f.since ? ` They've had it ${f.since}.` : ''}`),
   intel: f => q(f.who, f.said),
   jazNo: () => 'Jaz: “After what you did to Kai? No chance.”',
   recruit: f => (f.yes ? `${short(f.who)} is in. “${f.said}” You can send them on jobs now.` : q(f.who, f.said)),
@@ -82,7 +83,8 @@ const TELL: Tellers = {
   askAround: f => `${f.lead}${known(f.knows)}.”`,
   gazetteKnows: f =>
     `A Gazette story about a police operation in Kilnfield. Reading between the lines, they know: ${known(f.knows)}.`,
-  warnKnows: f => `Watch yourself. Word is the police know this: ${known(f.knows)}.`,
+  warnKnows: f =>
+    `Watch yourself. Word is the police know this: ${known(f.knows)}.${f.since ? ` They've had it ${f.since}.` : ''}`,
   pikeKnows: f => `Heard Pike talking. They know this: ${known(f.knows)}.`,
   crawling: f => `${LOCS[f.at].n}'s crawling with police. Someone's been taking the mick there.`,
   askingAfter: f => `${short(f.who)} was asking after you at ${LOCS[f.at].n}.`,
@@ -252,7 +254,7 @@ const TELL: Tellers = {
   ownPromise: f =>
     f.ok
       ? `${short(f.who)} takes your word. For now.`
-      : `${short(f.who)} doesn't know you well enough to take your word. The Arches will come for you.`,
+      : `${short(f.who)} doesn't think enough of you to take your word. The Arches will come for you.`,
   archesBoss: f => `${short(f.who)} runs the Arches now.`,
   walkedFrom: f => `${short(f.who)} won't work for ${short(f.next)} and has walked away.`,
   staysOn: f => `${short(f.who)} stays on, for now. Watch that space.`,

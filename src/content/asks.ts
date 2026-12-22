@@ -177,7 +177,9 @@ const ASKS: Partial<Record<NpcId, AskDef[]>> = {
   ]
 };
 // Burner texts: short messages from people you're close to. Picked by how they feel about you, or by their place in your crew.
-const TEXTS = {
+// A text that says something happened is sent only when it did: [words, the condition that makes it true]
+// (sim/character.ts TEXT_TRUE). Plain strings claim nothing and can be sent any night.
+const TEXTS: Record<string, (string | [string, string])[]> = {
   warm: [
     'You about later?',
     "Pint at the Crown if you're around",
@@ -186,11 +188,15 @@ const TEXTS = {
     'Keep your head down this week yeah'
   ],
   crew: [
-    'Sorted. Same again tomorrow?',
-    "Someone was asking for you. Didn't like the look of him",
-    'Bit lively tonight, police about'
+    ['Sorted. Same again tomorrow?', 'ranToday'],
+    ['Bit lively tonight, police about', 'policeNear'],
+    "Shout if there's work",
+    'Here if you need me'
   ],
-  corner: ['All quiet on the corner', 'Need more stock soon', 'Busy one tonight. Good money'],
+  corner: [
+    ['All quiet on the corner', 'quietHere'],
+    ['Need more stock soon', 'lowStock']
+  ],
   cold: [
     "You've got a nerve",
     "Don't come round here",

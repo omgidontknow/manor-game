@@ -10,8 +10,20 @@ import { isBoss } from './boss.ts';
 import { EVENTS } from './stories.ts';
 import type { Action } from '../types.ts';
 
+// Once-a-day actions (a haircut, the same paper, a favour): done today, they're greyed with the reason until morning.
+const doneToday = (S: GameState, a: Action) => !!a.once && (S.did || []).includes(a.once);
+const onceADay = (S: GameState, a: Action): Action =>
+  a.once
+    ? {
+        ...a,
+        ok: (s: GameState) => !doneToday(s, a) && (!a.ok || a.ok(s)),
+        hint: (s: GameState) =>
+          doneToday(s, a) ? 'Done for today' : typeof a.hint === 'function' ? a.hint(s) : a.hint || a.h
+      }
+    : a;
 function takeAction(S: GameState, a: Action | undefined) {
-  if (!a || (a.ok && !a.ok(S))) return null;
+  if (!a || (a.ok && !a.ok(S)) || (a && doneToday(S, a))) return null;
+  if (a.once) (S.did = S.did || []).push(a.once);
   if (a.free) {
     S.actFrom = S.logN || 0;
     S.actN = (S.actN || 0) + 1;
@@ -54,4 +66,4 @@ function chooseEvent(S: GameState, i: number) {
   S.event = null;
   return out;
 }
-export { takeAction, dayOver, crewCanWork, dayDone, chooseEvent };
+export { onceADay, doneToday, takeAction, dayOver, crewCanWork, dayDone, chooseEvent };

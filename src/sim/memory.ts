@@ -81,6 +81,7 @@ function remember(S: GameState, id: NpcId, k: string, w: number, kind: string, d
       e.refs.push(hurt.id);
       e.tag = 'amends';
       e.amends = hurt.d;
+      e.amendsOf = { k: hurt.k, ...(hurt.a ? { a: hurt.a } : {}) };
       hurt.soft = 1;
       hurt.w = Math.max(1, hurt.w - 1);
     }

@@ -125,7 +125,8 @@ const MENU: Menus = {
     return {
       l: `Make your move on ${b}`,
       h: !o.known
-        ? `${b} barely knows who you are. Nobody would follow you`
+        ? // the gate is how much of a name you are to the boss (what they've heard you've done), not how close you are
+          `You're not enough of a name yet. ${b} hasn't heard enough about you, and nobody would follow you`
         : `${o.with_.length ? `${names(o.with_)} would back you` : 'Nobody at the Arches would back you'}. ${o.against.length ? `${names(o.against)} would stand with ${b}` : `Nobody's sure they'd stand with ${b}`}`
     };
   },

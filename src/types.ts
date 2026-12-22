@@ -192,6 +192,7 @@ export interface ActionDef {
   do?: Clause[];
   say?: string;
   hideUnless?: Clause[];
+  once?: 1; // makes no sense twice in a day (a haircut, the same paper): greyed once done, until tomorrow
 }
 
 export interface JobDef {
@@ -286,6 +287,7 @@ export interface Action {
   compiled?: number;
   src?: Partial<ActionDef> & { job?: JobDef };
   do?: Clause[];
+  once?: string; // once a day: the key it's remembered by in S.did
   opp?: number; // a tip being acted on
   oppK?: string;
 }
@@ -363,6 +365,7 @@ export interface Memory {
   wk?: number;
   after?: { k: string; d: number; a?: MemoryArgs };
   amends?: number;
+  amendsOf?: { k: string; a?: Memory['a'] }; // the hurt it made up for, so the note can say what it was
   first?: number;
   wit?: NpcId[];
   cb?: number;
@@ -405,6 +408,8 @@ export interface Fact {
   known: boolean;
   day: number;
   t?: Words; // what it is, for facts made in play (a named grass, a pattern); else the content's words
+  cut?: boolean; // a description of your look that a fresh cut has already blurred
+  last?: number; // the last day it was added to (day: the first)
 }
 
 export interface Firm {
@@ -655,6 +660,7 @@ export interface GameState {
   order: { item: string; at: PlaceId; pay: number; got?: boolean; by?: NpcId } | null; // Bernie's order
   lastOrder?: string;
   today: LogLine[];
+  did?: string[]; // once-a-day things done today (Action.once), cleared each morning
   logN?: number;
   actN?: number;
   actFrom?: number;

@@ -34,7 +34,7 @@ export type Happened =
   | { k: 'helped'; who: NpcId; did: string; said: string }
   | { k: 'noTell'; who: NpcId }
   | { k: 'jazSully' }
-  | { k: 'policeKnow'; who: NpcId; knows: Words }
+  | { k: 'policeKnow'; who: NpcId; knows: Words; since?: string } // since: how long they've had it, roughly
   | { k: 'intel'; who: NpcId; said: string }
   | { k: 'jazNo' }
   | { k: 'recruit'; who: NpcId; said: string; yes: boolean }
@@ -46,7 +46,7 @@ export type Happened =
   | { k: 'dunn'; knows: Words | null }
   | { k: 'askAround'; lead: string; knows: Words } // lead: content's opening words, up to the open quote
   | { k: 'gazetteKnows'; knows: Words }
-  | { k: 'warnKnows'; knows: Words } // said: someone warns you what the police know
+  | { k: 'warnKnows'; knows: Words; since?: string } // said: someone warns you what the police know, and roughly since when
   | { k: 'pikeKnows'; knows: Words } // said: overheard from Pike
   | { k: 'crawling'; at: PlaceId } // said: a place is crawling with police
   | { k: 'askingAfter'; who: NpcId; at: PlaceId }

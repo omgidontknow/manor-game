@@ -157,6 +157,7 @@ const NIGHT: readonly NightSystem[] = [
       'day',
       'slot',
       'today',
+      'did',
       'start',
       'earned',
       'spent',
@@ -360,6 +361,7 @@ function dawn(S: GameState, n: Night) {
   S.day++;
   S.slot = Math.min(2, (n.arrest && !n.arrest.sol ? 1 : 0) + (n.stay === 'rough' ? 1 : 0));
   S.today = [];
+  S.did = [];
   S.start = S.cash;
   S.earned = 0;
   S.spent = 0;

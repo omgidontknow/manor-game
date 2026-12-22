@@ -7,6 +7,8 @@ import { arrestText, lineText, words } from '../tell.ts';
 import { $, wordList } from './dom.ts';
 import { dispatch } from './dispatch.ts';
 import { T } from '../tuning.ts';
+import { NPCS } from '../content/people.ts';
+import { N, keys } from '../state.ts';
 import { home } from '../sim/home.ts';
 import { render } from './render.tsx';
 
@@ -164,6 +166,17 @@ function seen(e: Event) {
 // rules work today; the numbers come from the game.
 let introAt = 0;
 const INTRO_KEY = 'manor-intro';
+// Who knows you so far, from the game: at the start, Jaz from school and Sully next door.
+function knownAtStart() {
+  const who = keys(NPCS)
+    .filter(id => N(S, id).met)
+    .map(id => `${NPCS[id].n}${id === 'sully' ? ' next door' : NPCS[id].role ? `, ${aRole(NPCS[id].role!)},` : ''}`);
+  const tail = 'Everyone you meet remembers what you do, and tells other people.';
+  return who.length
+    ? `${who.length > 1 ? who.slice(0, -1).join(' ') + ' and ' + who[who.length - 1] : who[0].replace(/,$/, '')} know${who.length > 1 ? '' : 's'} you. Nobody else round here does yet. ${tail}`
+    : `Nobody round here knows you yet. ${tail}`;
+}
+const aRole = (r: string) => (/^[aeiou]/i.test(r) ? 'an ' : 'a ') + r.charAt(0).toLowerCase() + r.slice(1);
 function Intro() {
   const h = home(S),
     every = T.money.rentEvery,
@@ -172,7 +185,7 @@ function Intro() {
         'Kilnfield',
         [
           `You've got a damp one-bed above a closed-down shop in Kilnfield, ${S.cash ? money(S.cash) : 'no money'} to your name, and rent of ${money(h ? h.rent : 120)} due every ${every}th night.`,
-          'Nobody round here knows you yet. Sully lives next door. Everyone you meet remembers what you do, and tells other people.',
+          knownAtStart(),
           'There are no scores. You find out where you stand from what people say and how they treat you.'
         ]
       ],

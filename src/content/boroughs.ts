@@ -1094,6 +1094,7 @@ const HARROW_ACTS = {
   church: [
     {
       l: 'Volunteer at the food bank',
+      once: 1,
       h: 'Free. Femi and the families notice',
       do: [
         ['meet', 'femi'],
