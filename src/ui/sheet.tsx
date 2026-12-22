@@ -12,28 +12,24 @@ import { render } from './render.tsx';
 type View = { k: 'report' } | { k: 'event' } | { k: 'told'; t: string } | null;
 let view: View = null;
 
+// The night's report, as cards you swipe or step through with Next: an arrest first, then the money, what happened
+// and the word on the street (a card with nothing to say is left out). A story waiting after the report is one more dot.
+let at = 0; // the card showing: only the screen keeps this
 function Report() {
   const r = S.report;
   if (!r) return null;
   const a = r.arrest;
-  return (
-    <>
-      <h2 id="rTitle">End of {dateLong(r.day)}</h2>
-      <p class="sub">
-        {a
-          ? 'A bad night.'
-          : r.end > r.start
-            ? 'A decent day.'
-            : r.end < r.start
-              ? 'Down on the day.'
-              : 'Nothing gained, nothing lost.'}
-      </p>
-      {a ? (
-        <div class="word" style={{ borderColor: 'var(--brick)' }}>
-          <small>Arrested</small>
-          <p>{arrestText(a).join(' ')}</p>
-        </div>
-      ) : null}
+  const cards = [
+    a ? (
+      <section class="rcard arrest" aria-label="Arrested">
+        <h3>Arrested</h3>
+        {arrestText(a).map(t => (
+          <p>{t}</p>
+        ))}
+      </section>
+    ) : null,
+    <section class="rcard" aria-label="The money">
+      <h3>The money</h3>
       <table>
         <tbody>
           <tr>
@@ -81,12 +77,20 @@ function Report() {
           ) : null}
         </tbody>
       </table>
-      <h3 style={{ fontSize: '22px' }}>What happened</h3>
-      <ul>
-        {r.lines.length ? r.lines.map(l => <li class={l.c}>{lineText(l)}</li>) : <li class="empty">Nothing much.</li>}
-      </ul>
-      <div class="word">
-        <small>Word on the street</small>
+    </section>,
+    r.lines.length ? (
+      <section class="rcard" aria-label="What happened">
+        <h3>What happened</h3>
+        <ul>
+          {r.lines.map(l => (
+            <li class={l.c}>{lineText(l)}</li>
+          ))}
+        </ul>
+      </section>
+    ) : null,
+    wordList(r.word).length ? (
+      <section class="rcard word" aria-label="Word on the street">
+        <h3>Word on the street</h3>
         {wordList(r.word).map(w =>
           w[2] === 'line' ? (
             <p>{words(w[1])}</p>
@@ -98,14 +102,60 @@ function Report() {
             </p>
           )
         )}
+      </section>
+    ) : null
+  ].filter(Boolean);
+  const n = cards.length,
+    dots = n + (S.event ? 1 : 0);
+  at = Math.min(at, n - 1);
+  return (
+    <>
+      <h2 id="rTitle">End of {dateLong(r.day)}</h2>
+      <p class="sub">
+        {a
+          ? 'A bad night.'
+          : r.end > r.start
+            ? 'A decent day.'
+            : r.end < r.start
+              ? 'Down on the day.'
+              : 'Nothing gained, nothing lost.'}
+      </p>
+      <div class="rcards" id="rCards" onScroll={seen}>
+        {cards}
       </div>
-      <div class="btns">
-        <button class="go" id="closeR" onClick={closeReport}>
+      <div class="btns rfoot">
+        <p class="dots" aria-label={`Card ${at + 1} of ${dots}`}>
+          {Array.from({ length: dots }, (_, i) => (
+            <i class={i === at ? 'on' : i >= n ? 'story' : ''} />
+          ))}
+        </p>
+        <button class="go" id="closeR" onClick={next}>
           Next
         </button>
       </div>
     </>
   );
+}
+// Next steps to the following card, and past the last one closes the report.
+function next() {
+  const box = $('rCards'),
+    n = box.children.length;
+  if (at >= n - 1) return closeReport();
+  at++;
+  box.scrollTo({
+    left: at * box.clientWidth,
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  });
+  show(view);
+}
+// A swipe moves the dots with it.
+function seen(e: Event) {
+  const box = e.currentTarget as HTMLElement,
+    i = Math.round(box.scrollLeft / Math.max(1, box.clientWidth));
+  if (i !== at) {
+    at = i;
+    show(view);
+  }
 }
 function closeReport() {
   dispatch({ type: 'dismiss' });
@@ -173,6 +223,7 @@ function show(v: View) {
 }
 function showReport() {
   if (!S.report) return;
+  at = 0;
   show({ k: 'report' });
   $('closeR').focus();
 }

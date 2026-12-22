@@ -33,7 +33,7 @@ Priority: **Now**, **Next**, **Later**.
 | Front business and the financial investigator | Money | Unexplainable cash draws an investigator. First front: laundrette, takeaway, pawnshop or car wash. |
 | Arrest pipeline and playable prison | Police | Warning signs, raid, charge, conviction. Today: staged warnings, a day's notice, the arrest, release under investigation and 7 days before Webb can come again. |
 | Realism: cash seizure and home search on arrest | Police | Half your cash is taken (a quarter with a solicitor) and everything you carry. Real practice (search on arrest, seizure of suspected criminal cash) needs a source or the owner's call before changing. |
-| Mobile redesign | Interface | Map with a bottom sheet for the place panel; tab bar (Map · Today · Phone · You · Crew); the burner as message threads; night report as swipeable cards; unavailable actions greyed at the bottom; bigger map tap targets; sticky status bar; Playtest behind a menu. Plan: `docs/mobile.md`. Steps 1 (tabs, ⋯ menu), 2 (place sheet) and 3 (actions sink, thumb-sized taps) done. |
+| Mobile redesign | Interface | Map with a bottom sheet for the place panel; tab bar (Map · Today · Phone · You · Crew); the burner as message threads; night report as swipeable cards; unavailable actions greyed at the bottom; bigger map tap targets; sticky status bar; Playtest behind a menu. Plan: `docs/mobile.md`. Steps 1 (tabs, ⋯ menu), 2 (place sheet), 3 (actions sink, thumb-sized taps) and 4 (night report cards) done. |
 
 ## Later
 

@@ -77,7 +77,7 @@ One night, four cards, swiped left or stepped with **Next**:
 3. **Word on the street:** who said what, and texts.
 4. **A story,** if one is waiting: the decision, then what it led to.
 
-An arrest replaces card 1 and comes first. Dots under the cards show how many are left. The last card's button closes
+An arrest comes first (as built: before the money card rather than replacing it, so the seized cash still shows). Dots under the cards show how many are left. The last card's button closes
 the report.
 
 ### Desktop
@@ -125,6 +125,12 @@ Steps 1 and 2 give most of the improvement.
   the nearest place within 24 px, a 48 px circle round each whatever the zoom: a near miss lands, and where places are
   close the nearer one wins (it used to be whichever was drawn on top). The phone smoke test checks both, and the old
   page fails both.
+
+- **22 December 2026: step 4 done (night report cards).** The night report is cards, on every screen size: an arrest
+  first, then the money (kept, not replaced: the arrest's seized row lives there), what happened and the word on the
+  street. A card with nothing to say is left out. Swipe, or Next; Next on the last card closes the report. Dots show
+  where you are, and a hollow dot means a story waits after the report. Text stays selectable. The phone smoke test
+  checks the order, Next, a swipe and the close, and fails on the old page.
 
 ## Questions for you
 Answered by the owner, 22 December 2026:

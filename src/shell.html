@@ -190,6 +190,15 @@ svg.map{display:block;width:100%;height:auto}
 .sheet .sub{color:var(--dim);margin:0 0 12px}
 .sheet table{width:100%;border-collapse:collapse;margin:8px 0 12px}
 .sheet td{padding:6px 0;border-bottom:1px solid var(--line)}.sheet td:last-child{text-align:right;font-weight:600}
+.rcards{display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;gap:0}
+.rcards::-webkit-scrollbar{display:none}
+.rcard{flex:0 0 100%;min-width:0;scroll-snap-align:start;box-sizing:border-box;padding:2px 2px 4px}
+.rcard h3{font-size:22px;margin:0 0 8px}
+.rcard.arrest{border-left:4px solid var(--brick);padding-left:12px}.rcard.arrest h3{color:var(--brick)}
+.rcard.word{margin:0}.rcard.word p{margin:0 0 10px}
+.rfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.dots{display:flex;gap:6px;margin:0}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--brick)}.dots i.story{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}
 .word{background:var(--bg);border-left:4px solid var(--hi);padding:10px 12px;border-radius:6px;margin:12px 0}
 .word p{margin:0}.word small{color:var(--dim)}
 .menu .sheet{border-top-color:var(--dim);position:relative}.menuclose{float:right;min-height:36px;padding:4px 12px;font-size:14px;margin:0 0 8px 8px}

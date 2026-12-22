@@ -15,7 +15,8 @@ def run(seed=3, steps=150, w=390, h=844):
         pg.goto(HTML); pg.wait_for_timeout(300)
         for _ in range(steps):
             for _ in range(3):
-                if pg.is_visible('#closeR'): pg.click('#closeR')
+                for _ in range(6):
+                    if pg.is_visible('#closeR'): pg.click('#closeR')
                 if pg.is_visible('[data-ev]'):
                     ev = [x for x in pg.query_selector_all('[data-ev]') if x.is_enabled()]; random.choice(ev).click()
                 if pg.is_visible('#closeE'): pg.click('#closeE')
@@ -44,6 +45,25 @@ def run(seed=3, steps=150, w=390, h=844):
         pg.click('#diaryMore'); n.append(pg.locator('#diary details').count())
         pg.click('#diaryLess'); n.append(pg.locator('#diary details').count())
         if n != [5, 12, 5]: fails.append(f'History should show 5 days, then 12, then 5 again: got {n}')
+        # The night report is cards (mobile step 4): an arrest first, Next steps through them and closes after the last,
+        # a swipe moves the dots, a card with nothing to say is left out, and the text stays selectable.
+        pg.evaluate("()=>{const M=window.__manor,S=M.S;S.facts={hoodie:{w:9,known:true},retailcctv:{w:7}};S.knock=S.day-1;S.slot=3;M.endDay();S.event=null;M.save()}")
+        pg.reload(); pg.wait_for_timeout(300)
+        cards = pg.eval_on_selector_all('#rCards .rcard', 'els=>els.map(e=>e.getAttribute("aria-label"))')
+        want = ['Arrested', 'The money'] + [c for c in ['What happened', 'Word on the street'] if c in cards]
+        if cards != want: fails.append(f'report cards should be the arrest, then the money, ...: got {cards}')
+        dots = lambda: pg.get_attribute('.dots', 'aria-label')
+        d = [dots()]
+        pg.click('#closeR'); pg.wait_for_timeout(500); d.append(dots())
+        sl = pg.evaluate("()=>{const b=document.getElementById('rCards');return Math.round(b.scrollLeft/b.clientWidth)}")
+        pg.evaluate("()=>{const b=document.getElementById('rCards');b.scrollLeft=0;b.dispatchEvent(new Event('scroll'))}"); pg.wait_for_timeout(100); d.append(dots())
+        if d != [f'Card 1 of {len(cards)}', f'Card 2 of {len(cards)}', f'Card 1 of {len(cards)}'] or sl != 1: fails.append(f'report cards: Next and swipe gave {d}, showing card {sl + 1}')
+        if pg.evaluate("getComputedStyle(document.querySelector('.rcard p')).userSelect") == 'none': fails.append('report card text is not selectable')
+        for i in range(len(cards)):
+            if not pg.evaluate("!!window.__manor.S.report"): fails.append(f'the report closed after {i} of {len(cards)} cards'); break
+            pg.click('#closeR'); pg.wait_for_timeout(450)
+        if pg.evaluate("!!window.__manor.S.report") or pg.is_visible('#closeR'): fails.append(f'the report stayed open after Next on all {len(cards)} cards')
+        pg.click('#tab-today')
         pg.evaluate("()=>{const M=window.__manor,S=M.S;S.journal=Array.from({length:15},(_,i)=>({d:S.day-1-i,w:'Ricky',t:'Heard about you.'}));M.render()}")
         pg.click('#tab-you')
         m = [pg.locator('#talkabout li:not(:has(button)):not(.dayhd)').count()]

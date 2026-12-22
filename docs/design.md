@@ -175,7 +175,7 @@ A new game starts on day 1 with nothing (£0; a tuning value), at the player’s
 5. The city may reveal one new place.
 6. New tips arrive.
 7. Local reputation drifts down slightly. Milestones, community opinion and police interest may surface as gossip.
-8. The end-of-day report shows money in and out, unsold goods with what they're worth (the same values the "should pay about" lines gave), what happened, and up to four lines of word on the street. Its one button, **Next**, closes it (or goes on to the night’s story event).
+8. The end-of-day report is a set of cards, swiped or stepped with its one button, **Next**: an arrest first if there was one, then money in and out with unsold goods and what they're worth (the same values the "should pay about" lines gave), what happened, and up to four lines of word on the street. A card with nothing to say is left out; dots show how many are left, a hollow one for a story waiting. Next on the last card closes it (or goes on to the night’s story event).
 9. Attention fades on the player and on every place.
 10. If a story event’s conditions are met, it’s shown after the report as a choice.
 
