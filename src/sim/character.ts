@@ -1,6 +1,7 @@
 import type { GameState } from '../types.ts';
 // ---------- Character moments: callbacks, asks and burner texts ----------
 // All of these share the news budget, except callbacks, which only happen when you choose to talk to someone.
+import { phoneOn } from './phone.ts';
 import type { Action, Ask, Memory, NpcId, Said } from '../types.ts';
 
 // Callbacks: when you talk to someone, they may bring up one specific thing from their memory of you.
@@ -92,7 +93,7 @@ function askActs(S: GameState, id: NpcId): Action[] {
     .filter(a => a !== null);
 }
 
-// Burner texts: only if you have a burner. From whoever you're closest to, in their mood.
+// Texts: only if your phone works. From whoever you're closest to, in their mood.
 // What makes a text that claims something true, for the person sending it tonight.
 const TEXT_TRUE: Record<string, (S: GameState, id: NpcId) => boolean> = {
   ranToday: (S, id) => S.today.some(l => l.f && l.f.k === 'crewRun' && l.f.by === id), // a job of yours came off
@@ -101,7 +102,7 @@ const TEXT_TRUE: Record<string, (S: GameState, id: NpcId) => boolean> = {
   lowStock: S => S.supply <= T.character.lowStock
 };
 function textDay(S: GameState, news: Said[]) {
-  if (!(S.burner > S.day)) return;
+  if (!phoneOn(S)) return;
   const cands = keys(NPCS).filter(
     id =>
       !NPCS[id].police &&

@@ -259,6 +259,23 @@ function check(R_) {
       "When they arrested you, the police kept the dealer's phone. Its customers will buy elsewhere now."
     ],
     [{ k: 'landed', cash: 400 }, 'It landed. £400, like I said.'],
+    [{ k: 'intel', who: 'ricky', said: 'Ray takes his cut on a Friday.' }, 'Ricky: “Ray takes his cut on a Friday.”'],
+    [
+      { k: 'kai' },
+      'You gave Kai £20 and told him to stay off the corners. He looked at you like nobody had said that before.'
+    ],
+    [
+      { k: 'gazetteKnows', knows: 'Someone in a grey hoodie is behind the thefts' },
+      'A Gazette story about a police operation in Kilnfield. Reading between the lines, they know: someone in a grey hoodie is behind the thefts.'
+    ],
+    [
+      { k: 'credit', last: 1, crew: false, price: 10 },
+      "Your phone's got one more day of credit. Credit's £10 a week on the High Street."
+    ],
+    [
+      { k: 'credit', last: 0, crew: true, price: 10 },
+      "Your phone's out of credit. You can't call your crew until you top it up. Credit's £10 a week on the High Street."
+    ],
     [{ k: 'unpaid', cash: 40 }, "Where's my £40? I don't work for free."],
     [{ k: 'tipWon', cash: 120 }, 'It came off. £120.'],
     [

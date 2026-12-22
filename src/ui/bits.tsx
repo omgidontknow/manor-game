@@ -42,4 +42,9 @@ function Line({ x }: { x: LogLine }) {
 // "Jaz" → "Jaz", "the arches" → "The arches": the start of a sentence or a card line.
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-export { Toon, byDay, Line, lineClass, cap };
+// Why nobody can reach you by phone, and what to do about it (sim/phone.ts).
+const phoneWhy = () =>
+  S.handset
+    ? "Your phone's out of credit. Top it up on the High Street"
+    : "You haven't got a phone. Bernie sells them at Lyle's Pawn & Gold, or clears one you've taken";
+export { Toon, byDay, Line, lineClass, cap, phoneWhy };

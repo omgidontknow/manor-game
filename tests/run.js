@@ -164,7 +164,7 @@ function lint() {
     }
   }
   {
-    // Tips come from people you know: by text if you're close and have a burner, otherwise in person. Each says where and until when.
+    // Tips come from people you know: by text if you're close and have a working phone, otherwise in person. Each says where and until when.
     const M4 = require('../dist/sim.js')();
     M4.loadState({}, null, 5);
     const S4 = M4.S;
@@ -178,7 +178,8 @@ function lint() {
       cues = 0;
     for (let i = 0; i < 60; i++) {
       if (i >= 20) {
-        S4.burner = 999;
+        S4.handset = 1;
+        S4.credit = 999;
         Object.keys(S4.npc).forEach(id =>
           S4.npc[id].mem.push({ k: 'did-business-with-me', w: 6, d: S4.day, kind: 'money' })
         );
@@ -343,12 +344,14 @@ function lint() {
     ok(opp && opp.line > 0, "the dealer's phone tip should bring customers");
   }
   {
-    // The burner: a warning the night before its last day, word when it dies, and the shop hint names its real last day.
+    // Your phone's credit: a warning the night before its last day, word when it's gone, and the top-up hint names its
+    // real last day. Running a firm puts you on its phones: no credit to watch.
     const M = require('../dist/sim.js')();
     M.loadState({}, null, 3);
     const S = M.S;
-    S.burner = S.day + 3;
-    const last = S.burner - 1;
+    S.handset = 1;
+    S.credit = S.day + 3;
+    const last = S.credit - 1;
     const said = [];
     for (let i = 0; i < 4; i++) {
       S.slot = 3;
@@ -356,7 +359,7 @@ function lint() {
       S.event = null;
       const w = S.report.word;
       (Array.isArray(w[0]) ? w : [w])
-        .filter(x => /burner/.test(WD(x[1])))
+        .filter(x => /credit/.test(WD(x[1])))
         .forEach(x => said.push([S.day - 1, WD(x[1])]));
     }
     ok(
@@ -364,12 +367,13 @@ function lint() {
         said[0][0] === last - 1 &&
         /one more day/.test(said[0][1]) &&
         said[1][0] === last &&
-        /died tonight/.test(said[1][1]),
-      'burner warnings: ' + JSON.stringify(said)
+        /out of credit/.test(said[1][1]),
+      'credit warnings: ' + JSON.stringify(said)
     );
-    S.burner = S.day + 7;
-    const a = M.actsFor('pawn').find(x => /burner/.test(L(x)));
-    ok(a && H(a, S).endsWith('until ' + M.dateShort(S.day + 6)), 'burner hint: ' + (a && H(a, S)));
+    S.handset = 1;
+    S.credit = S.day + 7;
+    const a = M.actsFor('high').find(x => /credit/.test(L(x)));
+    ok(a && H(a, S).includes('until ' + M.dateShort(S.day + 6)), 'top-up hint: ' + (a && H(a, S)));
   }
   {
     // A tip heard and followed up the same day is one line in the night report.
@@ -491,7 +495,8 @@ function lint() {
       M.loadState({}, null, 200 + seed);
       const S = M.S;
       S.seen = Object.keys(M.LOCS);
-      S.burner = 99;
+      S.handset = 1;
+      S.credit = 99;
       Object.keys(M.NPCS).forEach(id => {
         S.npc[id].met = true;
         S.npc[id].t = 6;
@@ -906,14 +911,15 @@ function lint() {
     const S = M.S;
     S.npc.jaz.crew = true;
     S.npc.jaz.met = true;
-    S.burner = S.day + 5;
+    S.handset = 1;
+    S.credit = S.day + 5;
     S.slot = 3;
     ok(M.dayOver() && !M.dayDone(), 'with Jaz free, your spent actions do not end the day');
     S.npc.jaz.used = S.day;
     ok(M.dayDone(), 'once Jaz has worked too, the day is done');
     S.npc.jaz.used = 0;
-    S.burner = 0;
-    ok(M.dayDone(), 'without a burner you cannot reach crew, so the day is done');
+    S.credit = 0;
+    ok(M.dayDone(), 'without a working phone you cannot reach crew, so the day is done');
   }
   {
     // Word about your home only reaches you while it's still your home.
@@ -1371,7 +1377,7 @@ function lint() {
     }
     ok(
       (S.diary || []).some(d =>
-        (Array.isArray(d.word[0]) ? d.word : [d.word]).some(
+        (!d.word.length || Array.isArray(d.word[0]) ? d.word : [d.word]).some(
           w => w && /^Your rackets made you £\d+ this week\./.test(WD(w[1]))
         )
       ),
@@ -2044,7 +2050,9 @@ function main() {
     `  grinder: £${gc.toFixed(0)} net, ${ga.toFixed(1)} arrests   varied+tips: £${tc.toFixed(0)} net, ${ta.toFixed(1)} arrests`
   );
   ok(tc > gc, 'varied play should end better off than grinding');
-  ok(tc > 0, 'varied play should stay solvent');
+  // The start is lonely on purpose (backlog 65): no friends, no phone, word only in person. The owner chose a harder
+  // game over a cushion, so varied play may end a little down, but never far.
+  ok(tc > -25, 'varied play should stay close to solvent');
   console.log('Someone running a racket is not offered for a corner');
   {
     // Audit, ownfirm seed 3 day 36: Ricky ran the supply run, and the corner's own place offered to put him on it
@@ -2076,6 +2084,7 @@ function main() {
     M.loadState({}, null, 21);
     const S = M.S;
     M.T.trade.chance = 1;
+    Object.assign(S.npc.jaz, { met: true, t: 3, r: 1 }); // a friend by now (nobody knows you at the start)
     for (const l of M.TRADE) M.meets(l.when); // every condition is a real one (throws if not)
     const said = () => {
       const n = S.today.length;
@@ -2140,6 +2149,81 @@ function main() {
     );
   }
 
+  console.log('A lonely start, and getting a phone');
+  {
+    // New in town: nobody knows you and you've no phone. A phone needs a handset and credit; the handset comes from
+    // Bernie, from a stolen phone he clears, or with the dealer's line; running a firm keeps you in phones for good.
+    const M = load();
+    M.loadState({}, null, 21);
+    const S = M.S;
+    const met = Object.keys(S.npc).filter(id => S.npc[id].met);
+    ok(!met.length, 'nobody should know you at the start: ' + met.join(', '));
+    ok(!S.handset && !M.phoneOn(), 'you start without a phone');
+    const act = (loc, re) => M.actsFor(loc).find(a => re.test(L(a)));
+    S.cash = 200;
+    S.sel = 'pawn';
+    const buy = act('pawn', /^Buy a phone/);
+    ok(buy && buy.ok(S), 'Bernie sells a phone');
+    M.takeAction(buy);
+    ok(S.handset && !M.phoneOn(), 'a new handset has no credit: ' + S.handset + ' ' + M.phoneOn());
+    ok(!act('pawn', /^Buy a phone/), 'no second handset on sale once you have one');
+    S.slot = 0;
+    S.sel = 'high';
+    M.takeAction(act('high', /^Buy phone credit/));
+    ok(M.phoneOn() && S.credit === S.day + 7, 'a week of credit: ' + S.credit + ' on day ' + S.day);
+    S.slot = 0;
+    M.takeAction(act('high', /^Buy phone credit/));
+    ok(S.credit === S.day + 14, 'topping up adds to what is left: ' + S.credit);
+    // a stolen phone, cleared by Bernie, instead of a bought one
+    M.loadState({}, null, 22);
+    M.S.cash = 50;
+    M.S.goods.push({ n: 'Phone', v: 40, k: 'phone' }, { n: 'Phone', v: 30, k: 'phone' });
+    M.S.sel = 'pawn';
+    const clear = act('pawn', /stolen phone/);
+    ok(clear && clear.ok(M.S), 'Bernie offers to clear a stolen phone you carry');
+    M.takeAction(clear);
+    ok(
+      M.S.handset && M.S.goods.length === 1 && M.S.goods[0].v === 30 && M.S.cash === 50 - M.T.phone.clear,
+      'clearing keeps the best phone as yours and charges for it: ' + JSON.stringify(M.S.goods)
+    );
+    // the dealer's line comes with his phone and a week's credit
+    M.loadState({}, null, 23);
+    M.S.cash = 400;
+    const o = M.OPPS.find(x => x.line);
+    M.oppDeal(Object.assign({}, o, { exp: M.S.day + 3 })).run(M.S);
+    ok(M.S.line && M.S.handset && M.phoneOn(), "the dealer's line should come with a working phone");
+    // the firm's phones always work
+    M.loadState({}, null, 24);
+    M.S.own = { since: M.S.day };
+    ok(M.firmPhone() && M.phoneOn() && !M.S.handset, 'running a firm keeps you in phones: ' + M.phoneOn());
+  }
+  {
+    // Word on the street only from people who know you; without a phone, only from people you were with that day.
+    const M = load();
+    M.loadState({}, null, 31);
+    const S = M.S;
+    const heard = [];
+    for (let i = 0; i < 40; i++) {
+      S.slot = 3;
+      M.endDay();
+      S.event = null;
+      const w = M.wordOnStreet();
+      if (w) heard.push([w[0], S.day]);
+    }
+    const strangers = heard.filter(([who]) => who && !M.canTell(who));
+    ok(!strangers.length, 'nobody you do not know should pass you word: ' + JSON.stringify(strangers.slice(0, 3)));
+    ok(!M.canTell('Ricky'), 'a stranger cannot tell you anything');
+    S.npc.ricky.met = true;
+    S.withToday = [];
+    ok(!M.canTell('Ricky'), 'without a phone, only someone you were with today');
+    S.withToday = ['ricky'];
+    ok(M.canTell('Ricky'), 'someone you were with today can');
+    S.withToday = [];
+    S.handset = 1;
+    S.credit = S.day + 5;
+    ok(M.canTell('Ricky'), 'with a working phone, anyone who knows you can');
+  }
+
   console.log('Practice: each sort of crime is learnt by doing it');
   {
     // Every crime teaches its own sort, and only that sort: snatching phones does nothing for your shoplifting. The
@@ -2153,6 +2237,11 @@ function main() {
       for (const a of M.ACTS[loc] || []) if (a.job && !a.skill) none.push(loc + ':' + a.id);
     }
     ok(!none.length, 'every job should be practice at some sort of crime: ' + none.join(', '));
+    // ...and says what happened when it goes wrong (a job with no words for failing crashed the night's report)
+    const mute = [];
+    for (const loc of Object.keys(M.LOCS))
+      for (const a of M.ACTS[loc] || []) if (a.def && !a.def.fail) mute.push(loc + ':' + a.def.id);
+    ok(!mute.length, 'every job should have words for when it fails: ' + mute.join(', '));
     const H = (loc, id) => M.hintOf(M.ACTS[loc].find(a => a.def && a.def.id === id)) || '';
     ok(/never done this/.test(H('high', 'lift')), 'a first shoplift says you have never done it: ' + H('high', 'lift'));
     const lift = M.ACTS.high.find(a => a.def && a.def.id === 'lift').def,
@@ -2200,7 +2289,9 @@ function main() {
     const M = load();
     M.loadState({}, null, 21);
     const S = M.S;
-    S.burner = S.day + 30;
+    S.handset = 1;
+    S.credit = S.day + 30;
+    Object.assign(S.npc.jaz, { met: true, t: 3, r: 1 }); // a friend by now (nobody knows you at the start)
     S.npc.jaz.crew = 1;
     M.T.character.textChance = 1;
     M.T.character.textCloseness = -99;
@@ -2369,11 +2460,15 @@ function main() {
             nights++;
             const sum = rp.start + rp.earned - rp.spent - (rp.repaid || 0) - (rp.seized || 0);
             ok(Math.abs(sum - rp.end) < 0.01, `${at}: the money table doesn't add up (${sum} vs ${rp.end})`);
-            const ks = (Array.isArray(rp.word[0]) ? rp.word : [rp.word]).filter(Boolean).map(w => w[1] && w[1].k);
+            const ks = (!rp.word.length || Array.isArray(rp.word[0]) ? rp.word : [rp.word])
+              .filter(Boolean)
+              .map(w => w[1] && w[1].k);
             if (rp.arrest) {
               arrests++;
               const pk = prev
-                ? (Array.isArray(prev.word[0]) ? prev.word : [prev.word]).filter(Boolean).map(w => w[1] && w[1].k)
+                ? (!prev.word.length || Array.isArray(prev.word[0]) ? prev.word : [prev.word])
+                    .filter(Boolean)
+                    .map(w => w[1] && w[1].k)
                 : [];
               ok(pk.includes('webbComing'), `${at}: arrested without word the night before that Webb was coming`);
               ok(

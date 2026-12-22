@@ -4,6 +4,7 @@ import type { Word } from '../types.ts';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // A night's word on the street: one line, or several.
-const wordList = (w: Word | Word[]): Word[] => (Array.isArray(w[0]) ? (w as Word[]) : [w as Word]);
+// The night's word as a list: older saves hold a single one; an empty list is nothing heard (not one empty word).
+const wordList = (w: Word | Word[]): Word[] => (!w.length || Array.isArray(w[0]) ? (w as Word[]) : [w as Word]);
 
 export { $, wordList };

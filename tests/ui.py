@@ -116,8 +116,8 @@ def run(seed=3, steps=150, w=390, h=844):
         if n != [5, 12, 5]: fails.append(f'History should show 5 days, then 12, then 5 again: got {n}')
         # The Phone tab is message threads (mobile step 5): one per sender, newest first, the dealer's phone its own
         # thread, messages oldest first inside, only texts (not things said in person), an open thread stays open across a
-        # redraw, and without a burner the tab says so.
-        pg.evaluate("""()=>{const M=window.__manor,S=M.S,d=S.day;S.burner=0;S.diary=[
+        # redraw, and without a working phone the tab says so.
+        pg.evaluate("""()=>{const M=window.__manor,S=M.S,d=S.day;S.handset=0;S.credit=0;S.diary=[
           {day:d-1,lines:[],word:[['Jaz','Two.','text'],['','x',''],['',{k:'phoneRang',n:2,cash:80,grew:false,out:false},'line']],earned:0,spent:0,repaid:0,debt:0,end:0,arrest:false},
           {day:d-2,lines:[],word:[['Sully','Said in person.','line'],['Jaz','One.','text']],earned:0,spent:0,repaid:0,debt:0,end:0,arrest:false},
           {day:d-3,lines:[],word:[['Sully','Old text.','text']],earned:0,spent:0,repaid:0,debt:0,end:0,arrest:false}];M.render()}""")
@@ -130,9 +130,9 @@ def run(seed=3, steps=150, w=390, h=844):
         pg.evaluate("window.__manor.render()")
         if not pg.is_visible('.thread[open] .bubble'): fails.append('a redraw closed an open thread')
         if 'Said in person' in pg.inner_text('#texts'): fails.append('something said in person shows as a text')
-        if not pg.is_visible('.nophone'): fails.append('without a burner the Phone tab should say so')
-        pg.evaluate("(()=>{const M=window.__manor;M.S.burner=M.S.day+3;M.S.diary=[];M.render()})()")
-        if pg.is_visible('.nophone') or 'No messages yet' not in pg.inner_text('#texts'): fails.append('with a burner and no texts the tab should say no messages yet')
+        if not pg.is_visible('.nophone'): fails.append('without a working phone the Phone tab should say so')
+        pg.evaluate("(()=>{const M=window.__manor;M.S.handset=1;M.S.credit=M.S.day+3;M.S.diary=[];M.render()})()")
+        if pg.is_visible('.nophone') or 'No messages yet' not in pg.inner_text('#texts'): fails.append('with a working phone and no texts the tab should say no messages yet')
         pg.click('#tab-today')
         # The night report is cards (mobile step 4): an arrest first, Next steps through them and closes after the last,
         # a swipe moves the dots, a card with nothing to say is left out, and the text stays selectable.
@@ -140,6 +140,9 @@ def run(seed=3, steps=150, w=390, h=844):
         pg.reload(); pg.wait_for_timeout(300)
         cards = pg.eval_on_selector_all('#rCards .rcard', 'els=>els.map(e=>e.getAttribute("aria-label"))')
         if not pg.evaluate("document.getElementById('sheet').classList.contains('wet')"): fails.append('the night report should be on a wet night')
+        # A night when nobody had any word for you: no word card, and nothing breaks.
+        quiet = pg.evaluate("(()=>{const M=window.__manor,w=M.S.report.word;M.S.report.word=[];M.render();const r=[...document.querySelectorAll('#rCards .rcard')].map(e=>e.getAttribute('aria-label'));M.S.report.word=w;M.render();return r})()")
+        if 'Word on the street' in quiet: fails.append(f'a night with no word should have no word card: {quiet}')
         want = ['Arrested', 'The money'] + [c for c in ['What happened', 'Word on the street'] if c in cards]
         if cards != want: fails.append(f'report cards should be the arrest, then the money, ...: got {cards}')
         dots = lambda: pg.get_attribute('.dots', 'aria-label')

@@ -191,8 +191,15 @@ const TELL: Tellers = {
     f.buy
       ? `Paid ${short(f.who)} ${money(f.cash)} for ${f.buy.n} ${f.buy.item.toLowerCase()}${f.buy.n > 1 ? 's' : ''}. Bernie should pay well for them.`
       : `Paid ${short(f.who)} ${money(f.cash)} for ${f.supply ? `${f.supply} deals` : 'a share'}.`,
+  credit: f =>
+    (f.last
+      ? "Your phone's got one more day of credit."
+      : f.crew
+        ? "Your phone's out of credit. You can't call your crew until you top it up."
+        : "Your phone's out of credit. Nobody can text you until you top it up.") +
+    ` Credit's ${money(f.price)} a week on the High Street.`,
   phoneLine: f =>
-    `Paid ${short(f.who)} ${money(f.cash)} for the phone, ${f.line} regular customers and ${f.supply} deals. It'll ring tonight: every night you've got deals, they'll buy some.`,
+    `Paid ${short(f.who)} ${money(f.cash)} for the phone, ${f.line} regular customers and ${f.supply} deals. It'll ring tonight: every night you've got deals, they'll buy some.${f.handset ? " It's yours to use too, with a week's credit on it." : ''}`,
   staked: f => `Gave ${short(f.who)} ${money(f.cash)}. Now you wait.`,
   cardsWon: f =>
     `You walked out of the back room ${money(f.cash)} up. A couple of the players noted your face, approvingly.`,

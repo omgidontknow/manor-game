@@ -20,9 +20,10 @@ import { standingDay } from './standing.ts';
 import { deliverNews } from './news.ts';
 import { bossDay } from './boss.ts';
 import { home, homeDay, homeLoc, homeWordDay, homelessNight } from './home.ts';
-import { burnerDay, lineDay, payoutDay, wageOf } from './money.ts';
+import { creditDay, lineDay, payoutDay, wageOf } from './money.ts';
 import { askDay, textDay } from './character.ts';
 import { firmDay } from './novaks.ts';
+import { canTell } from './phone.ts';
 import { racketDay } from './own.ts';
 import { pickEvent } from './stories.ts';
 import { vanDay } from './kostas.ts';
@@ -37,23 +38,24 @@ function wordOnStreet(S: GameState) {
       t,
       Object.assign({ direct: 1, w: 0.5, until: S.day, about: null }, m || {})
     ];
-  if (f.hoodie && !f.hoodie.known && chance(S, 'people', 0.6))
+  // Word reaches you only from someone who knows you, and without a phone only from someone you were with today.
+  if (f.hoodie && !f.hoodie.known && canTell(S, 'Sully') && chance(S, 'people', 0.6))
     return said('Sully', "PC Reid was asking me about someone in a grey hoodie. That's not you, is it?", {
       w: 1.5,
       reveal: 'hoodie'
     });
-  if (hidden.length && chance(S, 'people', 0.25)) {
+  if (hidden.length && canTell(S, 'Sully') && chance(S, 'people', 0.25)) {
     const k = pick(S, 'people', hidden);
     return said('Sully', { k: 'pikeKnows', knows: factText(S, k) }, { w: 1.5, reveal: k });
   }
   const hot = keys(S.area).filter(k => S.area[k]! >= 4);
-  if (hot.length && chance(S, 'people', 0.5)) {
+  if (hot.length && canTell(S, 'Taz') && chance(S, 'people', 0.5)) {
     const k = pick(S, 'people', hot);
     return said('Taz', { k: 'crawling', at: k });
   }
-  if (soldRecently(S, 'phone') >= 3 && chance(S, 'people', 0.5))
+  if (soldRecently(S, 'phone') >= 3 && canTell(S, 'Bernie') && chance(S, 'people', 0.5))
     return said('Bernie', "Everyone's bringing me phones. Too many. Prices are going to drop.");
-  const g = trueTalk(S, GOSSIP);
+  const g = trueTalk(S, GOSSIP).filter(l => canTell(S, l[0]));
   return g.length ? said(...pick(S, 'people', g)) : null;
 }
 
@@ -138,7 +140,7 @@ const NIGHT: readonly NightSystem[] = [
     writes: ['cash', 'earned', 'line', 'supply'],
     run: (S, n) => lineDay(S, n.news, n.arrest)
   },
-  { id: 'burner', writes: [], run: (S, n) => pushTo(S, n, burnerDay) },
+  { id: 'credit', writes: [], run: (S, n) => pushTo(S, n, creditDay) },
   { id: 'orders', writes: ['goods', 'npc'], run: (S, n) => pushTo(S, n, ordersDay) },
   { id: 'asks', writes: ['asks', 'npc'], run: (S, n) => pushTo(S, n, askDay) },
   { id: 'texts', writes: [], run: (S, n) => pushTo(S, n, textDay) },
@@ -158,6 +160,7 @@ const NIGHT: readonly NightSystem[] = [
       'slot',
       'today',
       'did',
+      'withToday',
       'start',
       'earned',
       'spent',
@@ -362,6 +365,7 @@ function dawn(S: GameState, n: Night) {
   S.slot = Math.min(2, (n.arrest && !n.arrest.sol ? 1 : 0) + (n.stay === 'rough' ? 1 : 0));
   S.today = [];
   S.did = [];
+  S.withToday = [];
   S.start = S.cash;
   S.earned = 0;
   S.spent = 0;

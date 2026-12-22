@@ -247,7 +247,7 @@ Bernie voices both effects (“More phones? I can’t shift them fast enough”)
 
 **Lock-up.** Rented from Ollie at Grant & Co for £80 a week. Goods and deals stored there can’t be found in a stop-and-search or seized on arrest. If the rent lapses for a week, Ollie clears it.
 
-**Other costs.** Burner phone £30 a week (needed to run crew), driver £50 a day, solicitor £150 for 14 days, fake ID £200 for 14 days, gym £10, haircut £15, change of look £30, bribes £60–100.
+**Other costs.** A phone: £20 for a handset, £10 a week for credit (needed to run crew and to be texted), driver £50 a day, solicitor £150 for 14 days, fake ID £200 for 14 days, gym £10, haircut £15, change of look £30, bribes £60–100.
 
 **Buyers.** Each buyer takes only some kinds of goods. Bernie, Fergal and the Quayside Exchange won’t touch a stolen car; only Gaz at Pell’s Motors will. Sharon at Tilley Tyres pays full value for metal and converters, Gideon in Hollins Park pays over the odds for jewellery and silver, and the car boot takes anything at 60% with nobody you know hearing. Goods can be promised to a buyer (a tip like Bernie’s trainers or Gaz’s Range Rover): they’re worth the agreed price to that buyer until the deadline, and selling them elsewhere or missing it is remembered.
 
@@ -294,7 +294,7 @@ A job is a crime at a specific place with a success chance, a reward, the attent
 | Sell to students | University halls | 1–2 deals at £35–45 | 80% | 1.5 | 15% |
 | Sell in the queue | Velvet nightclub | 1–2 deals at £50–70 | 65% | 2.5 | 20% |
 
-**Crew jobs.** With a burner phone, each crew member can do one job a day at the selected place without using the player’s action. They take a 30% cut, add only 30% of the attention to the player (the rest is theirs) and halve the evidence chance on the player. A crew member’s own heat sets their arrest chance. Arrested crew are out for 3 days and, if their regard for the player is under 3, have a 60% chance of naming them.
+**Crew jobs.** With a working phone, each crew member can do one job a day at the selected place without using the player’s action. They take a 30% cut, add only 30% of the attention to the player (the rest is theirs) and halve the evidence chance on the player. A crew member’s own heat sets their arrest chance. Arrested crew are out for 3 days and, if their regard for the player is under 3, have a 60% chance of naming them.
 
 **What crew can do.** Any job or tip at a place (stealing, dealing, a tipped job), one a day each. Buying, selling and anything with another person still needs you. Every place shows a “Your crew” line saying who’s free, who’s on which corner, who did what where today and who’s in custody; the crew list adds their roles and how to send them. When you run the Arches, corners are stocked from the estate’s cut, so crew working a corner never use your own deals.
 
@@ -306,7 +306,7 @@ You can put crew on a corner, or take them off, either from their person card or
 
 **A dealer’s phone.** Ricky’s tip sells you a Saltwharf lad’s phone, his four regular customers and four deals for £300. Every night you’re carrying deals, the customers buy some (each has an even chance, £40–50 a deal). A good night can bring a new number, up to eight customers; a night with nothing to sell loses one; an arrest loses the phone. The night report says what the phone brought in.
 
-**Other things to do.** Buy deals (Taz), sell goods (Bernie, Fergal), take and deliver Bernie’s orders, buy a burner, hire Nadia to drive (+15 points success and no stop-and-search that day), retain a solicitor, buy a fake ID (Lena), rent a lock-up (Ollie), train at the gym (fitness up to 5; each point cuts the chance of being hit back by 12%), get a haircut (each part of the description the police hold gets less sure, once, whether you know they have it or not; faces blur a little) or change your look (wipes the description), read the Gazette (35% chance of revealing a police fact), have a pint or ask around (£15, reveals a fact), have a flutter, eat at the Olympia (Kostas warms to regulars), lie low (attention fades faster), take a corner by force.
+**Other things to do.** Buy deals (Taz), sell goods (Bernie, Fergal), take and deliver Bernie’s orders, buy a phone and credit, hire Nadia to drive (+15 points success and no stop-and-search that day), retain a solicitor, buy a fake ID (Lena), rent a lock-up (Ollie), train at the gym (fitness up to 5; each point cuts the chance of being hit back by 12%), get a haircut (each part of the description the police hold gets less sure, once, whether you know they have it or not; faces blur a little) or change your look (wipes the description), read the Gazette (35% chance of revealing a police fact), have a pint or ask around (£15, reveals a fact), have a flutter, eat at the Olympia (Kostas warms to regulars), lie low (attention fades faster), take a corner by force.
 
 **Once a day.** Things that make no sense twice in a day (a haircut, a change of look, the paper, asking around about the police, the gym, the food bank, a favour for someone) are greyed with “Done for today” once done, until morning. An action declares it (`once`); the rule is one place (sim/turn.ts).
 
@@ -419,7 +419,7 @@ There are 40 named NPCs: 16 in Kilnfield, 12 in Saltwharf and 12 in Ashby Green,
 - Sully informs (25% a night) while his regard is under 4.
 - Once bribed, Pike sells the player’s name (20% a night) if his regard falls under 1. His trust slips 0.3 a night, so he needs paying regularly.
 
-**Crew.** Crew members do jobs for the player (see Jobs), can work a corner for nightly income, want £40 every 7th night and need a burner phone to be reached.
+**Crew.** Crew members do jobs for the player (see Jobs), can work a corner for nightly income, want £40 every 7th night and need you to have a working phone to be reached.
 
 ## Episodic memory
 
@@ -508,7 +508,7 @@ All of these share the news allowance, except callbacks, which only happen when 
 
 - **Callbacks.** Talking to someone can bring up one weighty memory, at most every few days per person, never the same one twice.
 - **Asks.** People close enough to ask, who like you, make small personal requests with a deadline (walk Kai home, mind the laundrette, lend Sully a tenner). At most two open at once. Doing one is remembered and can please others too; missing one only counts against you if it reached you.
-- **Burner texts.** With a burner, people close to you text overnight in their mood: warm, crew updates, cold or hostile.
+- **Texts.** With a working phone, people close to you text overnight in their mood: warm, crew updates, cold or hostile.
 
 ## Factions, story events and territory
 
@@ -560,7 +560,7 @@ Selling reads as what you’re actually doing. With only one thing a buyer would
 
 **No home is worse than a cheap one.** Without a home, or locked out of it, you sleep in one of three places. A hostel bed by Kilnfield station costs £15 a night, booked without spending an action. Jaz’s sofa is free for four nights while he likes you; on the fifth he tells you to sort yourself out and thinks less of you, and on the sixth he turns you away for a fortnight. Otherwise it’s a stairwell. A rough night loses you the next morning, draws police attention on the estate, and may end with officers turning out your pockets. Each of your crew may lose faith (“You’re kipping in stairwells and I’m meant to follow you?”), and nobody new will join someone with no roof. Wherever you sleep, you can only carry three things; the rest gets left behind. Neighbours’ warnings about a home stop once it isn’t yours.
 
-**The day waits for your crew.** Spending your own three actions no longer ends the day while a crew member is free and you have a burner to reach them. The panel says your actions are done and your crew can still work, and you send them or end the day yourself.
+**The day waits for your crew.** Spending your own three actions no longer ends the day while a crew member is free and you have a working phone to reach them. The panel says your actions are done and your crew can still work, and you send them or end the day yourself.
 
 **Taking the Arches.** Run enough packages and get the boss to rate you, and they offer you the lieutenant’s job; if Ray is arrested while you’re his lieutenant, he names you. Ray may step back for £100 a week if he trusts you. Giving Ray to Webb while you’re his lieutenant makes you boss with a grass’s risk. Or make your own move: the action names who’d back you and who’d stand with the boss.
 
@@ -596,7 +596,7 @@ It uses the fast model tier with no caching. If Claude is unavailable, refused o
 The page is phone-first and works on desktop. From top to bottom:
 
 - **Intro.** Four cards (Kilnfield, A day, Getting started, Watch yourself) with Next and Start. Shown by itself the first time a device opens the game, and again on New game or How to play in the ⋯ menu. Every claim is how the rules work, with the numbers taken from the game.
-- **Status strip.** Pinned to the top: “Manor”, day, time of day, cash (with an “owe” tag for debt), items carried (goods plus deals), the next rent day and the burner's last day. These are things the player would know. The ⋯ menu holds How to play, the description, Playtest and New game.
+- **Status strip.** Pinned to the top: “Manor”, day, time of day, cash (with an “owe” tag for debt), items carried (goods plus deals), the next rent day and your phone credit's last day. These are things the player would know. The ⋯ menu holds How to play, the description, Playtest and New game.
 - **What's on you.** The items count in the status strip is a button: it opens a quick list of what you carry, with what each is worth, then what's at home and in the lock-up. A tap elsewhere or Escape closes it. The You tab has the same list.
 - **The light.** On the day map, morning, evening and dusk washes cross-fade over a few seconds as the day moves on (none in the afternoon).
 - **Day bar.** The day's three parts as dots (filled while still yours, with how many are left, or that your crew can still work) and End the day. In the status strip on a wide screen; a slim bar above the tabs on a phone. It belongs to the day, not to the place, so it isn't in the place panel.
@@ -682,11 +682,11 @@ The phrasebank (content/lines.ts, spoken through sim/speech.ts) is to grow from 
 
 **One line per tip.** In the night report and History, a tip you heard and followed up the same day becomes a single line: “★ Ricky’s tip, collect a bag from left luggage: It came off. £84.” A tip you didn’t act on keeps its own lines, so you can still see where and until when.
 
-**The burner.** The status bar shows when your burner runs out (“Burner to day 12”), highlights “dies tonight” on its last day, and shows “No burner” once you’ve had one or have a crew. The night report warns the night before its last day and says when it dies. On phones the status bar wraps to a second line rather than hiding anything off the edge.
+**Your phone** (`src/sim/phone.ts`, backlog 65). You start new in town: nobody knows you, Jaz and Sully included, and you've no phone. Without one, people can only tell you things to your face: the night's word on the street comes only from someone who knows you and was with you that day (and with a phone, from anyone who knows you). That also settles backlog 63: no stranger passes you inside knowledge. A phone is a handset plus credit. The handset: £20 from Bernie; or a phone you stole, which Bernie clears for you for £10 instead of you selling it [SIMPLIFIED: a phone reported stolen is blocked by the networks; Bernie unblocking it stands in for that trade]; or the dealer's own phone, which comes with his line and a week's credit. Credit: £10 a week on the High Street, added to whatever's left, or lift a top-up card there (practice at shoplifting) [INVENTED: credit by the week; real pay-as-you-go credit usually lasts. SIMPLIFIED: physical top-up cards are rarer now than printed vouchers]. Running a firm puts you on the firm's phones, which always work. The status bar shows when the credit runs out (“Credit to day 12”), highlights “runs out tonight”, and shows “No credit” or “No phone” once it matters. The night report warns the night before its last day and says when it's gone. The balance check allows varied play to end a little down (above −£25 over 40 days) because the lonely start is harder on purpose. On phones the status bar wraps to a second line rather than hiding anything off the edge.
 
 **How tips reach you.** Tips never come out of the blue: only people who know you pass them on, and always through a channel that makes sense.
 
-- **By text**, if you have a burner and the tipper is close to you. The text shows in the night report.
+- **By text**, if your phone works and the tipper is close to you. The text shows in the night report.
 - **In person** otherwise. The night report says only that someone was asking after you, and where (“Freddie was asking after you at The Vine”). When you next go there, they pull you aside and tell you. If you don’t come within a couple of days, the chance passes.
 - Each person holds only one tip for you at a time, and a night’s news never repeats the same words: a duplicate is dropped, not saved for later.
 - **When you ask** someone what they’ve heard, they may have a tip for you there and then.
@@ -712,7 +712,7 @@ The whole game is one JSON object saved in the player’s browser after every ac
 | Time | day, slot (0–2) |
 | Money | cash, debt, arrears (nights in arrears), locked (out of the flat), repaid, earned and spent today |
 | Carried and stored | goods (each with name, value and type), supply (deals), stash (lock-up goods and deals), order (Bernie’s), opps (active tips) |
-| Time-limited services | burner, driver, solicitor, fakeId, gate, lockup (the day each runs out) |
+| Time-limited services | phone credit, driver, solicitor, fakeId, gate, lockup (the day each runs out) |
 | Heat | area (per place), facts (police facts: weight, whether known, day, custom text) |
 | Reputation | rep (total of what people know; per-person awareness is under People) |
 | People | npc: per person trust, fear, respect, met, crew, loc, role, mem (episodic entries), gist (faded tally), said (last lines), aw (what they know of the player), fam (police familiarity), custody day, jobs done |
@@ -1039,7 +1039,7 @@ Today, once rent is covered, extra cash has nowhere to go, so earning more stops
 
 | Motivation | Examples | Why it fits Manor |
 | --- | --- | --- |
-| **Climbing costs money** | Bulk supply for your corners, crew wages and rises, a burner for every runner, Ray’s monthly cut if he steps back, buying into a front | The ladder’s gates have a price as well as a relationship |
+| **Climbing costs money** | Bulk supply for your corners, crew wages and rises, phones for every runner, Ray’s monthly cut if he steps back, buying into a front | The ladder’s gates have a price as well as a relationship |
 | **Seizing chances** | Tips that need money up front: fund Connie’s shipment, buy a rival’s corner while he’s desperate, outbid Julian for a lease before the end of the week | Money lets you act on a chance before it’s gone, and tips already exist |
 | **Buying loyalty** | Fair pay, bonuses after a good week, paying a crew member’s debt, covering someone’s rent | Money becomes memories. Loyalty protects you from plots and informants |
 | **Insurance against the fall** | A good solicitor, bail, keeping your crew paid while you’re inside so the firm is still yours when you get out, a stash nobody knows about | Arrest is coming eventually. What you set aside decides how bad it is |
@@ -1051,7 +1051,7 @@ Today, once rent is covered, extra cash has nowhere to go, so earning more stops
 
 **What not to do.** No net-worth display, high score or wealth meter. You see how rich you are through what you can do and how people treat you.
 
-**Built:** wages and burners, lock-up rent, the Arches’ and Velvet’s demands, paying for peace, tips that need money up front (goods to sell on, bulk supply, investments that pay back later if they land), and crew asking for rises (a rise, a one-off bung, or no).
+**Built:** wages and phones, lock-up rent, the Arches’ and Velvet’s demands, paying for peace, tips that need money up front (goods to sell on, bulk supply, investments that pay back later if they land), and crew asking for rises (a rise, a one-off bung, or no).
 
 ## Home as a constraint
 

@@ -18,6 +18,13 @@ const T = {
     searchPerFamiliarity: 0.035 // per point of the patrolling officer's familiarity with your face
   },
   trade: { gapDays: 3, chance: 0.6 }, // the word of the trade (content/trade.ts): days between lines at least, and how often asked
+  // Your phone (sim/phone.ts). [INVENTED: the prices; a week's credit at a time]
+  phone: {
+    handset: 20, // Bernie's handset
+    clear: 10, // Bernie clearing a stolen phone so it works for you [SIMPLIFIED: a stolen phone is blocked once reported]
+    credit: 10, // a week's credit, at the High Street
+    creditDays: 7
+  },
   jobs: {
     orderPay: [90, 150] as Range,
     ordersAfter: 2,

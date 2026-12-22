@@ -166,7 +166,7 @@ function seen(e: Event) {
 // rules work today; the numbers come from the game.
 let introAt = 0;
 const INTRO_KEY = 'manor-intro';
-// Who knows you so far, from the game: at the start, Jaz from school and Sully next door.
+// Who knows you so far, from the game: at the start, nobody (you're new in town).
 function knownAtStart() {
   const who = keys(NPCS)
     .filter(id => N(S, id).met)
@@ -184,8 +184,11 @@ function Intro() {
       [
         'Kilnfield',
         [
-          `You've got a damp one-bed above a closed-down shop in Kilnfield, ${S.cash ? money(S.cash) : 'no money'} to your name, and rent of ${money(h ? h.rent : 120)} due every ${every}th night.`,
+          `You're new in Kilnfield. You've got a damp one-bed above a closed-down shop, ${S.cash ? money(S.cash) : 'no money'} to your name, and rent of ${money(h ? h.rent : 120)} due every ${every}th night.`,
           knownAtStart(),
+          S.handset
+            ? "You've a phone, so people can text you."
+            : "You haven't got a phone, so people can only tell you things to your face. Bernie at the pawn shop sells them.",
           'There are no scores. You find out where you stand from what people say and how they treat you.'
         ]
       ],

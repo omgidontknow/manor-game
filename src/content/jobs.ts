@@ -81,6 +81,41 @@ const ACTS = {
         noun: 'phone snatches',
         fail: 'The owner held on and shouted. You legged it empty-handed.'
       }
+    },
+    {
+      l: 'Buy phone credit',
+      hideUnless: [['handset']],
+      needs: [['handset'], ['cashFor', 'phone.credit'], ['phoneNeedsCredit']],
+      hint: [
+        [['firmPhone'], 'The firm keeps you in phones'],
+        [null, "{creditPrice} for a week's credit{creditLeft}"]
+      ],
+      do: [['spendFor', 'phone.credit'], ['topUp'], ['say', 'Topped up at the newsagent. Good until {creditUntil}.']]
+    },
+    {
+      job: {
+        id: 'topup',
+        l: 'Lift a top-up card',
+        hideUnless: [['handset']],
+        h: "A week's phone credit, from the newsagent's rack",
+        needs: [['handset'], ['phoneNeedsCredit']],
+        hint: [
+          [['!handset'], 'You need a phone of your own first'],
+          [['firmPhone'], 'The firm keeps you in phones'],
+          [null, "A week's phone credit, from the newsagent's rack"]
+        ],
+        p: 0.8,
+        att: 0.5,
+        ev: 0.05,
+        facts: ['hoodie', 'highst'],
+        noun: 'top-up cards',
+        onWin: [['topUp']],
+        gotIt: {
+          you: "Lifted a top-up card from the newsagent's rack. Your phone's good until {creditUntil}.",
+          crew: "{who} lifted a top-up card for you. Your phone's good until {creditUntil}."
+        },
+        fail: 'The newsagent watched you the whole time. You bought a paper and left.'
+      }
     }
   ],
   station: [
@@ -148,19 +183,25 @@ const ACTS = {
       do: [['sellOneBernie'], ['fact', 'bernie', 0.04]]
     },
     {
-      l: 'Buy a burner phone',
-      needs: [
-        ['cash', 30],
-        ['expired', 'burner']
-      ],
-      hint: [
-        [['running', 'burner'], 'Yours is good until {burnerUntil}'],
-        [null, "£30. You need one to run a crew. Lasts a week before it's too risky"]
-      ],
+      l: 'Buy a phone',
+      hideUnless: [['noHandset']],
+      needs: [['noHandset'], ['cashFor', 'phone.handset']],
+      hint: '{handsetPrice}, no credit on it. With a phone people can text you, and you can run a crew',
       do: [
-        ['spend', 30],
-        ['until', 'burner', 7],
-        ['say', 'Bernie sold you a burner from under the counter. Good for a week.']
+        ['spendFor', 'phone.handset'],
+        ['getHandset'],
+        ['say', 'Bernie sold you a phone from under the counter. It needs credit.']
+      ]
+    },
+    {
+      l: 'Have Bernie clear a stolen phone for you',
+      hideUnless: [['noHandset'], ['carryingKind', 'phone']],
+      needs: [['noHandset'], ['carryingKind', 'phone'], ['cashFor', 'phone.clear']],
+      hint: '{clearPrice}. A phone you took, unblocked and yours to use instead of selling',
+      do: [
+        ['spendFor', 'phone.clear'],
+        ['keepPhone'],
+        ['say', 'Bernie had the stolen phone working for you in ten minutes. It needs credit.']
       ]
     },
     {
@@ -711,6 +752,7 @@ const ASH_ACTS = {
           [['supply'], 'You have {deals}. Sells 1–2 at £35–45'],
           [null, 'You need something to sell']
         ],
+        fail: 'A porter came round the corner and the students scattered. You sold nothing.',
         onWin: [['remember', 'julian', 'selling-in-ashby', 1, 'talk', { t: -0.3 }]]
       }
     }
@@ -764,6 +806,7 @@ const SKILL: Record<string, string> = {
   lift: 'shoplifting',
   boutique: 'shoplifting',
   order: 'shoplifting',
+  topup: 'shoplifting',
   'opp-trainers': 'shoplifting',
   snatch: 'phones',
   vine: 'phones',

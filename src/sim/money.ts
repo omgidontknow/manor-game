@@ -7,6 +7,7 @@ import { remember } from './memory.ts';
 import { has } from './people.ts';
 import { present } from './arches.ts';
 import { addRep } from './standing.ts';
+import { firmPhone, topUp } from './phone.ts';
 import type { Action, DealOpp, GameState, NpcId, Said } from '../types.ts';
 
 const wageOf = (S: GameState, id: NpcId) => N(S, id).wage || T.money.crewWage;
@@ -46,7 +47,13 @@ function oppDeal(S: GameState, o: DealOpp): Action {
       } else if (o.line) {
         s.supply += o.supply || 0;
         S.line = { c: (S.line ? S.line.c : 0) + o.line, since: S.day };
-        log(S, { k: 'phoneLine', who: o.who, cash: o.stake, line: o.line, supply: o.supply || 0 }, 'good');
+        // His phone comes with it: if you've none of your own, it's yours, with a week's credit
+        const handset = !S.handset;
+        if (handset) {
+          S.handset = 1;
+          topUp(S);
+        }
+        log(S, { k: 'phoneLine', who: o.who, cash: o.stake, line: o.line, supply: o.supply || 0, handset }, 'good');
       } else if (o.supply) {
         s.supply += o.supply;
         log(S, { k: 'paidFor', who: o.who, cash: o.stake, buy: null, supply: o.supply }, 'good');
@@ -111,24 +118,17 @@ function lineDay(S: GameState, news: Said[], arrest: unknown) {
   news.push(['', { k: 'phoneRang', n, cash: v, grew, out: !S.supply }, { must: 1, channel: 'line' }]);
 }
 
-// The burner running out: a warning the night before its last day, and word when it's dead.
-function burnerDay(S: GameState, news: Said[]) {
-  if (!S.burner) return;
-  const last = S.burner - 1,
+// Your phone's credit running out: a warning the night before its last day, and word when it's gone. (A firm's phone
+// never runs out.)
+function creditDay(S: GameState, news: Said[]) {
+  if (!S.handset || !S.credit || firmPhone(S)) return;
+  const last = S.credit - 1,
     crew = keys(NPCS).some(id => N(S, id).crew && present(S, id));
-  if (last === S.day + 1)
+  if (last === S.day + 1 || last === S.day)
     news.push([
       '',
-      "Your burner's got one more day in it. Bernie sells another for £30.",
-      { must: 1, channel: 'line' }
-    ]);
-  else if (last === S.day)
-    news.push([
-      '',
-      crew
-        ? "Your burner died tonight. You can't call your crew until you get another: Bernie sells them for £30."
-        : 'Your burner died tonight. Bernie sells another for £30.',
+      { k: 'credit', last: last === S.day ? 0 : 1, crew, price: T.phone.credit },
       { must: 1, channel: 'line' }
     ]);
 }
-export { wageOf, riseCandidate, oppDeal, payoutDay, lineDay, burnerDay };
+export { wageOf, riseCandidate, oppDeal, payoutDay, lineDay, creditDay };

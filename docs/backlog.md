@@ -39,9 +39,7 @@ Priority: **Now**, **Next**, **Later**. Each item keeps its number for good: "do
 | 18 | Front business and the financial investigator | Money | Unexplainable cash draws an investigator. First front: laundrette, takeaway, pawnshop or car wash. |
 | 19 | Arrest pipeline and playable prison | Police | Warning signs, raid, charge, conviction. Today: staged warnings, a day's notice, the arrest, release under investigation and 7 days before Webb can come again. |
 | 20 | Realism: cash seizure and home search on arrest | Police | Half your cash is taken (a quarter with a solicitor) and everything you carry. Real practice (search on arrest, seizure of suspected criminal cash) needs a source or the owner's call before changing. |
-| 63 | Word on the street from strangers | Talk | Day 1 night report: Ricky ("Doesn't know you", never met) tells you how Ray's gear comes in. The nightly gossip (sim/day.ts) picks any speaker. Only people who know you should pass things on; inside knowledge like the Thursday van needs trust. A stranger's talk could reach you second-hand ("Word is…") instead. |
 | 64 | Consider removing "Word on the street" altogether | Talk | Owner's idea. The nightly card of overheard gossip; decide together with 63, since removing it settles that too. Check what it carries first (police knowledge, asks becoming doable) so nothing the player relies on goes with it. |
-| 65 | A lonely start | Progression | Practice is done (design.md, Practice). Still to build, as decided: nobody knows you at the start (Jaz and Sully too); contacts share what they know only face to face until you have a phone. Your first phone: buy one from Bernie, keep one you stole instead of selling it, or take the dealer's phone and line when he gets out. It needs 7 days of credit at a time, bought or stolen (INVENTED: real pay-as-you-go credit usually lasts; log it). Running a firm gets you a permanent phone. Replaces the 7-day burner. |
 
 ## Later
 

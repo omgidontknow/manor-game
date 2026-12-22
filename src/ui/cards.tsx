@@ -21,25 +21,27 @@ import { foldTips } from '../sim/tips.ts';
 import { arrestShort, lineText, words } from '../tell.ts';
 import { $, wordList } from './dom.ts';
 import { render } from './render.tsx';
-import { Line, byDay, cap } from './bits.tsx';
+import { Line, byDay, cap, phoneWhy } from './bits.tsx';
+import { firmPhone, phoneOn } from '../sim/phone.ts';
 import type { ComponentChildren } from 'preact';
 import type { Words } from '../types.ts';
 
-// The burner in the status bar: when it runs out, or that you haven't got one (once it matters).
+// Your phone in the status bar: when its credit runs out, or that it's dead (once you've got one, or a crew to call).
 function Burner() {
-  const last = (S.burner || 0) - 1,
+  if (firmPhone(S)) return null; // the firm's phones always work: nothing to watch
+  const last = (S.credit || 0) - 1,
     crew = keys(NPCS).some(id => N(S, id).crew);
-  if (S.burner > S.day)
+  if (phoneOn(S))
     return last === S.day ? (
       <>
-        Burner <b class="warn">dies tonight</b>
+        Credit <b class="warn">runs out tonight</b>
       </>
     ) : (
       <>
-        Burner <b>to {dateShort(last)}</b>
+        Credit <b>to {dateShort(last)}</b>
       </>
     );
-  return S.burner || crew ? <span class="owe">No burner</span> : null;
+  return S.handset ? <span class="owe">No credit</span> : crew ? <span class="owe">No phone</span> : null;
 }
 // The quick list of what's on you, from the items count in the status bar. A view only: it shows, it changes nothing.
 let carryOpen = false;
@@ -323,15 +325,10 @@ function threads() {
 }
 function Texts() {
   const ts = threads(),
-    on = S.burner > S.day;
+    on = phoneOn(S);
   return (
     <>
-      {on ? null : (
-        <p class="nophone">
-          No burner. Texts can't reach you without one, so people tell you in person instead. Bernie sells them at
-          Lyle's Pawn & Gold.
-        </p>
-      )}
+      {on ? null : <p class="nophone">Texts can't reach you, so people tell you in person instead. {phoneWhy()}.</p>}
       {ts.length ? (
         <ul class="threads">
           {ts.map(th => (
@@ -386,9 +383,9 @@ function Crew() {
         );
       })}
       <li class="who">
-        {S.burner > S.day
+        {phoneOn(S)
           ? "Send anyone free on a job or a tip from that place's list. Each can do one a day."
-          : 'You need a burner to call them. Bernie sells them.'}
+          : `You can't call them. ${phoneWhy()}.`}
       </li>
     </>
   );

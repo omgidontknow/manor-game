@@ -55,6 +55,7 @@ import { addRep, aw } from './standing.ts';
 import { catchUp, nearHere } from './news.ts';
 import { isBoss } from './boss.ts';
 import { home, homeRoom, roomWords, stashAtHome } from './home.ts';
+import { firmPhone, topUp } from './phone.ts';
 
 const archesCrewMet = (S: GameState) =>
   [npc(S.ar.boss)].concat(firmMembers(S, 'arches')).filter(id => id && present(S, id) && N(S, id).met);
@@ -62,6 +63,11 @@ const archesVouch = (S: GameState) => archesCrewMet(S).filter(id => regard(S, id
 // Other modules add their own entries (sim/init.ts), so the table is open.
 const NEEDS: Record<string, (...a: any[]) => boolean> = {
   cash: (S: GameState, n) => S.cash >= n,
+  noHandset: (S: GameState) => !S.handset && !firmPhone(S),
+  handset: (S: GameState) => !!S.handset,
+  firmPhone: (S: GameState) => firmPhone(S),
+  phoneNeedsCredit: (S: GameState) => !firmPhone(S), // a firm's phone never needs topping up
+  carryingKind: (S: GameState, k) => S.goods.some(g => g.k === k),
   goods: (S: GameState, n = 1) => S.goods.length >= n,
   sellableTo: (S: GameState, k) => S.goods.some(g => (BUYERS[k].rates[g.k] || 0) > 0 || forBuyer(S, g, BUYERS[k].who)),
   flagUntil: (S: GameState, k) => S.flags[k] >= S.day,
@@ -148,7 +154,11 @@ const WORDS: Record<string, (...a: any[]) => string | number> = {
   who: (S: GameState, c) => (c && c.cid ? short(c.cid) : 'You'),
   orderPay: (S: GameState) => (S.order ? money(S.order.pay) : ''),
   // the last day each still works (they stop working on the day stored)
-  burnerUntil: (S: GameState) => dateShort(S.burner - 1),
+  handsetPrice: () => money(T.phone.handset),
+  clearPrice: () => money(T.phone.clear),
+  creditPrice: () => money(T.phone.credit),
+  creditUntil: (S: GameState) => dateShort(S.credit - 1),
+  creditLeft: (S: GameState) => (S.credit > S.day ? `, on top of what's left (until ${dateShort(S.credit - 1)})` : ''),
   solicitorUntil: (S: GameState) => dateShort(S.solicitor - 1),
   fakeIdUntil: (S: GameState) => dateShort(S.fakeId - 1),
   lockupUntil: (S: GameState) => dateShort(S.lockup - 1),
@@ -187,6 +197,16 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     S.hostel = S.day;
     log(S, { k: 'hostel', cash: T.homeless.hostel });
   },
+  getHandset: (S: GameState) => {
+    S.handset = 1;
+  },
+  // a stolen phone off your hands and into your pocket: the most valuable one goes
+  keepPhone: (S: GameState) => {
+    const ph = S.goods.filter(g => g.k === 'phone').sort((a, b) => b.v - a.v)[0];
+    S.goods = S.goods.filter(g => g !== ph);
+    S.handset = 1;
+  },
+  topUp: (S: GameState) => topUp(S),
   spend: (S: GameState, n) => {
     S.cash -= n;
     S.spent += n;
@@ -565,6 +585,7 @@ function job(j: JobDef) {
     l: j.l,
     h: j.h,
     ok: c.ok,
+    hide: j.hideUnless ? (S: GameState) => !meets(S, j.hideUnless) : undefined,
     hint: c.hint,
     job: 1,
     risk: jobRisk(c),

@@ -199,6 +199,7 @@ export interface JobDef {
   id: string;
   l: Label; // content's words; a tip's job is an offer
   h?: string;
+  hideUnless?: Clause[]; // left off the list (not greyed) until these hold
   k?: string; // kind of goods
   item?: string;
   lo?: number;
@@ -719,7 +720,9 @@ export interface GameState {
   sofaN?: number;
   raided?: number;
   lockup: number;
-  burner: number;
+  handset: number; // you've a phone of your own (sim/phone.ts)
+  credit: number; // the day its credit runs out
+  withToday: NpcId[]; // people you were with today, who could tell you things in person
   driver: number;
   solicitor: number;
   fakeId: number;

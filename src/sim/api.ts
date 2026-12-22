@@ -44,7 +44,11 @@ const bossName = cur(R.bossName);
 const bribePike = cur(R.bribePike);
 const bumpInto = cur(R.bumpInto);
 const bung = cur(R.bung);
-const burnerDay = cur(R.burnerDay);
+const creditDay = cur(R.creditDay);
+const firmPhone = cur(R.firmPhone);
+const phoneOn = cur(R.phoneOn);
+const topUp = cur(R.topUp);
+const canTell = cur(R.canTell);
 const skillStage = cur(R.skillStage);
 const callbackFor = cur(R.callbackFor);
 const callbackLine = cur(R.callbackLine);
@@ -276,7 +280,11 @@ export {
   bribePike,
   bumpInto,
   bung,
-  burnerDay,
+  creditDay,
+  firmPhone,
+  phoneOn,
+  topUp,
+  canTell,
   skillStage,
   callbackFor,
   callbackLine,

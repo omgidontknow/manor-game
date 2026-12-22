@@ -68,13 +68,12 @@ const NPCS_BASE = {
   jaz: {
     n: 'Jaz Okafor',
     crowd: 'estate',
-    role: 'Old school friend',
+    role: 'Lives on the estate',
     loc: 'ferndale',
     tr: ['loyal', 'cautious'],
-    t: 3,
-    r: 1,
-    met: 1,
-    line: 'You alright? Mum was asking after you.'
+    t: 1,
+    r: 0,
+    line: "Alright? Don't think I've seen you round here."
   },
   ricky: {
     n: 'Ricky Doyle',
@@ -103,9 +102,8 @@ const NPCS_BASE = {
     role: 'Hanger-on, always skint',
     loc: 'crown',
     tr: ['desperate', 'talkative'],
-    t: 2,
+    t: 1,
     r: -1,
-    met: 1,
     line: 'Got anything going? Anything at all?'
   },
   bernie: {

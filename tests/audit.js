@@ -4,6 +4,9 @@
 // people form, against the game's records at that moment. Prints findings grouped by rule,
 // with a few examples each. Run: node tests/audit.js [days] [seeds]
 const R = require('./run.js');
+// Memories that give someone a reason to be cold, hostile or to say "I know what you did" (one list for every check).
+const GRIEVANCE =
+  /grass|refus|didnt|let-me-down|lost|used|stood-up|pushed|took|robbed|dealing-on|outstayed|sleeping-rough|nicked|searched|threat|lean|messed|wouldnt|after-what|tried-to-get/;
 const DAYS = +process.argv[2] || 80,
   SEEDS = +process.argv[3] || 12,
   STRICT = process.argv.includes('--strict');
@@ -83,7 +86,7 @@ function audit(strategyName, strategy, seed) {
     const day = S().day - 1,
       where = `${strategyName} seed ${seed} day ${day}`;
     // --- What reached the player tonight ---
-    const word = rep.word ? (Array.isArray(rep.word[0]) ? rep.word : [rep.word]) : [];
+    const word = rep.word ? (!rep.word.length || Array.isArray(rep.word[0]) ? rep.word : [rep.word]) : [];
     word.forEach(([who, said, ch]) => {
       const t = M.words(said); // checked as the player reads it
       const id = who && byName(who);
@@ -112,28 +115,12 @@ function audit(strategyName, strategy, seed) {
           /know what you did/.test(t) &&
           !x.mem
             .concat(Object.keys(x.gist || {}).map(k => ({ k, kind: (M.MEMS[k.split('{')[0]] || {}).kind })))
-            .some(
-              m =>
-                ['threat', 'harm'].includes(m.kind) ||
-                /grass|refus|didnt|let-me-down|lost|used|stood-up|pushed|took|robbed|dealing-on|outstayed|sleeping-rough/.test(
-                  m.k
-                )
-            )
+            .some(m => ['threat', 'harm'].includes(m.kind) || GRIEVANCE.test(m.k))
         )
           flag('"I know what you did" from someone you\'ve done nothing to', `${where}: ${who}`);
         if (M.TEXTS.hostile.includes(t) || M.TEXTS.cold.includes(t)) {
           const past = Object.keys(x.gist || {}).map(k => ({ k, kind: (M.MEMS[k.split('{')[0]] || {}).kind }));
-          if (
-            !x.mem
-              .concat(past)
-              .some(
-                m =>
-                  ['threat', 'harm'].includes(m.kind) ||
-                  /grass|refus|didnt|let-me-down|lost|used|stood-up|pushed|took|robbed|dealing-on|outstayed|sleeping-rough|nicked|searched|robbed|threat|lean|messed|wouldnt|after-what|tried-to-get/.test(
-                    m.k
-                  )
-              )
-          )
+          if (!x.mem.concat(past).some(m => ['threat', 'harm'].includes(m.kind) || GRIEVANCE.test(m.k)))
             flag(
               'a cold or hostile text with nothing in their memory to explain it',
               `${where}: ${who} (regard ${M.regard(id).toFixed(1)}): ${t}`

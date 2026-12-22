@@ -37,6 +37,7 @@ export * from './news.ts';
 export * from './boss.ts';
 export * from './home.ts';
 export * from './money.ts';
+export * from './phone.ts';
 export * from './character.ts';
 export * from './day.ts';
 export * from './turn.ts';

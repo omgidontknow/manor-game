@@ -143,7 +143,8 @@ function check(R) {
     const setup = M => {
       M.S.npc.jaz.crew = true;
       M.S.npc.jaz.met = true;
-      M.S.burner = M.S.day + 10;
+      M.S.handset = 1;
+      M.S.credit = M.S.day + 10;
     };
     const play = M => {
       const cmds = [],

@@ -2,11 +2,13 @@ import type { GameState } from '../types.ts';
 // Taking an action. The interface calls these and decides what to show; the rules live here.
 // Returns the log entry worth voicing (if any), or null if the action couldn't be taken.
 import { NPCS } from '../content/people.ts';
-import { keys } from '../state.ts';
+import { N, isOut, keys } from '../state.ts';
 import { tagGot } from '../core.ts';
 import { setACTING } from './memory.ts';
-import { crewFree } from './people.ts';
+import { crewFree, locOf } from './people.ts';
 import { isBoss } from './boss.ts';
+import { phoneOn } from './phone.ts';
+import { present } from './arches.ts';
 import { EVENTS } from './stories.ts';
 import type { Action } from '../types.ts';
 
@@ -21,6 +23,11 @@ const onceADay = (S: GameState, a: Action): Action =>
           doneToday(s, a) ? 'Done for today' : typeof a.hint === 'function' ? a.hint(s) : a.hint || a.h
       }
     : a;
+// Who you were with today: anyone where you took an action. They can tell you things that night without a phone.
+function withHere(S: GameState) {
+  const here = keys(NPCS).filter(id => N(S, id).met && locOf(S, id) === S.sel && present(S, id) && !isOut(S, N(S, id)));
+  S.withToday = [...new Set([...(S.withToday || []), ...here])];
+}
 function takeAction(S: GameState, a: Action | undefined) {
   if (!a || (a.ok && !a.ok(S)) || (a && doneToday(S, a))) return null;
   if (a.once) (S.did = S.did || []).push(a.once);
@@ -33,6 +40,7 @@ function takeAction(S: GameState, a: Action | undefined) {
     } finally {
       setACTING(0);
     }
+    withHere(S);
     return { free: 1 };
   }
   if (S.slot >= 3) return null; // free actions (booking a bed, a quick word) still work once your own actions are spent
@@ -49,13 +57,14 @@ function takeAction(S: GameState, a: Action | undefined) {
     setACTING(0);
   }
   S.slot++;
+  withHere(S);
   tagGot(S, g0, n0);
   return { lines: S.today.filter(e => (e.id || 0) > id0) };
 }
 const dayOver = (S: GameState) => S.slot >= 3;
 // The day only ends by itself once nobody is left who could still do something: your own actions are spent and
 // none of your crew are free and reachable. Until then you can still send crew, or end the day yourself.
-const crewCanWork = (S: GameState) => S.burner > S.day && keys(NPCS).some(id => crewFree(S, id));
+const crewCanWork = (S: GameState) => phoneOn(S) && keys(NPCS).some(id => crewFree(S, id));
 const dayDone = (S: GameState) => dayOver(S) && !crewCanWork(S);
 // A story event's choice.
 function chooseEvent(S: GameState, i: number) {

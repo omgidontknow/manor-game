@@ -16,7 +16,8 @@ import { actsFor } from '../sim/standing.ts';
 import { isBoss } from '../sim/boss.ts';
 import { home, homeLoc } from '../sim/home.ts';
 import { foldTips } from '../sim/tips.ts';
-import { Line, Toon, byDay, cap } from './bits.tsx';
+import { Line, Toon, byDay, cap, phoneWhy } from './bits.tsx';
+import { phoneOn } from '../sim/phone.ts';
 import { lastOut } from './voice.ts';
 import { act, endTheDay, meet, pact, send } from './controller.ts';
 import type { NpcId } from '../types.ts';
@@ -80,7 +81,7 @@ function PersonPage({ id }: { id: NpcId }) {
     mem = memTop(S, id, 6),
     pat = memPattern(S, id),
     said = x.said || [];
-  const crewNoBurner = keys(NPCS).some(c => N(S, c).crew) && !(S.burner > S.day) && actsFor(S, S.sel).some(a => a.def);
+  const crewNoBurner = keys(NPCS).some(c => N(S, c).crew) && !phoneOn(S) && actsFor(S, S.sel).some(a => a.def);
   return (
     <>
       <button class="end back" id="backBtn" onClick={() => meet(null)}>
@@ -146,9 +147,7 @@ function PersonPage({ id }: { id: NpcId }) {
           </>
         ))}
       </div>
-      {crewNoBurner ? (
-        <p class="who">Your crew can't take jobs without a burner phone to reach them. Bernie sells them.</p>
-      ) : null}
+      {crewNoBurner ? <p class="who">Your crew can't take jobs: you can't call them. {phoneWhy()}.</p> : null}
     </>
   );
 }
@@ -160,7 +159,7 @@ function PlacePage() {
   const here = keys(NPCS).filter(id => locOf(S, id) === S.sel && present(S, id) && !isOut(S, N(S, id))), // in custody: not about
     crew = keys(NPCS).filter(id => crewFree(S, id)),
     mine = keys(NPCS).filter(id => N(S, id).crew && present(S, id)),
-    phone = S.burner > S.day;
+    phone = phoneOn(S);
   return (
     <>
       <h2>{l.n}</h2>
@@ -179,7 +178,7 @@ function PlacePage() {
       {mine.length ? (
         <p class="crewline">
           <b>Your crew:</b>{' '}
-          {`${mine.map(id => `${short(id)} (${doingText(crewStatus(S, id).doing)})`).join(', ')}.${phone ? (crew.length && acts.some(a => a.def) ? ' Send someone free from a job below.' : '') : ' You need a burner to call them.'}`}
+          {`${mine.map(id => `${short(id)} (${doingText(crewStatus(S, id).doing)})`).join(', ')}.${phone ? (crew.length && acts.some(a => a.def) ? ' Send someone free from a job below.' : '') : ` You can't call them. ${phoneWhy()}.`}`}
         </p>
       ) : null}
       {here.length ? (

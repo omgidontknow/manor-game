@@ -1,4 +1,5 @@
 import { T } from '../tuning.ts';
+import { phoneOn } from './phone.ts';
 import { LOCS } from '../content/places.ts';
 import { NPCS } from '../content/people.ts';
 import { BORO_N } from '../content/world.ts';
@@ -131,7 +132,7 @@ function oppDay(S: GameState, news: Said[]) {
     const o = pool.splice(j, 1)[0];
     // one tip per person at a time: drop their other chances from tonight's pool
     for (let q = pool.length - 1; q >= 0; q--) if (pool[q].who === o.who) pool.splice(q, 1);
-    if (S.burner > S.day && closeness(S, o.who) >= T.jobs.tipTextCloseness) {
+    if (phoneOn(S) && closeness(S, o.who) >= T.jobs.tipTextCloseness) {
       const e = openTip(S, o, S.day + 1);
       news.push([short(o.who), tipSaid(S, o, S.day + 1, e), { direct: 1, w: 3, channel: 'text', until: S.day + 1 }]);
     } else {
