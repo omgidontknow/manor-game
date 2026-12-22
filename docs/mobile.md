@@ -1,0 +1,112 @@
+# Mobile redesign: plan
+
+Draft, 22 December 2026, for the owner to read. Nothing here is built yet. It turns the backlog item "Mobile
+redesign" into a layout and a build order. Every piece builds on the step 9 components.
+
+## What's wrong on a phone today
+
+- **One long page.** Map, panel, then six cards stacked below. To check your crew or what people say you scroll past
+  everything else, and lose the map.
+- **The panel sits under the map.** After tapping a place you scroll down to act, then back up to move.
+- **Every action is listed,** including the ones you can't take, so the ones you can are spread out.
+- **The night report is one tall sheet.** On a busy night the word on the street is below the fold.
+- **Map tap targets are small.** Place rings are about 20 px across, under the 44 px a thumb needs.
+- **Playtest tools sit in the game.** They are for us, not the player.
+
+## The layout
+
+The screen is split into three bands. Only the middle one changes as you play.
+
+```
+┌─────────────────────────────┐
+│ Thu 13 Mar · Evening · £6 ⋯ │  status bar (sticky, as now) + menu
+├─────────────────────────────┤
+│                             │
+│        the current tab      │
+│                             │
+├─────────────────────────────┤
+│ Map  Today  Phone  You  Crew│  tab bar (fixed, thumb height)
+└─────────────────────────────┘
+```
+
+### Status bar
+As now: date, time of day, cash (and what you owe), what you're carrying, rent day, burner. A **⋯ menu** at the
+right end holds Playtest (voices, hidden numbers, replays) and New game.
+
+### Map tab (the default)
+- The map fills the band.
+- Tapping a place opens a **bottom sheet** over the lower part of the map, showing:
+  - the place's name and the outcome of your last action there;
+  - who's here, as portrait chips;
+  - the actions you can take now.
+- Drag the sheet up for the rest: the description, the street, and the actions you can't take. Drag it down, or tap
+  the map, to close it.
+- Tapping a person chip turns the sheet into their page, with a back arrow to the place.
+- **Unavailable actions** collapse into one line, "Not now (3)", which opens to show each with its reason. The reasons
+  matter, so they stay one tap away rather than being hidden.
+- **Bigger tap targets:** each place gets an invisible 44 px hit circle. The drawing stays the same size.
+- "End the day" stays in the sheet, below the actions.
+
+### Today tab
+- Today's log, newest last, as now.
+- History below, as now: the last five days folded to one line each.
+
+### Phone tab (the burner)
+Messages, as threads per person, like a real phone:
+- texts from people (tips, warnings, news sent by text), with the tip's place and deadline under it (★);
+- the dealer's phone, as its own thread ("rang 4 times, sold 6 deals");
+- jobs on: open tips and Bernie's order, pinned at the top.
+
+Without a burner, the tab says so and where to get one. Texts can't reach you then, which is already how the game
+works: tips wait for you in person instead.
+
+### You tab
+- On you: what you carry, your stash, your lock-up and your home.
+- What people say about you.
+- What you've heard the police know.
+
+### Crew tab
+- Your crew: what each is doing and how they seem.
+- Your patch: corners, firms that answer to you, your own firm and its rackets, and wars.
+- Before you have crew, this tab says who might be persuaded, as the card does now.
+
+### The night report: cards you swipe
+One night, four cards, swiped left or stepped with **Next**:
+1. **The money:** started, earned, spent, ended, and unsold goods with what they're worth.
+2. **What happened:** the night's own lines.
+3. **Word on the street:** who said what, and texts.
+4. **A story,** if one is waiting: the decision, then what it led to.
+
+An arrest replaces card 1 and comes first. Dots under the cards show how many are left. The last card's button closes
+the report.
+
+### Desktop
+- The map stays on the left at full height, as now.
+- The tabs sit at the top of the right column, and the place sheet docks there too, instead of floating.
+- One layout, two arrangements: the same components, placed by a CSS breakpoint.
+
+## Rules that carry over
+- All text stays selectable. Only the map, the sheet's drag handle and the card-swipe area may opt out.
+- No meters and no hidden numbers outside the Playtest menu.
+- Tabs and sheets are views only: switching tab sends no command and changes nothing in the game.
+- The phone smoke test grows a check per tab, as each tab lands.
+
+## Build order
+Each step is small, playable on its own, and merged before the next.
+
+1. **Tab shell and menu.** Tab bar, the five tabs holding today's cards, and Playtest behind ⋯. The map tab keeps
+   today's panel under the map for now. Mostly moving things, so it's quick to test.
+2. **Bottom sheet** for the place and person panel on the Map tab, with drag, close and back.
+3. **Actions:** "Not now (n)" collapse, and 44 px hit circles on the map.
+4. **Night report cards,** with swipe and Next.
+5. **Phone tab** as message threads.
+6. **Desktop arrangement:** tabs in the right column, docked sheet.
+
+Steps 1 and 2 give most of the improvement.
+
+## Questions for you
+1. **Tab names:** Map · Today · Phone · You · Crew, as in the backlog? "Phone" could be "Burner".
+2. **What people say about you:** on the You tab, or on Phone, as news that reached you?
+3. **Night report:** should a "skip to the end" be on every card, or is Next enough?
+4. **Is "Not now (n)" right,** or should unavailable actions stay listed, just greyed and lower down?
+5. **Desktop:** happy for it to be second priority, built last?

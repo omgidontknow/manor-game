@@ -34,7 +34,7 @@ Priority: **Now**, **Next**, **Later**.
 | Check LLM replies before showing them | Voices | Right speaker, no names or numbers the facts don't contain, a length limit; fall back to the phrasebank line. |
 | Front business and the financial investigator | Money | Unexplainable cash draws an investigator. First front: laundrette, takeaway, pawnshop or car wash. |
 | Arrest pipeline and playable prison | Police | Warning signs, raid, charge, conviction. Arrest is one step today. |
-| Mobile redesign | Interface | Map with a bottom sheet for the place panel; tab bar (Map · Today · Phone · You · Crew); the burner as message threads; night report as swipeable cards; collapse unavailable actions; bigger map tap targets; sticky status bar; Playtest behind a menu. |
+| Mobile redesign | Interface | Map with a bottom sheet for the place panel; tab bar (Map · Today · Phone · You · Crew); the burner as message threads; night report as swipeable cards; collapse unavailable actions; bigger map tap targets; sticky status bar; Playtest behind a menu. Plan to read: `docs/mobile.md`. |
 
 ## Later
 
