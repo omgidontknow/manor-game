@@ -4,6 +4,8 @@ import { T } from '../tuning.ts';
 import { onceADay } from './turn.ts';
 import { LOCS } from '../content/places.ts';
 import { FAVOURS, INTEL, NPCS } from '../content/people.ts';
+import { TRADE } from '../content/trade.ts';
+import { meets } from './verbs.ts';
 import { CORNERS, CORNER_LOC, CREWS, FIRMS } from '../content/world.ts';
 import { RACKETS } from '../content/rackets.ts';
 import { N, isOut, keys, regard, short } from '../state.ts';
@@ -178,6 +180,17 @@ function ask(S: GameState, id: NpcId) {
   // They also pass on anything waiting about themselves or the people they know.
   catchUp(S, aboutTiesOf(id), short(id));
   askTip(S, id);
+  // The word of the trade, a little at a time (content/trade.ts): not from the police, and every few days at most.
+  const tr =
+    !NPCS[id].police && S.day - ((S.flags.tradeLast as number) ?? -99) >= T.trade.gapDays
+      ? TRADE.find(l => !S.flags['trade-' + l.id] && meets(S, l.when))
+      : undefined;
+  if (tr && chance(S, 'people', T.trade.chance)) {
+    S.flags['trade-' + tr.id] = 1;
+    S.flags.tradeLast = S.day;
+    log(S, { k: 'intel', who: id, said: tr.says });
+    return;
+  }
   const hid = Object.keys(S.facts).filter(k => !S.facts[k].known);
   if (hid.length && chance(S, 'people', 0.45)) {
     const k = pick(S, 'people', hid);
@@ -365,7 +378,7 @@ function pacts(S: GameState, id: NpcId): Action[] {
   if (x.crew) {
     const on = Object.keys(S.ar.work).find(k => S.ar.work[k] === id);
     if (on) A.push(takeOffCorner(S, id, on));
-    else if (!racketOf(S, id))
+    else if (freeForCorner(S, id))
       myCorners(S)
         .filter(k => !S.ar.work[k])
         .forEach(k => A.push(putOnCorner(S, id, k)));
@@ -505,6 +518,10 @@ const crewFree = (S: GameState, cid: NpcId) => {
   return c.crew && !isOut(S, c) && c.used !== S.day && !Object.values(S.ar.work).includes(cid) && !racketOf(S, cid);
 };
 
+// Who you can put on a corner, wherever it's offered (their card or the corner's place): on your crew, around, not
+// in custody, and not already on a corner or running a racket.
+const freeForCorner = (S: GameState, id: NpcId) =>
+  N(S, id).crew && present(S, id) && !isOut(S, N(S, id)) && !cornerOf(S, id) && !racketOf(S, id);
 // Putting crew on your corners and taking them off: from a crew member's card, or at the corner's own place.
 function putOnCorner(S: GameState, id: NpcId, k: string): Action {
   const x = N(S, id);
@@ -529,7 +546,7 @@ function takeOffCorner(S: GameState, id: NpcId, k: string): Action {
 }
 function cornerActs(S: GameState, loc: PlaceId): Action[] {
   const A: Action[] = [],
-    free = keys(NPCS).filter(id => N(S, id).crew && present(S, id) && !isOut(S, N(S, id)) && !cornerOf(S, id));
+    free = keys(NPCS).filter(id => freeForCorner(S, id));
   myCorners(S)
     .filter(k => CORNER_LOC[k] === loc)
     .forEach(k => {

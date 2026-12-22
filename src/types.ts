@@ -287,6 +287,7 @@ export interface Action {
   compiled?: number;
   src?: Partial<ActionDef> & { job?: JobDef };
   do?: Clause[];
+  risk?: 'low' | 'high'; // a job's word on how hard the police chase it (sim/jobs.ts jobRisk)
   once?: string; // once a day: the key it's remembered by in S.did
   opp?: number; // a tip being acted on
   oppK?: string;

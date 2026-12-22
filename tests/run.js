@@ -2045,6 +2045,101 @@ function main() {
   );
   ok(tc > gc, 'varied play should end better off than grinding');
   ok(tc > 0, 'varied play should stay solvent');
+  console.log('Someone running a racket is not offered for a corner');
+  {
+    // Audit, ownfirm seed 3 day 36: Ricky ran the supply run, and the corner's own place offered to put him on it
+    // (his card didn't). Wherever a corner is offered, the same people are free for it.
+    const M = load();
+    M.loadState({}, null, 21);
+    const S = M.S;
+    S.npc.ricky.crew = 1;
+    S.npc.ricky.met = 1;
+    S.ar.corners.north = 'you';
+    S.rk = { supply: { worker: 'ricky' } };
+    const corners = M.myCorners();
+    const at = corners.length ? M.CORNER_LOC[corners[0]] : null;
+    const L = a => M.labelText(a.l);
+    ok(at, 'the test needs a corner of yours: ' + JSON.stringify(corners));
+    if (at) {
+      ok(!M.actsFor(at).some(a => /Put Ricky on/.test(L(a))), "the corner's place shouldn't offer Ricky");
+      S.person = 'ricky';
+      ok(!M.pacts('ricky').some(a => /Put Ricky on/.test(L(a))), "nor should Ricky's card");
+    }
+  }
+
+  console.log('Rackets and firms come up in talk, a little at a time');
+  {
+    // Asking a friend what they've heard: nothing about rackets in the first days; then the idea, then (days later,
+    // not the same day) what a firm needs, then where rackets come from; with a dealer's phone, that it's a round.
+    // Each line once.
+    const M = load();
+    M.loadState({}, null, 21);
+    const S = M.S;
+    M.T.trade.chance = 1;
+    for (const l of M.TRADE) M.meets(l.when); // every condition is a real one (throws if not)
+    const said = () => {
+      const n = S.today.length;
+      M.ask('jaz');
+      const l = S.today.slice(n).find(x => x.f && x.f.k === 'intel');
+      return l ? l.f.said : '';
+    };
+    const idea = M.TRADE.find(l => l.id === 'idea').says,
+      firm = M.TRADE.find(l => l.id === 'firm').says,
+      where = M.TRADE.find(l => l.id === 'where').says,
+      round = M.TRADE.find(l => l.id === 'round').says;
+    ok(said() !== idea, 'nothing about rackets on day one');
+    S.day = 6;
+    ok(said() === idea, 'by day six, the idea of a racket');
+    ok(said() !== firm, 'not the next line the same day');
+    S.day = 9;
+    ok(said() === firm, 'days later, what a firm needs');
+    S.day = 12;
+    ok(said() === where, 'then where rackets come from');
+    S.line = { c: 10, since: S.day };
+    S.day = 15;
+    ok(said() === round, 'with a dealer phone, that it is a round waiting to happen');
+    S.day = 40;
+    const later = [];
+    for (let d = 0; d < 10; d++, S.day += 4) later.push(said());
+    ok(![idea, firm, where, round].some(t => later.includes(t)), 'each line is said once');
+  }
+
+  console.log('Heat in proportion to the crime');
+  {
+    // A shoplift draws a fraction of what a stolen car does, a failed job less than a good haul of the same, and the
+    // hint says so in words at either end.
+    const M = load();
+    const job = (loc, id) => M.ACTS[loc].map(a => a.def).find(d => d && d.id === id);
+    const drawn = (loc, id, win) => {
+      M.loadState({}, null, 21);
+      const S = M.S,
+        j = job(loc, id),
+        p = j.p;
+      j.p = win ? 1 : 0; // the job comes off, or doesn't
+      S.sel = loc;
+      const a0 = S.area[loc] || 0;
+      M.runJob(j, null);
+      j.p = p;
+      return (S.area[loc] || 0) - a0;
+    };
+    const lift = drawn('high', 'lift', true),
+      car = drawn('superstore', 'car', true);
+    ok(car >= 2.5 * lift, `a stolen car should draw far more than a shoplift: ${car.toFixed(2)} v ${lift.toFixed(2)}`);
+    const got = drawn('avenues', 'burgle', true),
+      missed = drawn('avenues', 'burgle', false);
+    ok(
+      missed < got * 0.75,
+      `a burglary that came to nothing should draw less: ${missed.toFixed(2)} v ${got.toFixed(2)}`
+    );
+    M.loadState({}, null, 21);
+    const H = (loc, id) => M.hintOf(M.ACTS[loc].find(a => a.def && a.def.id === id)) || '';
+    ok(/nobody chases it hard/.test(H('high', 'lift')), 'a shoplift says nobody chases it hard: ' + H('high', 'lift'));
+    ok(
+      /police take this sort of thing seriously/.test(H('jewellers', 'smash')),
+      'a smash and grab says the police care'
+    );
+  }
+
   console.log('"Make your move" says what is missing');
   {
     // The gate is how much of a name you are to the boss, not how close you are: warm with Shona or not, the hint

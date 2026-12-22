@@ -137,9 +137,12 @@ const menu = (o: Offer): Menu => (MENU[o.k] as (o: Offer) => Menu)(o);
 // What a menu entry says, and its hint. A content action's hint can depend on the moment (its conditions are content).
 const labelText = (l: Label) => (typeof l === 'string' ? l : menu(l).l);
 const labelOf = (a: Pick<Action, 'l'>) => labelText(a.l);
-function hintOf(a: Pick<Action, 'l' | 'h' | 'hint'>, S: GameState): string | undefined {
-  const h = typeof a.l === 'string' ? undefined : menu(a.l).h;
-  return h != null ? h : typeof a.hint === 'function' ? a.hint(S) : a.h;
+// A job's hint ends with how hard the police chase that sort of thing, when it's little or a lot (sim/jobs.ts jobRisk).
+const RISK = { low: 'Small enough that nobody chases it hard', high: 'The police take this sort of thing seriously' };
+function hintOf(a: Pick<Action, 'l' | 'h' | 'hint' | 'risk'>, S: GameState): string | undefined {
+  const h0 = typeof a.l === 'string' ? undefined : menu(a.l).h,
+    h = h0 != null ? h0 : typeof a.hint === 'function' ? a.hint(S) : a.h;
+  return a.risk ? (h ? `${h}. ${RISK[a.risk]}` : RISK[a.risk]) : h;
 }
 
 // What a crew member is up to, in words.

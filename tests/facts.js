@@ -261,6 +261,10 @@ function check(R_) {
     [{ k: 'landed', cash: 400 }, 'It landed. £400, like I said.'],
     [{ k: 'unpaid', cash: 40 }, "Where's my £40? I don't work for free."],
     [{ k: 'tipWon', cash: 120 }, 'It came off. £120.'],
+    [
+      { k: 'cardsWon', cash: 40 },
+      'You walked out of the back room £40 up. A couple of the players noted your face, approvingly.'
+    ],
     [{ k: 'riseRefused', who: 'jaz', walked: true }, "Jaz laughs. “Then find someone else.” They've walked."],
     [
       { k: 'madeLt', boss: 'ray', corner, crew: false, ray: true },

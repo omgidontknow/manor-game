@@ -327,6 +327,13 @@ function initOwn() {
     // founding: no firm yet, a base (the lock-up), someone in your crew, and at least two rackets you could run
     foundReady: (S: GameState) =>
       !ownsFirm(S) && S.lockup > S.day && crewNow(S).length >= (isBoss(S) ? 2 : 1) && racketsOpen(S).length >= 2, // running the Arches too: one more, to put in charge of one of them
+    // the word of the trade (content/trade.ts): what's been said, and what founding still wants
+    tradeHeard: (S: GameState, id: string) => !!S.flags['trade-' + id],
+    dayAtLeast: (S: GameState, n: number) => S.day >= n,
+    firmOwned: (S: GameState) => ownsFirm(S),
+    racketsAtLeast: (S: GameState, n: number) => racketsOpen(S).length >= n,
+    foundBase: (S: GameState) => S.lockup > S.day,
+    foundCrew: (S: GameState) => crewNow(S).length >= (isBoss(S) ? 2 : 1),
     canFound: (S: GameState) => NEEDS.foundReady(S) && S.day - (S.flags.foundLater || -99) >= 7,
     bothFirms: (S: GameState) => !!S.own && isBoss(S) && !S.own.runBy,
     ownDaysAtLeast: (S: GameState, n: number) => !!S.own && S.day - S.own.day >= n

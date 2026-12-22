@@ -17,6 +17,7 @@ const T = {
     searchPerAttention: 0.02, // per point of attention on the spot
     searchPerFamiliarity: 0.035 // per point of the patrolling officer's familiarity with your face
   },
+  trade: { gapDays: 3, chance: 0.6 }, // the word of the trade (content/trade.ts): days between lines at least, and how often asked
   jobs: {
     orderPay: [90, 150] as Range,
     ordersAfter: 2,
@@ -37,6 +38,11 @@ const T = {
     tipOnAsk: 0.5, // chance someone who'll talk has a tip for you when you ask what they've heard
     tipOnBump: 0.25,
     bumpRegard: 0, // chance a day that someone who knows you (and doesn't dislike you) has a tip when you turn up where they are
+    poundsPerHeat: 120, // attention in proportion to the crime (sim/jobs.ts): what's taken draws a point per £120
+    haulHeatMax: 3, //   at most this much from the haul
+    attemptHeatMin: 0.3, // the attempt alone always draws this much
+    lowRisk: 1.2, // a job drawing this little or less says so in its hint; this much or more says the police care
+    highRisk: 3.5,
     repeatHeat: 1.35,
     repeatHeatCap: 3, // attention multiplies by this per repeat this week, up to the cap
     repeatPay: 0.85,

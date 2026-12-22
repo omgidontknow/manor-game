@@ -45,7 +45,7 @@ import {
 } from '../core.ts';
 import { trueTalk } from '../reveal.ts';
 import { has_mem, remember, spread } from './memory.ts';
-import { runJob } from './jobs.ts';
+import { jobRisk, runJob } from './jobs.ts';
 // The clues the police hold that describe how you look (content/facts.ts: look).
 const lookFacts = (S: GameState) => Object.keys(S.facts).filter(k => FACTS[k] && FACTS[k].look);
 import { present } from './arches.ts';
@@ -567,6 +567,7 @@ function job(j: JobDef) {
     ok: c.ok,
     hint: c.hint,
     job: 1,
+    risk: jobRisk(c),
     id: c.id,
     def: c,
     compiled: 1,

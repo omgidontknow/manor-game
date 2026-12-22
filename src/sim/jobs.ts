@@ -16,6 +16,18 @@ import { isBoss } from './boss.ts';
 import { knowAddress } from './home.ts';
 import type { Job, NpcId } from '../types.ts';
 
+// Attention in proportion to the crime. A job's att is what a typical haul of it draws. For a job that takes goods,
+// part of that is the attempt (the offence itself: a shop, a person, a house) and the rest is what was taken, at
+// T.jobs.poundsPerHeat a point: a failed or small job draws less, a big haul more. Evidence follows the same share.
+const mid = (j: Pick<Job, 'lo' | 'hi'>) => ((j.lo || 0) + (j.hi || 0)) / 2;
+const haulHeat = (v: number) => Math.min(T.jobs.haulHeatMax, v / T.jobs.poundsPerHeat);
+const attemptHeat = (j: Pick<Job, 'att' | 'lo' | 'hi'>) =>
+  j.hi ? Math.max(T.jobs.attemptHeatMin, j.att - haulHeat(mid(j))) : j.att;
+// How much a job draws, typically: for the menu's word on the risk (menu.ts).
+const jobRisk = (j: Pick<Job, 'att' | 'lo' | 'hi'>): 'low' | 'high' | undefined => {
+  const t = attemptHeat(j) + (j.hi ? haulHeat(mid(j)) : 0);
+  return t <= T.jobs.lowRisk ? 'low' : t >= T.jobs.highRisk ? 'high' : undefined;
+};
 function runJob(S: GameState, j: Job, cid?: NpcId | null) {
   const s = S,
     loc = s.sel,
@@ -73,14 +85,20 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
   // only); dealing to the same faces wears them out (lower prices); squeezing the same shops makes them resent you.
   const sort = REPEATS[j.sort || (j.deal ? 'deal' : 'theft')],
     wary = n ? ' ' + sort.say : '',
-    hm = j.att * Math.pow(T.jobs.repeatHeat, Math.min(n, T.jobs.repeatHeatCap));
+    rh = Math.pow(T.jobs.repeatHeat, Math.min(n, T.jobs.repeatHeatCap)),
+    hm = attemptHeat(j) * rh;
+  let drew = hm; // all the attention this job drew, for the evidence it leaves
+  const draw = (x: number) => {
+    drew += x;
+    if (c) {
+      heat(S, loc, x * 0.3);
+      s.area[loc] = Math.min(20, (s.area[loc] || 0) + x);
+      c.h += x;
+    } else heat(S, loc, x);
+  };
   const nOdds = sort.odds ? n : 0,
     nPay = sort.pay ? n : 0;
-  if (c) {
-    heat(S, loc, hm * 0.3);
-    s.area[loc] = Math.min(20, area + hm);
-    c.h += hm;
-  } else heat(S, loc, hm);
+  draw(hm);
   if (
     chance(
       S,
@@ -122,7 +140,9 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
       log(S, cid ? { k: 'crewRun', by: cid, cash: v, wary } : { k: 'job', t: j.win!(S, v), wary }, 'good');
     } else {
       // what's left: a job for goods, which names them and their value
-      const v = between(S, 'jobs', j.lo!, j.hi!) * mult;
+      const got = between(S, 'jobs', j.lo!, j.hi!),
+        v = got * mult;
+      draw(haulHeat(got) * rh);
       s.goods.push({ n: j.item!, v, k: j.k! });
       log(
         S,
@@ -144,7 +164,9 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
     if (j.deal && s.supply > 0) s.supply--;
     log(S, cid ? { k: 'emptyHanded', by: cid, wary } : { k: 'job', t: j.fail!, wary }, 'bad');
   }
-  if (chance(S, 'police', Math.min(0.8, j.ev * (cid ? 0.5 : 1) + T.jobs.repeatEvidence * n))) {
+  // A job that drew less than usual leaves less behind; a bigger haul is no more likely to leave a print.
+  const evShare = j.att > 0 ? Math.min(1, drew / (j.att * rh)) : 1;
+  if (chance(S, 'police', Math.min(0.8, j.ev * evShare * (cid ? 0.5 : 1) + T.jobs.repeatEvidence * n))) {
     addFact(S, pick(S, 'police', j.facts));
     if (!cid && cop) knowFace(S, cop, 1);
   }
@@ -157,4 +179,4 @@ function buyersFor(S: GameState, k: string): Buyers {
   const b = (SELL_TO[k] || SELL_TO.goods).filter(([id, loc]) => S.seen.includes(loc) && present(S, id));
   return { full: b.filter(x => x[2] >= 0.9).map(x => x[0]), less: b.filter(x => x[2] < 0.9).map(x => x[0]) };
 }
-export { runJob, buyersFor };
+export { runJob, buyersFor, jobRisk, attemptHeat, haulHeat };

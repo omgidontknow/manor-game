@@ -266,6 +266,8 @@ Police slowly learn where you live (hidden): from crew visiting, dealing nearby,
 
 A job is a crime at a specific place with a success chance, a reward, the attention it adds and a chance of leaving evidence. The reward is either cash or goods (valued at what the fence will pay). A success adds 0.3 to the player’s name in that borough unless stated.
 
+**Attention in proportion to the crime.** A job’s attention is what a typical haul of it draws. For a job that takes goods, part comes from the attempt (the offence: a shop, a person, a house, a car) and the rest from what was actually taken, a point per £120 (at most 3). So a failed or small job draws less and a big haul more. A job that draws less than usual leaves less evidence too, but a big haul leaves no more (bots, 64 games of 40 days: varied play £45 and 3.0 arrests before, £40 and 3.0 after; with evidence rising for big hauls too it was 3.5). Shoplifting draws least (0.6). A job’s hint says so at either end: “Small enough that nobody chases it hard”, or “The police take this sort of thing seriously”. SIMPLIFIED: real forces prioritise by harm, risk and the victim; the £120 a point is INVENTED.
+
 | Job | Where | Reward | Success | Attention | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | Shoplift | High Street | Goods £15–35 | 75% | 1 | 10% |
@@ -990,6 +992,8 @@ Today the climb tops out at running one crew. The rest of the ladder, in build o
 In testing, a player who goes after the Novaks takes the yard in about 7 games out of 12, between days 83 and 121; in the others Marek is lifted before they have anyone to install and Ilona takes over.
 
 **Your own firm is built.** You can found a firm or take one over first; whichever comes first you run yourself, and any firm after that you install someone to run (decided 20 December).
+
+- **Word of the trade.** You hear about rackets and firms before you can run either. Ask someone who rates you what they’ve heard, and from day 6 they may let slip one line at most every 3 days (content/trade.ts), in order: the idea of a racket, what a firm needs, where rackets come from. Then, as each becomes true, that what you have is a racket waiting to happen (the phone, the fencing, Gaz, the Avenues, Steve), and what founding still wants (a base, a crew, a second racket). Last, that you’re ready. Each line is said once, and only what’s true of your game.
 
 - **Rackets** grow out of contacts and habits you already have, and each is run from a place:
   - *Dealing round* (Ferndale estate), once you have the dealer’s phone: the runner sells deals you hold, 1–3 a night at £40–50.

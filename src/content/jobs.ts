@@ -58,7 +58,7 @@ const ACTS = {
         lo: 15,
         hi: 35,
         p: 0.75,
-        att: 1,
+        att: 0.6, // low-value shoplifting: the least the police chase
         ev: 0.1,
         facts: ['hoodie', 'highst'],
         noun: 'shoplifting jobs',
@@ -125,7 +125,7 @@ const ACTS = {
         lo: 15,
         hi: 40,
         p: 0.7,
-        att: 1,
+        att: 0.6, // low-value shoplifting: the least the police chase
         ev: 0.15,
         facts: ['retailcctv', 'hoodie'],
         noun: 'shoplifting jobs',

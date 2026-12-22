@@ -19,6 +19,7 @@ export * from '../content/asks.ts';
 export * from '../content/boroughs.ts';
 export * from '../content/novaks.ts';
 export * from '../content/rackets.ts';
+export * from '../content/trade.ts';
 export * from '../content/lines.ts';
 export * from '../state.ts';
 export * from '../core.ts';
