@@ -161,10 +161,31 @@ def run(seed=3, steps=150, w=390, h=844):
         top = pg.evaluate("document.getElementById('psheet').getBoundingClientRect().top-document.querySelector('.statbar').getBoundingClientRect().bottom")
         if abs(top) > 1: fails.append(f'raised, the sheet should meet the status bar ({top}px)')
         pg.click('#grip')
-        pg.set_viewport_size({'width': 1280, 'height': 900})
-        if pg.is_visible('#tabs'): fails.append('the tab bar shows on a wide screen')
-        shown = pg.evaluate("()=>new Set([...document.querySelectorAll('[data-pane]')].filter(e=>e.offsetParent).map(e=>e.dataset.pane)).size")
-        if shown != len(TABS): fails.append(f'a wide screen shows {shown} of {len(TABS)} tabs at once')
+        # A wide screen (step 6): one screen with no page scroll. The map fills the left at full height, the place panel
+        # is docked on the right with End the day in view, then the tabs (no Map tab: Map shows as Today) and one tab's
+        # cards. A wheel zoom keeps the place under the pointer, however the map is fitted in its box.
+        for vw, vh in [(1280, 800), (1920, 1000)]:
+            pg.set_viewport_size({'width': vw, 'height': vh}); pg.wait_for_timeout(200)
+            pg.evaluate("window.__manor.render()")
+            at = f'{vw}x{vh}: '
+            if pg.evaluate("document.scrollingElement.scrollHeight-innerHeight") > 1: fails.append(at + 'the page scrolls')
+            if not pg.is_visible('#tab-today') or pg.is_visible('#tab-map'): fails.append(at + 'the tabs should show, without Map')
+            box = lambda s: pg.evaluate(f"(()=>{{const r=document.querySelector('{s}').getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]}})()")
+            m, p, t, lg = box('#mapwrap'), box('#psheet'), box('#tabs'), box('.logs')
+            if not (m[2] < p[0] and p[3] <= t[1] + 1 and t[3] <= lg[1] + 1): fails.append(at + f'not map | panel over tabs over cards: {m} {p} {t} {lg}')
+            if m[3] - m[1] < vh - 120: fails.append(at + f'the map is {m[3] - m[1]:.0f}px tall, not full height')
+            if not pg.evaluate("(()=>{const b=document.getElementById('endBtn').getBoundingClientRect(),s=document.getElementById('psheet').getBoundingClientRect();return b.height>0&&b.bottom<=s.bottom+1&&b.top>=s.top})()"): fails.append(at + 'End the day is out of view in the panel')
+            pg.click('#tab-crew'); pg.wait_for_timeout(100)
+            panes = pg.evaluate("[...new Set([...document.querySelectorAll('.logs [data-pane]')].filter(e=>e.offsetParent).map(e=>e.dataset.pane))]")
+            if panes != ['crew']: fails.append(at + f'the Crew tab shows {panes}')
+            pg.click('#tab-today')
+            c = pg.evaluate("(()=>{const r=document.querySelector('.loc .dot').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+            pg.mouse.move(c[0], c[1])
+            for _ in range(3): pg.mouse.wheel(0, -200); pg.wait_for_timeout(60)
+            pg.wait_for_timeout(250)
+            c2 = pg.evaluate("(()=>{const r=document.querySelector('.loc .dot').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+            if abs(c2[0] - c[0]) + abs(c2[1] - c[1]) > 3: fails.append(at + f'zooming moved the place under the pointer by {c2[0] - c[0]:.0f},{c2[1] - c[1]:.0f}px')
+            pg.evaluate("(()=>{const M=window.__manor;M.S.zoom=1;M.S.pan=null;M.render()})()")
         b.close()
     return fails
 if __name__ == '__main__':

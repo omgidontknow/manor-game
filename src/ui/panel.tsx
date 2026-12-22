@@ -59,12 +59,23 @@ function Left() {
   return <p class="who">{`${today} Moving between places is free. ${rent}`}</p>;
 }
 
+// The foot of the panel: the day's three parts (filled as you use them) and End the day, the main button. It stays
+// in view at the bottom of the panel while the actions scroll.
 const EndDay = () => (
-  <div class="btns">
-    <button class="end" id="endBtn" onClick={endTheDay}>
+  <div class="btns dayend">
+    <Pips />
+    <button class="go endday" id="endBtn" onClick={endTheDay}>
       End the day
     </button>
   </div>
+);
+const Pips = () => (
+  <span class="pips" title={`${Math.max(0, 3 - S.slot)} of your 3 actions left today`}>
+    {[0, 1, 2].map(i => (
+      <i class={i < S.slot ? 'used' : ''} />
+    ))}
+    <span>{S.slot >= 3 ? 'Day done' : `${3 - S.slot} left`}</span>
+  </span>
 );
 const h3 = (mb: number) => ({ fontSize: '20px', marginBottom: `${mb}px` });
 

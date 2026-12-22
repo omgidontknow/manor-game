@@ -31,14 +31,12 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 .statbar .row::-webkit-scrollbar{display:none}
 .statbar b{font:700 17px "Barlow Condensed",sans-serif}.statbar .sep{opacity:.6;margin:0 3px}.statbar .owe{font-size:12px;background:rgb(0 0 0/.25);padding:1px 6px;border-radius:9px}
 .statbar{display:flex;align-items:center;gap:8px}.statbar .row{flex:1}
+.brand{flex:none;font-size:24px;color:#fff;margin-right:10px}.brand span{font-weight:600;opacity:.75;font-size:17px}
+.about{margin:0 0 12px;color:var(--dim);font-size:15px}
 .menubtn{flex:none;min-height:36px;min-width:44px;padding:0 10px;border:1.5px solid rgb(255 255 255/.45);background:rgb(0 0 0/.15);color:#fff;font:700 20px/1 Barlow,sans-serif;letter-spacing:.05em}
 .menubtn:hover{background:rgb(0 0 0/.3)}
 </style>
-<header class="top">
-  <div class="row"><h1>Manor <span>· Thamesford</span></h1></div>
-  <p class="proto">A city that opens up as you rise. Prototype: people who remember you, firms that fight over territory, and police building a case.</p>
-</header>
-<div class="statbar"><div class="row" id="sline" role="status"></div><button class="menubtn" id="menuBtn" aria-label="Menu: playtest tools and new game" aria-haspopup="dialog" aria-controls="menu">⋯</button></div>
+<header class="statbar"><h1 class="brand">Manor <span>· Thamesford</span></h1><div class="row" id="sline" role="status"></div><button class="menubtn" id="menuBtn" aria-label="Menu: playtest tools and new game" aria-haspopup="dialog" aria-controls="menu">⋯</button></header>
 
 <style>
 main{max-width:1240px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
@@ -100,6 +98,10 @@ svg.map{display:block;width:100%;height:auto}
 .loc circle{fill:var(--panel);stroke:var(--dim);stroke-width:1.5}
 .loc.here circle{fill:var(--hi);stroke:var(--ink)}
 .loc.sel circle{stroke:var(--brick);stroke-width:3}
+.loc .house{fill:var(--ink);pointer-events:none}.night .loc .house{fill:#e0a84a}
+.loc.new circle.dot,.loc.new text{opacity:.5}.loc.new:hover circle.dot,.loc.new:hover text,.loc.new:focus-visible text{opacity:1}
+/* The light through the day, on the day map: a wash over the ground, under the places (src/ui/map.ts). */
+.mood{pointer-events:none;mix-blend-mode:multiply;transition:opacity 1.2s ease}
 .loc:focus{outline:none}.loc:focus-visible circle{stroke:var(--hi);stroke-width:4}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;align-content:start}
 .psheet{display:contents}.grip{display:none}
@@ -118,8 +120,13 @@ svg.map{display:block;width:100%;height:auto}
 .act:disabled{opacity:.45;cursor:not-allowed}
 .go{background:var(--brick);border:0;color:#fff;padding:10px 14px}
 .end{background:transparent;border:1.5px solid var(--ink);padding:10px 14px}
+.dayend{position:sticky;bottom:-16px;padding-bottom:16px!important;z-index:1;align-items:center;justify-content:space-between;background:var(--panel);padding:8px 0 2px;margin-top:-4px;border-top:1px solid var(--line)}
+.endday{padding:10px 22px;font-size:16px}
+.pips{display:flex;align-items:center;gap:5px;color:var(--dim);font-size:14px}.pips i{width:10px;height:10px;border-radius:50%;background:var(--hi)}
+.pips i.used{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}.pips span{margin-left:4px}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 </style>
+<div class="stage">
 <main data-pane="map">
   <section class="mapwrap" id="mapwrap" aria-label="Map of Kilnfield">
     
@@ -139,6 +146,10 @@ svg.map{display:block;width:100%;height:auto}
 .card h3{font-size:24px;margin-bottom:8px}
 .card ul{margin:0;padding-left:18px}.card li{margin:4px 0}
 .empty{color:var(--dim)}
+/* A section with nothing in it yet is one quiet line, not a box of its own. */
+.card ul:has(>li.empty:only-child){padding-left:0;list-style:none}
+.card h3:has(+ul>li.empty:only-child){font-size:17px;color:var(--dim);margin-bottom:0}
+.card:not(:has(li:not(.empty))):not(:has(#diary details)){padding:10px 16px}
 .people{display:flex;flex-wrap:wrap;gap:8px}
 .pchip{background:var(--bg);border:1.5px solid var(--line);padding:6px 12px 6px 6px;display:flex;gap:10px;align-items:center;text-align:left}.pchip span{display:grid}
 .toon{border-radius:50%;flex:none;display:block}.toonbox{display:contents}
@@ -180,6 +191,7 @@ svg.map{display:block;width:100%;height:auto}
   <div class="card" data-pane="you"><h3>What you've heard the police know</h3><ul id="heard"></ul><p class="who" style="margin-top:8px">Only what people have told you. They may know more.</p></div>
 </section>
 <nav class="tabs" id="tabs" aria-label="Screens"></nav>
+</div>
 
 <style>
 .modal{position:fixed;inset:0;background:rgb(0 0 0/.55);display:none;place-items:center;padding:16px;z-index:10}
@@ -226,11 +238,36 @@ svg.map{display:block;width:100%;height:auto}
  .tab .badge{position:absolute;top:5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--brick);color:#fff;font:700 11px/17px Barlow,sans-serif}
 }
 </style>
+<style>
+/* A wide screen (docs/mobile.md step 6): one screen, no page scroll. The map fills the left at full height; on the
+   right the place panel is docked at the top, the tabs (Today, Phone, You, Crew: the map is always in view) under it,
+   and the tab's own cards fill the rest, scrolling on their own. */
+@media(min-width:821px){
+ html,body{height:100%}
+ body{display:flex;flex-direction:column;overflow:hidden}
+ .statbar{flex:none;position:static;padding:8px 20px}
+ .statbar .row{font-size:16px}.statbar b{font-size:21px}
+ .stage{flex:1;min-height:0;display:grid;gap:14px;padding:14px;grid-template-columns:minmax(0,1fr) clamp(360px,32vw,500px);grid-template-rows:auto auto minmax(0,1fr)}
+ main{display:contents}
+ main>.mapwrap{grid-column:1;grid-row:1/-1;display:flex;flex-direction:column;min-height:0}
+ main>.mapwrap svg.map{flex:1 1 0;min-height:0;height:100%}
+ .psheet{grid-column:2;grid-row:1;display:flex;flex-direction:column;min-height:0;max-height:56vh}
+ .psheet .panel{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ .tabs{grid-column:2;grid-row:2;display:flex;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+ .tab{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;border:0;border-radius:8px;background:none;color:var(--dim);font:600 15px/1 Barlow,sans-serif;position:relative}
+ .tab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .tab:hover{color:var(--ink)}.tab.on{background:var(--brick);color:#fff}
+ #tab-map{display:none}
+ .tab .badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--brick);color:#fff;font:700 11px/18px Barlow,sans-serif}.tab.on .badge{background:#fff;color:var(--brick)}
+ .logs{grid-column:2;grid-row:3;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:0 2px 0 0;max-width:none;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
+ .logs [data-pane]:not(.on){display:none}
+}
+</style>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="rTitle">
   <div class="sheet" id="sheet"></div>
 </div>
 <div class="modal menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu">
-  <div class="sheet"><button class="end menuclose" id="menuClose" aria-label="Close the menu">Close</button><div id="playtest"></div></div>
+  <div class="sheet"><button class="end menuclose" id="menuClose" aria-label="Close the menu">Close</button><p class="about"><b>Manor · Thamesford.</b> A city that opens up as you rise. Prototype: people who remember you, firms that fight over territory, and police building a case.</p><div id="playtest"></div></div>
 </div>
 
 <script>
@@ -242,7 +279,7 @@ svg.map{display:block;width:100%;height:auto}
 /* Phones: tighter type and spacing so more of the story fits on one screen. */
 @media(max-width:600px){
  body{font-size:15px;line-height:1.4}
- .top{padding:6px 12px}.top h1{font-size:24px}.top h1 span{font-size:16px}.proto{display:none}
+ .brand{font-size:20px;margin-right:2px}.brand span{display:none}
  .statbar{padding:4px 12px}.statbar .row{white-space:normal;overflow:visible;line-height:1.45}.statbar .seg{white-space:nowrap}
  main{padding:10px;gap:10px}main>.mapwrap{margin-inline:-10px}
  .panel{padding:12px;gap:8px}.panel h2,.phead h2{font-size:24px}.phead{gap:10px}

@@ -216,7 +216,7 @@ No two places share a map label (Kilnfield station and Ashby Rise station, not t
 
 **Looks.** Three map styles exist: day, night (lit windows, streetlight glow, rain) and the crew’s hand-marked paper map. There’s no switcher; new games use day.
 
-**Map marks.** The selected place, and a dashed red ring around places where the police are about. The ring is the one visual heat cue, standing in for what the player would notice walking past.
+**Map marks.** The selected place, your flat (a house in its dot), places you've never been to (faint until you go), and a dashed red ring around places where the police are about. The day map also has the light of the time of day washed over the ground: a pale gold morning, a plain afternoon, an amber evening. The ring is the one visual heat cue, standing in for what the player would notice walking past.
 
 ## Economy
 

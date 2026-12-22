@@ -38,6 +38,17 @@ function curView() {
   cy = Math.max(y + nh / 2, Math.min(y + h - nh / 2, cy));
   return [cx - nw / 2, cy - nh / 2, nw, nh];
 }
+// The light through the day on the day map, washed over the ground and under the places: a pale gold morning, a
+// plain afternoon, an amber evening going violet at the bottom, and dusk once your actions are done.
+const MOODS =
+  '<linearGradient id="mood0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c9" stop-opacity=".9"/><stop offset="1" stop-color="#d8e6f0" stop-opacity=".55"/></linearGradient>' +
+  '<linearGradient id="mood2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6b06a" stop-opacity=".55"/><stop offset="1" stop-color="#9a86c0" stop-opacity=".5"/></linearGradient>' +
+  '<linearGradient id="mood3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c86b8" stop-opacity=".6"/><stop offset="1" stop-color="#3f4a78" stop-opacity=".6"/></linearGradient>';
+const mood = (x: number, y: number, w: number, h: number) =>
+  S.slot === 1
+    ? ''
+    : // a little past the frame: a box that isn't the map's shape shows more than the frame
+      `<rect class="mood" x="${x - w * 0.15}" y="${y - h * 0.15}" width="${w * 1.3}" height="${h * 1.3}" fill="url(#mood${Math.min(S.slot, 3)})"/>`;
 function drawMap() {
   const look = S.mapStyle === 'crew' ? 'crew' : S.mapStyle === 'night' ? 'night' : 'day';
   const [vx, vy, vw, vh] = curView(),
@@ -52,10 +63,18 @@ function drawMap() {
       ? seen.map(id => `<circle cx="${LOCS[id].x}" cy="${LOCS[id].y}" r="${26 * k}" fill="url(#glow)"/>`).join('')
       : '';
   const shown = labelPlan(seen, vx, vy, vw, vh, k, fs, few);
+  // Places you've never been to are drawn faint until you go; your flat has a house in its dot.
+  const home = homeLoc(S),
+    been = new Set<PlaceId>([...(S.been || []), S.sel, S.loc, ...(home ? [home] : [])]);
   const pts = seen
     .map(id => {
       const l = LOCS[id],
         sel = id === S.sel,
+        cls = (sel ? ' sel' : '') + (id === home ? ' home' : '') + (been.has(id) ? '' : ' new'),
+        house =
+          id === home
+            ? `<path class="house" d="M${l.x - 4.2 * k} ${l.y + 3.6 * k}V${l.y - 0.6 * k}L${l.x} ${l.y - 4.4 * k}L${l.x + 4.2 * k} ${l.y - 0.6 * k}V${l.y + 3.6 * k}Z"/>`
+            : '',
         lvl = streetLevel(S.area[id] || 0);
       const ring =
         lvl >= 2 && look !== 'crew'
@@ -65,7 +84,7 @@ function drawMap() {
         label = P
           ? `<text x="${P.x}" y="${P.y}" text-anchor="${P.a}" style="font-size:${P.fs}px;stroke-width:${(3 * k * P.fs) / fs}px">${l.s || l.n}</text>`
           : '';
-      return `<g class="loc${sel ? ' sel' : ''}" data-id="${id}" tabindex="0" role="button" aria-label="${l.n}${lvl >= 2 ? ', police about' : ''}">${ring}<circle class="dot" cx="${l.x}" cy="${l.y}" r="${8 * k}" style="stroke-width:${(sel ? 3 : 1.5) * k}px"/>${label}<circle class="hit" cx="${l.x}" cy="${l.y}" r="${20 * k}"/></g>`;
+      return `<g class="loc${cls}" data-id="${id}" tabindex="0" role="button" aria-label="${l.n}${id === home ? ', your home' : been.has(id) ? '' : ', not been yet'}${lvl >= 2 ? ', police about' : ''}">${ring}<circle class="dot" cx="${l.x}" cy="${l.y}" r="${8 * k}" style="stroke-width:${(sel ? 3 : 1.5) * k}px"/>${house}${label}<circle class="hit" cx="${l.x}" cy="${l.y}" r="${20 * k}"/></g>`;
     })
     .join('');
   const boros = few
@@ -120,10 +139,11 @@ function drawMap() {
   }
   const svg = $('map');
   svg.setAttribute('viewBox', `${vx} ${vy} ${vw} ${vh}`);
-  svg.innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>${BG}${look === 'night' ? WIN : ''}${glow}${boros}${pts}${extra}`;
+  svg.innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>${MOODS}</defs>${BG}${look === 'night' ? WIN : ''}${look === 'day' ? mood(vx, vy, vw, vh) : ''}${glow}${boros}${pts}${extra}`;
   const wrap = $('mapwrap');
   wrap.classList.toggle('crew', look === 'crew');
   wrap.classList.toggle('night', look === 'night');
+  wrap.dataset.slot = String(Math.min(S.slot, 3)); // the light through the day (CSS)
   svg.classList.toggle('crew', look === 'crew');
   svg.classList.toggle('pan', (S.zoom || 1) > 1.001);
   const sw = (inner: string) => `<svg viewBox="-11 -11 22 22" aria-hidden="true">${inner}</svg>`;
@@ -144,6 +164,16 @@ function drawMap() {
           [sw('<circle r="7" style="fill:var(--panel);stroke:var(--brick)" stroke-width="3"/>'), 'Selected'],
           [
             sw(
+              '<circle r="7" style="fill:var(--panel);stroke:var(--dim)" stroke-width="1.5"/><path d="M-4.2 3.6V-.6L0-4.4 4.2-.6V3.6Z" style="fill:var(--ink)"/>'
+            ),
+            'Your flat'
+          ],
+          [
+            sw('<circle r="7" style="fill:var(--panel);stroke:var(--dim)" stroke-width="1.5" opacity=".5"/>'),
+            'Not been yet'
+          ],
+          [
+            sw(
               '<circle r="5" style="fill:var(--panel);stroke:var(--dim)" stroke-width="1.5"/><circle r="9.5" fill="none" style="stroke:var(--brick)" stroke-width="1.5" stroke-dasharray="3 3"/>'
             ),
             'Police about (bigger ring: crawling with police)'
@@ -159,10 +189,18 @@ function drawMap() {
   const svg = $('map'),
     P = new Map();
   let g: Gesture | null = null;
-  const toWorld = (cx: number, cy: number) => {
+  // The drawing is fitted inside the box, centred (a wide screen's box isn't the map's shape): screen px per map unit,
+  // and where the drawing starts.
+  const fit = () => {
     const r = svg.getBoundingClientRect(),
+      v = curView(),
+      s = Math.min(r.width / v[2], r.height / v[3]);
+    return { s, x: r.left + (r.width - v[2] * s) / 2, y: r.top + (r.height - v[3] * s) / 2 };
+  };
+  const toWorld = (cx: number, cy: number) => {
+    const f = fit(),
       v = curView();
-    return [v[0] + ((cx - r.left) / r.width) * v[2], v[1] + ((cy - r.top) / r.height) * v[3]];
+    return [v[0] + (cx - f.x) / f.s, v[1] + (cy - f.y) / f.s];
   };
   const setZoom = (z: number, anchor: number[], screen: number[]) => {
     z = Math.min(Math.max(z, 1), maxZoom());
@@ -170,17 +208,14 @@ function drawMap() {
       dispatch({ type: 'view', zoom: z, pan: null }, { save: false });
       return;
     }
+    // Keep the map point under the finger or pointer where it is: the new view is fitted in the box, centred.
     const r = svg.getBoundingClientRect(),
-      w = S.vb![2] / z,
-      h = S.vb![3] / z;
+      s = Math.min(r.width / (S.vb![2] / z), r.height / (S.vb![3] / z));
     dispatch(
       {
         type: 'view',
         zoom: z,
-        pan: [
-          anchor[0] - ((screen[0] - r.left) / r.width - 0.5) * w,
-          anchor[1] - ((screen[1] - r.top) / r.height - 0.5) * h
-        ]
+        pan: [anchor[0] - (screen[0] - r.left - r.width / 2) / s, anchor[1] - (screen[1] - r.top - r.height / 2) / s]
       },
       { save: false }
     );
@@ -224,7 +259,7 @@ function drawMap() {
       if (!g.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
       g.moved = true;
       window.__dragged = true;
-      const sc = curView()[2] / svg.clientWidth;
+      const sc = 1 / fit().s;
       dispatch({ type: 'view', pan: [g.c[0] - dx * sc, g.c[1] - dy * sc] }, { save: false });
       drawMap();
     }

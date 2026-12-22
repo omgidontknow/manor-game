@@ -133,6 +133,17 @@ Steps 1 and 2 give most of the improvement.
   where you are, and a hollow dot means a story waits after the report. Text stays selectable. The phone smoke test
   checks the order, Next, a swipe and the close, and fails on the old page.
 
+- **22 December 2026: step 6 done (the wide screen), before step 5 (owner's order).** One screen with no page scroll:
+  the map fills the left at full height; on the right the place panel is docked at the top, the tabs under it (no Map
+  tab: the map is always in view, so Map shows as Today), and the tab's cards fill the rest, scrolling on their own.
+  The banner is folded into a bigger status bar (the blurb is in the ⋯ menu). End the day is the main button, pinned to
+  the foot of the panel with the day's three parts as dots. A section with nothing in it yet is one quiet line. The map
+  has a mood (all sizes): a wash over the ground for the time of day (a pale gold morning, plain afternoon, an amber
+  evening going violet), your flat has a house in its dot, and places you've never been to are faint until you go (the
+  game now keeps the places you've gone to). Zoom and pan allow for the map being fitted in a box that isn't its shape.
+  The smoke test checks the arrangement at 1280×800 and 1920×1000, no page scroll, one tab's cards, End the day in view,
+  and that a wheel zoom keeps the place under the pointer.
+
 ## Questions for you
 Answered by the owner, 22 December 2026:
 1. **Tab names:** Map · Today · Phone · You · Crew. "Phone" stays.

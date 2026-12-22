@@ -640,6 +640,7 @@ export interface GameState {
   slot: number; // actions used today
   loc: PlaceId;
   sel: PlaceId; // place on screen
+  been?: PlaceId[]; // places you've gone to, in order (older saves: none until you move)
   person: NpcId | null; // person on screen
   cash: number;
   debt: number;

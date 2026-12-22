@@ -1,23 +1,28 @@
-// The phone's tabs and the ⋯ menu (docs/mobile.md). Both are views only: switching tab or opening the menu sends no
-// command and changes nothing in the game. On a wide screen every pane shows at once and the tab bar is hidden.
+// The tabs and the ⋯ menu (docs/mobile.md). Both are views only: switching tab or opening the menu sends no command and
+// changes nothing in the game. On a phone the tabs are a bar at the bottom; on a wide screen they sit in the right
+// column under the place panel, and there's no Map tab: the map is always in view, so Map shows as Today.
 import type { JSX } from 'preact';
 import { S } from '../current.ts';
 import { render } from './render.tsx';
 
 export type Tab = 'map' | 'today' | 'phone' | 'you' | 'crew';
 let tab: Tab = 'map';
-const tabNow = () => tab;
+const WIDE = typeof matchMedia === 'function' ? matchMedia('(min-width:821px)') : null;
+const shown = (): Tab => (WIDE?.matches && tab === 'map' ? 'today' : tab);
+const tabNow = shown;
 
-// Each pane in the page names its tab (data-pane); only the current one shows on a phone.
+// Each pane in the page names its tab (data-pane); only the current one shows.
 function showPanes() {
-  document.body.dataset.tab = tab;
-  document.querySelectorAll<HTMLElement>('[data-pane]').forEach(e => e.classList.toggle('on', e.dataset.pane === tab));
+  const t = shown();
+  document.body.dataset.tab = t;
+  document.querySelectorAll<HTMLElement>('[data-pane]').forEach(e => e.classList.toggle('on', e.dataset.pane === t));
 }
 function setTab(t: Tab) {
-  const again = t === tab;
+  const again = t === shown();
   tab = t;
   render();
-  if (!again || t !== 'map') window.scrollTo({ top: 0 });
+  if (WIDE?.matches) document.querySelector('.logs')?.scrollTo({ top: 0 });
+  else if (!again || t !== 'map') window.scrollTo({ top: 0 });
 }
 
 // Line icons, drawn to one 24-unit grid.
@@ -66,9 +71,9 @@ function Tabs() {
     <>
       {NAMES.map(([t, name]) => (
         <button
-          class={'tab' + (t === tab ? ' on' : '')}
+          class={'tab' + (t === shown() ? ' on' : '')}
           id={'tab-' + t}
-          aria-current={t === tab ? 'page' : undefined}
+          aria-current={t === shown() ? 'page' : undefined}
           onClick={() => setTab(t)}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -93,6 +98,7 @@ function closeMenu() {
   document.getElementById('menuBtn')?.focus();
 }
 function wireMenu() {
+  WIDE?.addEventListener('change', () => render()); // turning a tablet or resizing a window swaps the arrangement
   document.getElementById('menuBtn')!.onclick = openMenu;
   document.getElementById('menuClose')!.onclick = closeMenu;
   menu().onclick = e => {

@@ -63,6 +63,7 @@ function run(S: GameState, c: Command): StepOut {
     case 'go':
       S.sel = c.at;
       S.person = null;
+      if (!(S.been || (S.been = [])).includes(c.at)) S.been.push(c.at); // places you've been: the map fades the rest
       S.actFrom = S.logN || 0;
       visit(S, c.at);
       return { ok: true, n0 };
