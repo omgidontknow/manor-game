@@ -13,9 +13,34 @@ def run(seed=3, steps=150, w=390, h=844):
         pg = b.new_page(viewport={'width': w, 'height': h})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(HTML); pg.wait_for_timeout(300)
+        # A new game opens with the intro: four cards, Next through them, Start on the last closes it. It comes once per
+        # game (not again on reload), the ⋯ menu's How to play brings it back, and it sends no command.
+        log0 = pg.evaluate("Object.keys(localStorage).filter(k=>/log/i.test(k)).map(k=>localStorage.getItem(k)).join('')")
+        if not pg.is_visible('#closeI'): fails.append('a new game should open with the intro')
+        else:
+            cards = pg.locator('#rCards .rcard').count(); labels = []
+            for _ in range(cards):
+                labels.append(pg.inner_text('#closeI')); pg.click('#closeI'); pg.wait_for_timeout(450)
+            if cards != 4 or labels != ['Next', 'Next', 'Next', 'Start'] or pg.is_visible('#closeI'): fails.append(f'intro: {cards} cards, buttons {labels}')
+            pg.reload(); pg.wait_for_timeout(300)
+            if pg.is_visible('#closeI'): fails.append('the intro came back on reload')
+            pg.click('#menuBtn'); pg.click('#howTo'); pg.wait_for_timeout(100)
+            if not pg.is_visible('#closeI') or pg.is_visible('#menu'): fails.append('How to play should close the menu and open the intro')
+            for _ in range(4):
+                if pg.is_visible('#closeI'): pg.click('#closeI'); pg.wait_for_timeout(450)
+            if pg.evaluate("Object.keys(localStorage).filter(k=>/log/i.test(k)).map(k=>localStorage.getItem(k)).join('')") != log0: fails.append('the intro changed the game')
+        # The day bar on a phone: above the tabs on every tab, End the day in it.
+        for t in TABS:
+            pg.click('#tab-' + t)
+            if not pg.is_visible('#endBtn'): fails.append(f'End the day is out of view on the {t} tab')
+        gapd = pg.evaluate("document.getElementById('tabs').getBoundingClientRect().top-document.getElementById('daybar').getBoundingClientRect().bottom")
+        if abs(gapd) > 1: fails.append(f'the day bar does not sit on the tab bar ({gapd}px)')
+        if pg.locator('#panel #endBtn').count(): fails.append('End the day is still in the place panel')
+        pg.click('#tab-map')
         for _ in range(steps):
             for _ in range(3):
                 for _ in range(6):
+                    if pg.is_visible('#closeI'): pg.click('#closeI')
                     if pg.is_visible('#closeR'): pg.click('#closeR')
                 if pg.is_visible('[data-ev]'):
                     ev = [x for x in pg.query_selector_all('[data-ev]') if x.is_enabled()]; random.choice(ev).click()
@@ -175,8 +200,8 @@ def run(seed=3, steps=150, w=390, h=844):
         tapmap('.loc'); s2 = at()
         pg.click('#grip'); s3 = at(); pg.click('#grip'); s4 = at()
         if [s1, s2, s3, s4] != ['closed', 'peek', 'full', 'peek']: fails.append(f'sheet: map tap, place, grip, grip gave {[s1, s2, s3, s4]}')
-        gap = pg.evaluate("document.getElementById('tabs').getBoundingClientRect().top-document.getElementById('psheet').getBoundingClientRect().bottom")
-        if abs(gap) > 1: fails.append(f'the sheet does not sit on the tab bar ({gap}px)')
+        gap = pg.evaluate("document.getElementById('daybar').getBoundingClientRect().top-document.getElementById('psheet').getBoundingClientRect().bottom")
+        if abs(gap) > 1: fails.append(f'the sheet does not sit on the day bar ({gap}px)')
         pg.click('#grip'); pg.wait_for_timeout(300)
         top = pg.evaluate("document.getElementById('psheet').getBoundingClientRect().top-document.querySelector('.statbar').getBoundingClientRect().bottom")
         if abs(top) > 1: fails.append(f'raised, the sheet should meet the status bar ({top}px)')
@@ -194,7 +219,7 @@ def run(seed=3, steps=150, w=390, h=844):
             m, p, t, lg = box('#mapwrap'), box('#psheet'), box('#tabs'), box('.logs')
             if not (m[2] < p[0] and p[3] <= t[1] + 1 and t[3] <= lg[1] + 1): fails.append(at + f'not map | panel over tabs over cards: {m} {p} {t} {lg}')
             if m[3] - m[1] < vh - 120: fails.append(at + f'the map is {m[3] - m[1]:.0f}px tall, not full height')
-            if not pg.evaluate("(()=>{const b=document.getElementById('endBtn').getBoundingClientRect(),s=document.getElementById('psheet').getBoundingClientRect();return b.height>0&&b.bottom<=s.bottom+1&&b.top>=s.top})()"): fails.append(at + 'End the day is out of view in the panel')
+            if not pg.evaluate("(()=>{const b=document.getElementById('endBtn').getBoundingClientRect(),s=document.querySelector('.statbar').getBoundingClientRect();return b.height>0&&b.top>=s.top&&b.bottom<=s.bottom})()"): fails.append(at + 'End the day should be in the status bar')
             pg.click('#tab-crew'); pg.wait_for_timeout(100)
             panes = pg.evaluate("[...new Set([...document.querySelectorAll('.logs [data-pane]')].filter(e=>e.offsetParent).map(e=>e.dataset.pane))]")
             if panes != ['crew']: fails.append(at + f'the Crew tab shows {panes}')

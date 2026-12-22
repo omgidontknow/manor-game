@@ -583,8 +583,9 @@ It uses the fast model tier with no caching. If Claude is unavailable, refused o
 
 The page is phone-first and works on desktop. From top to bottom:
 
-- **Title.** “Manor · Thamesford” and a one-line description. Scrolls away.
-- **Status strip.** Pinned to the top on one line: day, time of day, cash (with an “owe” tag for debt), items carried (goods plus deals) and the next rent day. These are things the player would know about themselves.
+- **Intro.** Four cards (Kilnfield, A day, Getting started, Watch yourself) with Next and Start. Shown by itself the first time a device opens the game, and again on New game or How to play in the ⋯ menu. Every claim is how the rules work, with the numbers taken from the game.
+- **Status strip.** Pinned to the top: “Manor”, day, time of day, cash (with an “owe” tag for debt), items carried (goods plus deals), the next rent day and the burner's last day. These are things the player would know. The ⋯ menu holds How to play, the description, Playtest and New game.
+- **Day bar.** The day's three parts as dots (filled while still yours, with how many are left, or that your crew can still work) and End the day. In the status strip on a wide screen; a slim bar above the tabs on a phone. It belongs to the day, not to the place, so it isn't in the place panel.
 - **Map.** Edge to edge on phones, with the key under it.
 - **Place panel.** Name, who is there (portrait chips with how they come across), description, the street description, then actions. Tips are highlighted with ★. Crew “send” options sit under each job. Jobs show current pay after repeats. Disabled actions say why.
 - **Person view.** Portrait, role and traits, how they come across, what they remember about the player, the last things they said, then actions.

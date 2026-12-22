@@ -45,7 +45,7 @@ right end holds Playtest (voices, hidden numbers, replays) and New game.
 - **Unavailable actions** sink below the ones you can take, greyed, each with its reason showing (owner's choice).
   A menu averages about 3.5 actions, 2 of them unavailable, so this costs a couple of rows.
 - **Bigger tap targets:** each place gets an invisible 44 px hit circle. The drawing stays the same size.
-- "End the day" stays in the sheet, below the actions.
+- "End the day" stays in the sheet, below the actions. (Later moved out, with the day's dots, to a day bar above the tabs: it belongs to the day, not the place.)
 
 ### Today tab
 - Today's log, newest last, as now.
@@ -150,6 +150,10 @@ Steps 1 and 2 give most of the improvement.
   reads oldest first, by night. Built from History (90 nights), so the game keeps nothing new; the dealer's phone
   messages became happenings so the thread can tell them apart. Without a burner the tab says so and where to get one.
   Bot games show texts are rare: a tip comes by text only from someone close to you.
+
+- **22 December 2026: after the plan, a day bar and an intro.** End the day and the day's dots left the place panel
+  (owner: they belong to the day, not the place) for the status bar on a wide screen and a slim bar above the tabs on a
+  phone. A four-card intro opens the game the first time, and again on New game or How to play.
 
 ## Questions for you
 Answered by the owner, 22 December 2026:

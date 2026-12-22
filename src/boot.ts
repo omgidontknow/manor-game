@@ -9,9 +9,10 @@ import { isSave, loadState } from './sim/save.ts';
 import { loadLog, save, setLog } from './ui/platform.ts';
 import { COMMANDS_V } from './sim/step.ts';
 import { newSeed } from './ui/dispatch.ts';
-import { showEvent, showReport } from './ui/sheet.tsx';
+import { freshGame, showEvent, showIntro, showReport } from './ui/sheet.tsx';
 import { render } from './ui/render.tsx';
-import { wireMenu } from './ui/tabs.tsx';
+import { closeMenu, wireMenu } from './ui/tabs.tsx';
+import { $ } from './ui/dom.ts';
 import { wireSheet } from './ui/psheet.ts';
 import type { GameState } from './types.ts';
 
@@ -31,8 +32,13 @@ const start = (d: GameState | null) => {
   wireMenu();
   wireSheet();
   render();
-  if (S.report) showReport();
+  if (freshGame()) showIntro();
+  else if (S.report) showReport();
   else if (S.event) showEvent();
+  $('howTo').onclick = () => {
+    closeMenu();
+    showIntro();
+  };
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 // Developer access for testing tools (open the page with #dev). Never needed in play.

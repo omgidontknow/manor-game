@@ -6,10 +6,12 @@ import { EVENTS } from '../sim/stories.ts';
 import { arrestText, lineText, words } from '../tell.ts';
 import { $, wordList } from './dom.ts';
 import { dispatch } from './dispatch.ts';
+import { T } from '../tuning.ts';
+import { home } from '../sim/home.ts';
 import { render } from './render.tsx';
 
 // What the sheet shows, if anything. Only the screen keeps this: the game itself knows a report or story is waiting.
-type View = { k: 'report' } | { k: 'event' } | { k: 'told'; t: string } | null;
+type View = { k: 'intro' } | { k: 'report' } | { k: 'event' } | { k: 'told'; t: string } | null;
 let view: View = null;
 
 // The night's report, as cards you swipe or step through with Next: an arrest first, then the money, what happened
@@ -157,6 +159,106 @@ function seen(e: Event) {
     show(view);
   }
 }
+// The intro: who you are, how a day works, what to do first and what to watch for. Shown by itself the first time this
+// device opens the game, and again whenever you start a new game or pick How to play from the ⋯ menu. Every claim is how the
+// rules work today; the numbers come from the game.
+let introAt = 0;
+const INTRO_KEY = 'manor-intro';
+function Intro() {
+  const h = home(S),
+    every = T.money.rentEvery,
+    cards: [string, string[]][] = [
+      [
+        'Kilnfield',
+        [
+          `You've got a damp one-bed above a closed-down shop in Kilnfield, ${S.cash ? money(S.cash) : 'no money'} to your name, and rent of ${money(h ? h.rent : 120)} due every ${every}th night.`,
+          'Nobody round here knows you yet. Sully lives next door. Everyone you meet remembers what you do, and tells other people.',
+          'There are no scores. You find out where you stand from what people say and how they treat you.'
+        ]
+      ],
+      [
+        'A day',
+        [
+          'Each day has a morning, an afternoon and an evening, and you can do one thing in each. The dots by End the day show what you have left.',
+          "Tap a place on the map to go there: moving is free. Pick what to do from its list. Things you can't do yet are greyed, with the reason.",
+          "End the day when you're done. The night report tells you what you made, what happened and what people are saying."
+        ]
+      ],
+      [
+        'Getting started',
+        [
+          `First you need the rent. Shoplift at the retail park or on the High Street, then sell what you get to Bernie at Lyle's Pawn & Gold.`,
+          'Talk to people. The ones who come to know you pass on tips, offer work and, in time, might join you.',
+          "From there it's up to you: a crew, corners, a firm of your own."
+        ]
+      ],
+      [
+        'Watch yourself',
+        [
+          'Do the same job in the same place and people get warier, and the police start to notice. Spread it around.',
+          'Friends will warn you when the police are building a case. Lie low at home to let things cool.',
+          'If you are arrested, they take half your cash and everything you carry, and you lose the next morning. A solicitor softens both.'
+        ]
+      ]
+    ],
+    n = cards.length;
+  introAt = Math.min(introAt, n - 1);
+  return (
+    <>
+      <h2 id="rTitle">Manor</h2>
+      <p class="sub">How it works</p>
+      <div class="rcards" id="rCards" onScroll={e => (introAt = seenAt(e, introAt))}>
+        {cards.map(([t, ps]) => (
+          <section class="rcard" aria-label={t}>
+            <h3>{t}</h3>
+            {ps.map(p => (
+              <p>{p}</p>
+            ))}
+          </section>
+        ))}
+      </div>
+      <div class="btns rfoot">
+        <p class="dots" aria-label={`Card ${introAt + 1} of ${n}`}>
+          {cards.map((_, i) => (
+            <i class={i === introAt ? 'on' : ''} />
+          ))}
+        </p>
+        <button class="go" id="closeI" onClick={nextIntro}>
+          {introAt >= n - 1 ? 'Start' : 'Next'}
+        </button>
+      </div>
+    </>
+  );
+}
+function nextIntro() {
+  const box = $('rCards');
+  if (introAt >= box.children.length - 1) return closeIntro();
+  introAt++;
+  box.scrollTo({ left: introAt * box.clientWidth, behavior: 'smooth' });
+  show(view);
+}
+function closeIntro() {
+  localStorage.setItem(INTRO_KEY, '1');
+  if (S.report) return showReport();
+  if (S.event) return showEvent();
+  closeSheet();
+  render();
+}
+// Where a swipe left the cards.
+function seenAt(e: Event, was: number) {
+  const box = e.currentTarget as HTMLElement,
+    i = Math.round(box.scrollLeft / Math.max(1, box.clientWidth));
+  if (i !== was) queueMicrotask(() => show(view));
+  return i;
+}
+function showIntro() {
+  introAt = 0;
+  show({ k: 'intro' });
+  $('closeI').focus();
+}
+// The first visit on this device, to a game nobody has played yet.
+const freshGame = () => S.day === 1 && S.slot === 0 && !S.today.length && !localStorage.getItem(INTRO_KEY);
+
 function closeReport() {
   dispatch({ type: 'dismiss' });
   if (S.event) return showEvent();
@@ -212,7 +314,7 @@ function Told({ t }: { t: string }) {
 }
 
 function Sheet({ v }: { v: NonNullable<View> }) {
-  return v.k === 'report' ? <Report /> : v.k === 'event' ? <Story /> : <Told t={v.t} />;
+  return v.k === 'intro' ? <Intro /> : v.k === 'report' ? <Report /> : v.k === 'event' ? <Story /> : <Told t={v.t} />;
 }
 function show(v: View) {
   // A report or story shows only while the game says it is waiting: once it's gone, so is the sheet.
@@ -234,4 +336,4 @@ function showEvent() {
 const closeSheet = () => show(null);
 // Redraw what's open (a live voice can arrive while it is).
 const redrawSheet = () => view && show(view);
-export { showReport, showEvent, closeSheet, redrawSheet };
+export { showIntro, freshGame, showReport, showEvent, closeSheet, redrawSheet };

@@ -13,7 +13,7 @@ import { words } from '../tell.ts';
 import { LOG_KEY, cmdLog } from './platform.ts';
 import { checkReplay, dispatch, newSeed, replayText } from './dispatch.ts';
 import { SAMPLE } from './voice.ts';
-import { closeSheet } from './sheet.tsx';
+import { closeSheet, showIntro } from './sheet.tsx';
 import { closeMenu } from './tabs.tsx';
 import { render } from './render.tsx';
 import type { NpcId } from '../types.ts';
@@ -116,6 +116,7 @@ function NewGame() {
     closeSheet();
     closeMenu();
     render();
+    showIntro();
   };
   return (
     <button class="end" id="newGame" onClick={tap}>

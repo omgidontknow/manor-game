@@ -12,7 +12,7 @@ const sheetAt = () => at;
 // How tall peek and full are, from where the map and the bars are right now.
 function heights() {
   const vh = innerHeight,
-    tabs = $('tabs').getBoundingClientRect().height || 0,
+    tabs = ($('tabs').getBoundingClientRect().height || 0) + ($('daybar').getBoundingClientRect().height || 0), // and the day bar on them
     bar = document.querySelector('.statbar')!.getBoundingClientRect().bottom,
     map = $('mapwrap').getBoundingClientRect().bottom,
     full = Math.max(160, vh - tabs - bar);

@@ -1,7 +1,7 @@
 // The panel beside the map: the place you've picked, or the person you're talking to there.
 import { doingText, hintOf, labelOf, roleText } from '../menu.ts';
 import { T } from '../tuning.ts';
-import { LOCS, SLOTS } from '../content/places.ts';
+import { LOCS } from '../content/places.ts';
 import { NPCS } from '../content/people.ts';
 import { REPEATS } from '../content/jobs.ts';
 import { N, isOut, keys, short } from '../state.ts';
@@ -44,39 +44,33 @@ function Outcome() {
   );
 }
 
-// Actions left today, and what's due at the end of the week.
-function Left() {
-  const c = keys(NPCS).some(id => N(S, id).crew),
-    e = `every ${T.money.rentEvery}th night`,
-    h = home(S);
-  const today =
-    S.slot >= 3
-      ? 'Your own actions are done for today, but your crew can still work. Send them from a job, or end the day.'
-      : `${SLOTS[S.slot]}: ${3 - S.slot} action${3 - S.slot > 1 ? 's' : ''} left today.`;
-  const rent = h
-    ? `Rent of ${money(h.rent)}${c ? ", and your crew's wages, are" : ' is'} due ${e}.`
-    : `No rent while you have nowhere to live.${c ? ` Your crew still want paying ${e}.` : ''}`;
-  return <p class="who">{`${today} Moving between places is free. ${rent}`}</p>;
+// The day, beside the place rather than in it: its three parts as dots (filled while still yours) and End the day.
+// On a wide screen it sits in the status bar; on a phone, in a slim bar above the tabs. Rent's date is in the status
+// line and how a day works is in the intro, so neither is repeated here.
+function DayBar() {
+  const crew = keys(NPCS).some(id => N(S, id).crew),
+    left = Math.max(0, 3 - S.slot);
+  return (
+    <>
+      <span
+        class="pips"
+        title={
+          left
+            ? `${left} of your 3 actions left today. Moving between places is free.`
+            : 'Your own actions are done for today.'
+        }
+      >
+        {[0, 1, 2].map(i => (
+          <i class={i < S.slot ? 'used' : ''} />
+        ))}
+        <span>{left ? `${left} left` : crew ? 'Your crew can still work' : 'Day done'}</span>
+      </span>
+      <button class={'go endday' + (left ? '' : ' due')} id="endBtn" onClick={endTheDay}>
+        End the day
+      </button>
+    </>
+  );
 }
-
-// The foot of the panel: the day's three parts (filled as you use them) and End the day, the main button. It stays
-// in view at the bottom of the panel while the actions scroll.
-const EndDay = () => (
-  <div class="btns dayend">
-    <Pips />
-    <button class="go endday" id="endBtn" onClick={endTheDay}>
-      End the day
-    </button>
-  </div>
-);
-const Pips = () => (
-  <span class="pips" title={`${Math.max(0, 3 - S.slot)} of your 3 actions left today`}>
-    {[0, 1, 2].map(i => (
-      <i class={i < S.slot ? 'used' : ''} />
-    ))}
-    <span>{S.slot >= 3 ? 'Day done' : `${3 - S.slot} left`}</span>
-  </span>
-);
 const h3 = (mb: number) => ({ fontSize: '20px', marginBottom: `${mb}px` });
 
 function PersonPage({ id }: { id: NpcId }) {
@@ -155,8 +149,6 @@ function PersonPage({ id }: { id: NpcId }) {
       {crewNoBurner ? (
         <p class="who">Your crew can't take jobs without a burner phone to reach them. Bernie sells them.</p>
       ) : null}
-      <EndDay />
-      <Left />
     </>
   );
 }
@@ -255,8 +247,6 @@ function PlacePage() {
           <p class="empty">Nothing for you here yet.</p>
         )}
       </div>
-      <EndDay />
-      <Left />
     </>
   );
 }
@@ -266,4 +256,4 @@ function Panel() {
   const id = S.person;
   return id && locOf(S, id) === S.sel && present(S, id) ? <PersonPage id={id} /> : <PlacePage />;
 }
-export { Panel };
+export { Panel, DayBar };

@@ -5,7 +5,7 @@ import type { VNode } from 'preact';
 import { S } from '../current.ts';
 import { $ } from './dom.ts';
 import { drawMap } from './map.ts';
-import { Panel } from './panel.tsx';
+import { DayBar, Panel } from './panel.tsx';
 import { Crew, Diary, Heard, Jobs, OnYou, Patch, StatusLine, Talk, Texts, Today } from './cards.tsx';
 import { Playtest } from './playtest.tsx';
 import { redrawSheet } from './sheet.tsx';
@@ -16,6 +16,7 @@ import { layoutSheet } from './psheet.ts';
 const PARTS: [string, () => VNode][] = [
   ['sline', () => <StatusLine />],
   ['panel', () => <Panel />],
+  ['daybar', () => <DayBar />],
   ['talkabout', () => <Talk />],
   ['log', () => <Today />],
   ['diary', () => <Diary />],
