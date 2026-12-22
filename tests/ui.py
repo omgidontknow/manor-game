@@ -69,6 +69,11 @@ def run(seed=3, steps=150, w=390, h=844):
         pg.mouse.click(5, 700); pg.wait_for_timeout(100)
         if pg.is_visible('#carry'): fails.append('the list of what you carry should close on a tap elsewhere')
         pg.evaluate("(()=>{const M=window.__manor;M.S.goods.pop();M.render()})()")
+        # Zoomed right out over the whole city, no two names on the map overlap (labels with no clear spot are left off).
+        pg.evaluate("(()=>{const M=window.__manor,S=M.S;S.seen=Object.keys(M.LOCS).filter(i=>!M.LOCS[i].home||i==='flat');const xs=S.seen.map(i=>M.LOCS[i].x),ys=S.seen.map(i=>M.LOCS[i].y),x0=Math.min(...xs)-60,y0=Math.min(...ys)-60;S.vb=[x0,y0,Math.max(...xs)+60-x0,Math.max(...ys)+60-y0];S.zoom=1;M.render()})()")
+        clash = pg.evaluate("""(()=>{const ts=[...document.querySelectorAll('#map text')].map(t=>[t.textContent,t.getBoundingClientRect()]).filter(x=>x[1].width);const o=[];
+            for(let i=0;i<ts.length;i++)for(let j=i+1;j<ts.length;j++){const a=ts[i][1],b=ts[j][1];if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)o.push(ts[i][0]+' / '+ts[j][0])}return o})()""")
+        if clash: fails.append(f'map names overlap zoomed out: {clash[:4]}')
         # The light through the day fades from one part of the day to the next rather than jumping.
         pg.click('#tab-map')
         mood = "[...document.querySelectorAll('.mood')].map(r=>+getComputedStyle(r).opacity)"
@@ -145,14 +150,18 @@ def run(seed=3, steps=150, w=390, h=844):
         pg.click('#menuBtn'); txt += pg.inner_text('#menu'); pg.keyboard.press('Escape')
         import re as _re
         if _re.search(r'\b[Dd]ay \d+\b', txt): fails.append('a day number is on screen: ' + _re.search(r'.{30}\b[Dd]ay \d+\b.{10}', txt, _re.S).group(0))
-        # Every place in view has its name showing, whatever the zoom
+        # Every place in view has its name showing, whatever the zoom, and no two names overlap. Only zoomed right out
+        # over the whole city may a few (at most 1 in 8) be left off rather than run into each other.
         pg.click('#tab-map')
         pg.evaluate("()=>{const M=window.__manor,S=M.S;S.seen=Object.keys(M.LOCS).filter(l=>!M.LOCS[l].hidden);S.vb=[-120,-40,1500,1200];M.render()}")
         for z in [1, 1.6, 2.4, 3.5]:
             pg.evaluate(f"()=>{{const M=window.__manor,S=M.S;S.zoom={z};S.pan=[600,460];M.render()}}")
             d, n = pg.evaluate("""()=>{const svg=document.querySelector('#mapwrap svg'),vb=svg.viewBox.baseVal,L=window.__manor.LOCS;
               const g=[...svg.querySelectorAll('.loc')].filter(e=>{const l=L[e.dataset.id];return l.x>=vb.x&&l.x<=vb.x+vb.width&&l.y>=vb.y&&l.y<=vb.y+vb.height});return [g.length,g.filter(e=>e.querySelector('text')).length]}""")
-            if d != n: fails.append(f'zoom {z}: {d - n} of {d} places in view have no name')
+            if d - n > (d // 8 if z == 1 else 0): fails.append(f'zoom {z}: {d - n} of {d} places in view have no name')
+            ov = pg.evaluate("""()=>{const ts=[...document.querySelectorAll('#mapwrap svg .loc text')].map(t=>t.getBoundingClientRect());let c=0;
+              for(let i=0;i<ts.length;i++)for(let j=i+1;j<ts.length;j++){const a=ts[i],b=ts[j];if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)c++}return c}""")
+            if ov: fails.append(f'zoom {z}: {ov} pairs of place names overlap')
             sizes = pg.evaluate("()=>[...new Set([...document.querySelectorAll('#mapwrap svg .loc text')].map(e=>e.style.fontSize))]")
             if len(sizes) != 1: fails.append(f'zoom {z}: place names at {len(sizes)} different sizes {sizes}')
         pg.click('#tab-you')
@@ -224,8 +233,9 @@ def run(seed=3, steps=150, w=390, h=844):
         pg.click('#grip')
         # A wide screen (step 6): one screen with no page scroll. The map fills the left at full height, the place panel
         # is docked on the right with End the day in view, then the tabs (no Map tab: Map shows as Today) and one tab's
-        # cards. A wheel zoom keeps the place under the pointer, however the map is fitted in its box.
-        for vw, vh in [(1280, 800), (1920, 1000)]:
+        # cards. From 1200px wide the panel gets its own full-height column and the tabs and cards sit beside it.
+        # A wheel zoom keeps the place under the pointer, however the map is fitted in its box.
+        for vw, vh in [(1100, 760), (1280, 800), (1920, 1000)]:
             pg.set_viewport_size({'width': vw, 'height': vh}); pg.wait_for_timeout(200)
             pg.evaluate("window.__manor.render()")
             at = f'{vw}x{vh}: '
@@ -233,7 +243,8 @@ def run(seed=3, steps=150, w=390, h=844):
             if not pg.is_visible('#tab-today') or pg.is_visible('#tab-map'): fails.append(at + 'the tabs should show, without Map')
             box = lambda s: pg.evaluate(f"(()=>{{const r=document.querySelector('{s}').getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]}})()")
             m, p, t, lg = box('#mapwrap'), box('#psheet'), box('#tabs'), box('.logs')
-            if not (m[2] < p[0] and p[3] <= t[1] + 1 and t[3] <= lg[1] + 1): fails.append(at + f'not map | panel over tabs over cards: {m} {p} {t} {lg}')
+            if vw < 1200 and not (m[2] < p[0] and p[3] <= t[1] + 1 and t[3] <= lg[1] + 1): fails.append(at + f'not map | panel over tabs over cards: {m} {p} {t} {lg}')
+            if vw >= 1200 and not (m[2] < p[0] and p[2] < t[0] and t[3] <= lg[1] + 1 and p[3] - p[1] > vh * 0.75): fails.append(at + f'not map | full-height panel | tabs over cards: {m} {p} {t} {lg}')
             if m[3] - m[1] < vh - 120: fails.append(at + f'the map is {m[3] - m[1]:.0f}px tall, not full height')
             if not pg.evaluate("(()=>{const b=document.getElementById('endBtn').getBoundingClientRect(),s=document.querySelector('.statbar').getBoundingClientRect();return b.height>0&&b.top>=s.top&&b.bottom<=s.bottom})()"): fails.append(at + 'End the day should be in the status bar')
             pg.click('#tab-crew'); pg.wait_for_timeout(100)

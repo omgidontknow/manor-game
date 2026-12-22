@@ -167,6 +167,7 @@ function drawMap() {
   fadeMood(svg);
   svg.classList.toggle('crew', look === 'crew');
   svg.classList.toggle('pan', (S.zoom || 1) > 1.001);
+  svg.classList.toggle('far', few); // zoomed right out: street names give way to places
   const sw = (inner: string) => `<svg viewBox="-11 -11 22 22" aria-hidden="true">${inner}</svg>`;
   $('key').innerHTML = (
     look === 'crew'
@@ -365,7 +366,14 @@ function labelPlan(
       ['start', l.x + g * 0.7, l.y - g * 0.7],
       ['end', l.x - g * 0.7, l.y - g * 0.7],
       ['start', l.x + g * 0.7, l.y + g * 0.7 + f * 0.6],
-      ['end', l.x - g * 0.7, l.y + g * 0.7 + f * 0.6]
+      ['end', l.x - g * 0.7, l.y + g * 0.7 + f * 0.6],
+      // further out, for a crowded spot: still clearly its dot's
+      ['middle', l.x, l.y - g - f * 0.9],
+      ['middle', l.x, l.y + g + f * 1.7],
+      ['start', l.x + g * 0.7, l.y - g * 0.7 - f * 0.9],
+      ['end', l.x - g * 0.7, l.y - g * 0.7 - f * 0.9],
+      ['start', l.x + g * 0.7, l.y + g * 0.7 + f * 1.5],
+      ['end', l.x - g * 0.7, l.y + g * 0.7 + f * 1.5]
     ];
     return at.map(([a, x, y]) => ({
       a,
@@ -384,10 +392,12 @@ function labelPlan(
     const taken: number[][] = [],
       out: Record<string, Spot | 1> = {};
     let clash = 0;
-    const cost = (b: number[], self: PlaceId) =>
-      dots.reduce((s, o) => s + (o.id === self ? 0 : over(b, o.b)), 0) +
+    // Running into another name or off the edge is a clash; brushing a dot only costs a little.
+    const hit = (b: number[]) =>
       taken.reduce((s, o) => s + over(b, o), 0) +
       (b[0] < vx || b[2] > vx + vw || b[1] < vy || b[3] > vy + vh ? 1e6 : 0);
+    const cost = (b: number[], self: PlaceId) =>
+      dots.reduce((s, o) => s + (o.id === self ? 0 : over(b, o.b)), 0) * 0.01 + hit(b);
     const place = (id: PlaceId) => {
       let best: Spot | null = null;
       for (const s of spots(LOCS[id], f)) {
@@ -403,7 +413,12 @@ function labelPlan(
         }
       }
       best = best!; // every place has spots
-      if (best.c! > 0) clash += best.c!;
+      // A label with no clear spot is left off rather than drawn over another, unless it's the place you've picked or
+      // your home: the dot is still there, and picking it shows its name.
+      if (hit(best.b) > 0 && rank(id) > 1) {
+        clash++;
+        return;
+      }
       out[id] = best;
       taken.push(best.b);
     };
@@ -420,7 +435,9 @@ function labelPlan(
     return { out, clash };
   };
   let best: { out: Record<string, Spot | 1>; clash: number } | null = null;
-  for (const f of [fs, fs * 0.85, fs * 0.72]) {
+  // The full size if every label fits; otherwise a little smaller (smaller still when zoomed right out), with the
+  // fewest left off.
+  for (const f of [fs, fs * 0.85, fs * 0.72, fs * 0.62, fs * 0.54]) {
     const p = plan(f);
     if (!best || p.clash < best.clash) best = p;
     if (p.clash === 0) break;

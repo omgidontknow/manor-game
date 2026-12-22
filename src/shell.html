@@ -50,7 +50,7 @@ svg.map{touch-action:pan-y}svg.map.pan{touch-action:none;cursor:grab}
 .crane{fill:none;stroke:light-dark(#8a6d2f,#c9a24a);stroke-width:2.5}.hull{fill:light-dark(#2f3b2a,#1c2419)}.cab{stroke:none}.nb1{fill:#7a2a24}.nb2{fill:#1f4e5f}.nb3{fill:#2e5a2e}.roofbox{fill:light-dark(#c9b37a,#8a7a52)}.roofpot{fill:#4f7a3a}
 .bridge{fill:light-dark(#f2f0ea,#21414a);stroke:light-dark(#b0aa9b,#2c5259);stroke-width:1}
 .night .bridge{fill:#1c2b31;stroke:#2a3a40}.crew .bridge{fill:#f2d35b;stroke:#d6b43c}.stall0{fill:#c0392b}.stall1{fill:#e8e2d0}.scrap{fill:light-dark(#8a8378,#4a4f52)}
-.rn.big{font-size:12px}
+.rn.big{font-size:12px}#map.far .rn{display:none}
 .far.bld{opacity:.75}.far.rd{opacity:.8}.park.far{opacity:.8}
 .area{font:700 22px "Barlow Condensed",sans-serif;fill:var(--dim);opacity:.45;text-anchor:middle;letter-spacing:.04em}
 .night .area{fill:#5f7478}.crew .area{fill:#8a7d5e;font-family:Caveat,cursive}
@@ -286,6 +286,14 @@ svg.map{display:block;width:100%;height:auto}
  .tab .badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--brick);color:#fff;font:700 11px/18px Barlow,sans-serif}.tab.on .badge{background:#fff;color:var(--brick)}
  .logs{grid-column:2;grid-row:3;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:0 2px 0 0;max-width:none;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
  .logs [data-pane]:not(.on){display:none}
+}
+/* Wide enough: the place panel gets its own full-height column, and the tabs and their cards sit beside it, so
+   neither squashes the other. */
+@media(min-width:1200px){
+ .stage{grid-template-columns:minmax(0,1fr) clamp(320px,27vw,460px) clamp(300px,24vw,420px);grid-template-rows:auto minmax(0,1fr)}
+ .psheet{grid-row:1/-1;max-height:none}
+ .tabs{grid-column:3;grid-row:1}
+ .logs{grid-column:3;grid-row:2}
 }
 </style>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="rTitle">
