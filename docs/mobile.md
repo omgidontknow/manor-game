@@ -120,7 +120,8 @@ Steps 1 and 2 give most of the improvement.
   grip, and where it sits against the bars.
   - Fix found in play: when an action brought two tips, only the last was coloured as a tip. Every tip line now is.
 - **22 December 2026: step 3 done (actions and taps).** On every screen size, the actions you can't take now sit
-  below a dashed line, greyed, each still showing its reason; an action you can't take yourself but can still send
+  below the rest, greyed, each still showing its reason (the dashed line between them was later dropped: the grey is
+  enough); an action you can't take yourself but can still send
   crew on stays up. Each button keeps its place in the rules' list, so commands are unchanged. On the map a tap goes to
   the nearest place within 24 px, a 48 px circle round each whatever the zoom: a near miss lands, and where places are
   close the nearer one wins (it used to be whichever was drawn on top). The phone smoke test checks both, and the old
