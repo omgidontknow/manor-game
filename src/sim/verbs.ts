@@ -192,6 +192,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     S.earned += n;
   },
   add: (S: GameState, k, n) => {
+    if (k === 'cash') return n < 0 ? VERBS.spend(S, -n) : VERBS.earn(S, n); // money counts in the day's table
     byName(S)[k] = (byName(S)[k] || 0) + n;
   },
   supply: (S: GameState, n) => {

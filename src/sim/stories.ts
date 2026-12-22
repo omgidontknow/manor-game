@@ -179,6 +179,7 @@ function initStories() {
     },
     spendFor: (S: GameState, path: string) => {
       S.cash -= tuned(path);
+      S.spent += tuned(path);
     },
     rep: (S: GameState, n: number, loc: PlaceId) => addRep(S, n, loc),
     setRole: (S: GameState, id: NpcId, t: string) => setRole(S, id, t),
@@ -260,6 +261,7 @@ function initStories() {
     dexCoup: (S: GameState, there: PlaceId) => coup(S, there),
     rentCorner: (S: GameState) => {
       S.cash -= T.arches.cornerRent;
+      S.spent += T.arches.cornerRent;
       S.ar.taxPaid = S.day;
       const k = Object.keys(CORNERS).find(k => S.ar.corners[k] === 'arches');
       if (k) {

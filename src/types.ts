@@ -526,7 +526,21 @@ export interface Report {
   word: Word[] | Word;
   goods: number;
   worth?: number;
-  arrest: { seized: number; items: number; sol: boolean } | null;
+  arrest: Arrest | null;
+  seized?: number; // cash the police took tonight: its own row, so the table adds up
+}
+
+// An arrest, as it happened: the night report and History tell it (src/tell.ts arrestText).
+export interface Arrest {
+  seized: number; // cash taken
+  items: number; // goods and deals taken
+  goods?: number;
+  deals?: number;
+  sol: boolean; // your solicitor got you out by breakfast
+  from?: 'home' | 'hostel' | 'sofa' | 'rough'; // where they found you (older saves: home)
+  put?: Words[]; // what Webb put to you: facts you hadn't known they had
+  addr?: boolean; // they have your address now, and didn't before
+  lose?: number; // parts of tomorrow lost: 0, 1 (the morning) or 2 (with a night on the street, the afternoon too)
 }
 
 export interface DiaryDay {
@@ -538,7 +552,7 @@ export interface DiaryDay {
   repaid: number;
   debt: number;
   end: number;
-  arrest: boolean;
+  arrest: boolean | Arrest; // older diaries: true
 }
 
 // How a memory changes what someone feels about you: trust, fear, respect.
@@ -651,6 +665,8 @@ export interface GameState {
   hist: { a: string; loc: PlaceId; d: number; c?: unknown }[];
   sales: { k: string; d: number; at?: string }[];
   low: boolean;
+  knock?: number; // the night Webb decided to come for you: he knocks the night after
+  rui?: number; // the day you were last released under investigation
   debug: boolean;
   npc: Record<NpcId, NpcState>;
   rep: number;

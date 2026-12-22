@@ -7,6 +7,7 @@ import { LOCS } from '../content/places.ts';
 import { GOSSIP } from '../content/gossip.ts';
 import { NPCS } from '../content/people.ts';
 import { N, keys, short } from '../state.ts';
+import { present } from './arches.ts';
 import { ARREST_AT, WARN_AT, chance, factText, log, money, pick, soldRecently, strength } from '../core.ts';
 import { trueTalk } from '../reveal.ts';
 import { knowFace } from './police.ts';
@@ -25,7 +26,7 @@ import { firmDay } from './novaks.ts';
 import { racketDay } from './own.ts';
 import { pickEvent } from './stories.ts';
 import { vanDay } from './kostas.ts';
-import type { NewsMeta, Said, Word } from '../types.ts';
+import type { Arrest, NewsMeta, Said, Word } from '../types.ts';
 
 function wordOnStreet(S: GameState) {
   const f = S.facts,
@@ -41,14 +42,6 @@ function wordOnStreet(S: GameState) {
       w: 1.5,
       reveal: 'hoodie'
     });
-  if (str >= WARN_AT && chance(S, 'people', 0.7))
-    return said(
-      ...pick<[string, string]>(S, 'people', [
-        ['Jaz', 'Someone in a suit was asking about you on the estate today. Be careful.'],
-        ['Taz', "Pike reckons CID have got a name. Didn't say whose. Didn't have to."]
-      ]),
-      { w: 1.5 }
-    );
   if (hidden.length && chance(S, 'people', 0.25)) {
     const k = pick(S, 'people', hidden);
     return said('Sully', { k: 'pikeKnows', knows: factText(S, k) }, { w: 1.5, reveal: k });
@@ -69,14 +62,10 @@ function wordOnStreet(S: GameState) {
 // To add a system, add one entry to NIGHT. The order is the game's: changing it changes what happens.
 // Each declares the parts of the state it writes; tests/night.js checks every write against that list. Every
 // system may also roll its dice and add to the day's log (SHARED).
-interface Arrest {
-  seized: number;
-  items: number;
-  sol: boolean;
-}
 interface Night {
   rentDay: boolean;
   rent: number; // tonight's rent, settled first
+  short: number; // the part of it you couldn't pay, which became debt
   land: Said[]; // what your landlord, your crew and where you slept say: news that must reach you
   news: Said[]; // everything people say tonight; the news system decides what reaches you
   stay: ReturnType<typeof homelessNight> | null; // where you slept, if not at home
@@ -93,6 +82,7 @@ const newNight = (S: GameState): Night => {
   return {
     rentDay,
     rent: rentDay && home(S) ? home(S).rent : 0,
+    short: 0,
     land: [],
     news: [],
     stay: null,
@@ -106,14 +96,14 @@ const SHARED: readonly (keyof GameState)[] = ['dice', 'today', 'logN'];
 const NIGHT: readonly NightSystem[] = [
   { id: 'rent', writes: ['cash', 'spent'], run: payRent },
   { id: 'wages', writes: ['cash', 'npc', 'spent'], run: payWages },
-  { id: 'debt', writes: ['cash', 'debt', 'repaid'], run: settleDebt },
+  { id: 'debt', writes: ['cash', 'debt', 'repaid', 'spent'], run: settleDebt },
   { id: 'landlord', writes: ['arrears', 'locked'], run: landlord },
   {
     id: 'bed',
     writes: ['area', 'facts', 'flags', 'goods', 'npc', 'rough', 'sofaBan', 'sofaN', 'supply'],
     run: bed
   },
-  { id: 'arrest', writes: ['addr', 'cash', 'facts', 'goods', 'npc', 'supply'], run: arrestNight },
+  { id: 'arrest', writes: ['addr', 'cash', 'facts', 'goods', 'knock', 'npc', 'rui', 'supply'], run: arrestNight },
   {
     id: 'people',
     writes: ['addr', 'facts', 'firms', 'flags', 'npc', 'rk'],
@@ -210,10 +200,13 @@ function payWages(S: GameState, n: Night) {
       }
     });
 }
-function settleDebt(S: GameState) {
+function settleDebt(S: GameState, n: Night) {
   if (S.cash < 0) {
-    S.debt += -S.cash;
-    log(S, { k: 'rentShort', cash: -S.cash }, 'bad');
+    // What you couldn't pay wasn't spent: it's owed. (The table counts only what left your pocket.)
+    n.short = -S.cash;
+    S.spent -= n.short;
+    S.debt += n.short;
+    log(S, { k: 'rentShort', cash: n.short }, 'bad');
     S.cash = 0;
   } else if (S.debt > 0) {
     const p = Math.min(S.cash, S.debt);
@@ -245,23 +238,76 @@ function landlord(S: GameState, n: Night) {
 function bed(S: GameState, n: Night) {
   n.stay = homelessNight(S, S.locked || !home(S), n.land);
 }
+// The police case, night by night. As it builds, word reaches you: now and then from case strength watchAt, most nights
+// from warnAt (each on its own line, so other talk can't crowd it out). Once it's strong enough Webb decides to come
+// for you, and someone tells you that night; he knocks the night after, if the case still holds. After a release under
+// investigation he needs time to build a new file (rearrestAfter days). [INVENTED: the thresholds and the day's notice]
 function arrestNight(S: GameState, n: Night) {
-  if (strength(S) < ARREST_AT) return;
+  const P = T.police,
+    str = strength(S),
+    fresh = S.rui != null && S.day - S.rui < P.rearrestAfter;
+  if (S.knock != null && S.day > S.knock) {
+    S.knock = undefined;
+    if (str >= ARREST_AT) arrest(S, n);
+    return;
+  }
+  const who = warner(S);
+  if (str >= ARREST_AT && !fresh && S.knock == null) {
+    S.knock = S.day;
+    n.land.push([who, { k: 'webbComing' }]);
+  } else if (str >= WARN_AT && chance(S, 'police', P.warnOdds))
+    n.land.push([
+      who,
+      pick(S, 'police', [
+        'Someone in a suit was asking about you on the estate today. Be careful.',
+        "Pike reckons CID have got a name. Didn't say whose. Didn't have to."
+      ])
+    ]);
+  else if (str >= P.watchAt && chance(S, 'police', P.watchOdds))
+    n.land.push([
+      who,
+      pick(S, 'police', [
+        "Pike's been asking who you knock about with.",
+        'That unmarked car was on the estate again. Same one as yesterday.'
+      ])
+    ]);
+}
+// Who brings you word of the police: someone close who's still about, else the estate.
+function warner(S: GameState) {
+  const id = (['jaz', 'sully', 'taz'] as const).find(id => present(S, id) && !N(S, id).out);
+  return id ? short(id) : 'Word on the estate';
+}
+function arrest(S: GameState, n: Night) {
   const sol = S.solicitor > S.day,
     seized = Math.round(S.cash / (sol ? 4 : 2)),
-    items = S.goods.length + S.supply;
+    goods = S.goods.length,
+    deals = S.supply,
+    put: Words[] = [];
   S.cash -= seized;
   S.goods = [];
   S.supply = 0;
   Object.keys(S.facts).forEach(k => {
+    if (!S.facts[k].known) put.push(factText(S, k)); // what Webb puts to you that you didn't know he had
     S.facts[k].w = Math.floor(S.facts[k].w / 2);
     S.facts[k].known = true;
     if (S.facts[k].w <= 0) delete S.facts[k];
   });
   knowFace(S, 'reid', 3);
   knowFace(S, 'webb', 3);
-  n.arrest = { seized, items, sol };
+  const addr = (S.addr || 0) < T.home.arrestAddress;
   S.addr = Math.max(S.addr || 0, T.home.arrestAddress);
+  S.rui = S.day;
+  n.arrest = {
+    seized,
+    items: goods + deals,
+    goods,
+    deals,
+    sol,
+    from: n.stay || 'home',
+    put,
+    addr,
+    lose: sol ? 0 : n.stay === 'rough' ? 2 : 1
+  };
 }
 function street(S: GameState, n: Night) {
   const w = wordOnStreet(S);
@@ -275,20 +321,22 @@ function report(S: GameState, n: Night) {
     earned: S.earned,
     spent: S.spent,
     repaid: S.repaid || 0,
-    rent: n.rent,
+    rent: n.rent - n.short,
     debt: S.debt,
     lines: foldTips(S.today.slice()),
     word: n.word,
     goods: S.goods.length,
     // What the unsold goods are worth: the same value each "should pay about" line gave when you got them.
     worth: S.goods.reduce((a, g) => a + g.v, 0),
-    arrest: n.arrest
+    arrest: n.arrest,
+    seized: n.arrest ? n.arrest.seized : 0
   };
 }
-// Heat cools overnight.
+// Heat cools overnight, faster if you stayed in and lay low.
 function cool(S: GameState) {
+  const d = 1 + (S.low ? T.police.lieLowCool : 0);
   keys(S.area).forEach(k => {
-    S.area[k] = Math.max(0, S.area[k]! - 1);
+    S.area[k] = Math.max(0, S.area[k]! - d);
   });
 }
 function diary(S: GameState) {
@@ -302,7 +350,7 @@ function diary(S: GameState) {
     repaid: Math.round(rp.repaid || 0),
     debt: Math.round(S.debt),
     end: Math.round(rp.end),
-    arrest: !!rp.arrest
+    arrest: rp.arrest || false
   });
   S.diary = S.diary.slice(0, 90);
   S.soldEver = (S.soldEver || 0) + (S.sold || 0);

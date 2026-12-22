@@ -67,6 +67,7 @@ export type Happened =
   | { k: 'runsOwn'; firm: string } // "Runs <your firm> for you"
   // What people say about you
   | { k: 'groupView'; group: string; view: string } // said: how a community sees you
+  | { k: 'webbComing' } // said: Webb has decided to come for you; he knocks the next night
   | { k: 'copKnowsYou'; cop: NpcId; hard: boolean } // said: a local on a police officer who knows you
   // Home, and nights without one
   | { k: 'leftBehind'; n: number; item: string | null }

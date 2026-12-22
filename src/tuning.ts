@@ -4,8 +4,13 @@ import type { Range } from './types.ts';
 
 const T = {
   police: {
-    arrestAt: 15, // case strength at which Webb arrests you
-    warnAt: 10, // case strength at which people start warning you
+    arrestAt: 15, // case strength at which Webb comes for you: word reaches you that night, the knock comes the next
+    warnAt: 10, // case strength at which people warn you most nights
+    watchAt: 8, // case strength at which the first signs reach you now and then
+    watchOdds: 0.4,
+    warnOdds: 0.8, // chance a night that the signs or a warning reach you
+    rearrestAfter: 7, // days after a release under investigation before Webb can come again
+    lieLowCool: 2, // extra points police attention fades everywhere on a night you lie low
     searchMax: 0.3, // stop-and-search chance never exceeds this
     searchPerAttention: 0.02, // per point of attention on the spot
     searchPerFamiliarity: 0.035 // per point of the patrolling officer's familiarity with your face

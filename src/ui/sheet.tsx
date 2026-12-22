@@ -3,7 +3,7 @@ import { render as draw } from 'preact';
 import { S } from '../current.ts';
 import { dateLong, money } from '../core.ts';
 import { EVENTS } from '../sim/stories.ts';
-import { lineText, words } from '../tell.ts';
+import { arrestText, lineText, words } from '../tell.ts';
 import { $, wordList } from './dom.ts';
 import { dispatch } from './dispatch.ts';
 import { render } from './render.tsx';
@@ -31,9 +31,7 @@ function Report() {
       {a ? (
         <div class="word" style={{ borderColor: 'var(--brick)' }}>
           <small>Arrested</small>
-          <p>
-            {`DS Webb knocked at 5am. You spent the night in a cell and were released under investigation. They seized ${money(a.seized)} in cash${a.items ? ` and ${a.items} item${a.items > 1 ? 's' : ''}` : ''}. ${a.sol ? 'Your solicitor had you out by breakfast.' : 'You lose tomorrow morning.'} Every officer in Kilnfield knows your face now.`}
-          </p>
+          <p>{arrestText(a).join(' ')}</p>
         </div>
       ) : null}
       <table>
@@ -50,6 +48,12 @@ function Report() {
             <td>Spent{r.rent ? ' (including rent ' + money(r.rent) + ')' : ''}</td>
             <td class="bad">−{money(r.spent)}</td>
           </tr>
+          {r.seized ? (
+            <tr>
+              <td>Seized by the police</td>
+              <td class="bad">−{money(r.seized)}</td>
+            </tr>
+          ) : null}
           {r.repaid ? (
             <tr>
               <td>Paid off debt</td>

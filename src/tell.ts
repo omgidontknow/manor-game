@@ -8,7 +8,7 @@ import { BUYERS } from './content/boroughs.ts';
 import { short } from './state.ts';
 import { dateShort, daysAgo, money, theItem } from './words.ts';
 import type { Buyers, Happened, Glut, Item } from './happened.ts';
-import type { BossId, LogLine, NpcId, Words } from './types.ts';
+import type { Arrest, BossId, LogLine, NpcId, Words } from './types.ts';
 
 type Tellers = { [K in Happened['k']]: (f: Extract<Happened, { k: K }>) => string };
 
@@ -103,6 +103,8 @@ const TELL: Tellers = {
       ? `${short(f.who)} laughs. “Then find someone else.” They've walked.`
       : `${short(f.who)} says nothing. Which says plenty.`,
   runsOwn: f => `Runs ${f.firm} for you`,
+  webbComing: () =>
+    "Webb was round asking where you're sleeping these days. They're coming for you. Tomorrow, I reckon.",
   groupView: f => {
     const C = f.group;
     return {
@@ -305,4 +307,40 @@ const saidIn = (l: Pick<LogLine, 'f' | 't' | 'vq'>) => {
   return m ? m[1] : null;
 };
 
-export { TELL, tell, words, lineText, saidIn };
+// An arrest, as the night report tells it: where they found you, what they took, what Webb put to you, what it costs you.
+const n_ = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const FOUND: Record<NonNullable<Arrest['from']>, string> = {
+  home: 'DS Webb knocked at 5am.',
+  sofa: "DS Webb knocked at Jaz's door at 5am.",
+  hostel: 'DS Webb came to the hostel at 5am.',
+  rough: 'Police picked you up in the stairwell at 5am.'
+};
+function taken(a: Arrest) {
+  const what = [a.seized ? `${money(a.seized)} in cash` : ''];
+  if (a.goods != null) what.push(a.goods ? n_(a.goods, 'item') : '', a.deals ? n_(a.deals, 'deal') : '');
+  else what.push(a.items ? n_(a.items, 'item') : ''); // an older save
+  const w = what.filter(Boolean);
+  return w.length ? w.slice(0, -1).join(', ') + (w.length > 1 ? ' and ' : '') + w[w.length - 1] : '';
+}
+function arrestText(a: Arrest): string[] {
+  const t = taken(a),
+    put = (a.put || []).map(words);
+  return [
+    `${FOUND[a.from || 'home']} You were held at Kilnfield station, interviewed and released under investigation.`,
+    t ? `They seized ${t}.` : 'They found nothing on you to seize.',
+    put.length ? `What Webb put to you: ${put.map(p => p.replace(/\.$/, '')).join('. ')}.` : '',
+    a.addr ? 'They took your address.' : '',
+    'DS Webb and PC Reid know your face now.',
+    a.sol
+      ? 'Your solicitor had you out by breakfast.'
+      : a.lose === 2
+        ? 'With the night on the street as well, you lose tomorrow morning and afternoon.'
+        : 'You lose tomorrow morning.'
+  ].filter(Boolean);
+}
+// The same, in a few words for History.
+const arrestShort = (a: Arrest | true) => {
+  const t = a === true ? '' : taken(a);
+  return t ? `arrested; they seized ${t}` : 'arrested';
+};
+export { TELL, tell, words, lineText, saidIn, arrestText, arrestShort };

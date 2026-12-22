@@ -169,7 +169,7 @@ A new game starts on day 1 with nothing (£0; a tuning value), at the player’s
 **When the third slot is used, or the player ends the day, the night resolves in this order:**
 
 1. Rent and crew wages (every 7th night), then any debt is paid down and the landlord reacts.
-2. Arrest check: if the case against the player is strong enough, DS Webb makes the arrest.
+2. Arrest check: warnings as the case builds; at full strength Webb decides to come, and knocks the next night if the case still holds.
 3. People act: memories fade, allies warn, enemies inform, unhappy crew quit, story flags fire.
 4. The Arches world moves: Ray’s grip slips, Webb’s case on Ray grows, corners pay out.
 5. The city may reveal one new place.
@@ -348,11 +348,15 @@ Chance = the lower of 30% and (2% × place attention + 3.5% × that officer’s 
 
 If it fires, the job is off. If the player is carrying goods or deals, all of it is seized, the officer remembers it, and the case gains “caught with stolen goods” (weight 4) plus “caught carrying deals” (weight 5) if there were deals, unless a fake ID is valid. If they carry nothing, they’re let go after a good look. Sgt Barlow waves the player through in a week they’ve paid him.
 
-**The case file.** The police hold facts about the player, each with a weight, for example “someone in a grey hoodie” (2), “linked incidents” (3+), “named in a police interview” (4). A job’s evidence chance adds a fact or strengthens one already held. Case strength is the sum of the weights. Warnings reach the player through people from strength 10, and the arrest comes at 15.
+**The case file.** The police hold facts about the player, each with a weight, for example “someone in a grey hoodie” (2), “linked incidents” (3+), “named in a police interview” (4). A job’s evidence chance adds a fact or strengthens one already held. Case strength is the sum of the weights. From strength 8 the first signs reach the player now and then (Pike asking who you knock about with, the same unmarked car), from 10 a friend warns most nights, each on its own line of the night report. At 15 Webb decides to come for you, and a friend tells you that night (“They're coming for you. Tomorrow, I reckon.”); he knocks the next night if the case still holds, so one good night of covering your tracks can still save you. After a release under investigation he needs 7 days to build a new file before he can come again. [INVENTED: the thresholds and the day's notice]
 
 The file is never shown. The player learns facts through Sully’s gossip, friends who warn them, bribing Pike, Dunn or Barlow, asking around in the Crown or the Anchor, and the Gazette. Known facts are listed under “What you’ve heard the police know”. Only a known description can be shaken off.
 
-**Arrest (placeholder for the full pipeline).** Half the cash in hand is seized (a quarter with a solicitor), plus all goods and deals carried; the lock-up is safe. Every fact’s weight halves and all of them become known to the player. The player loses the next morning unless they have a solicitor.
+**Arrest (placeholder for the full pipeline).** Half the cash in hand is seized (a quarter with a solicitor), plus all goods and deals carried; the lock-up is safe. Every fact’s weight halves and all of them become known to the player. The player loses the next morning unless they have a solicitor (a night sleeping rough on top loses the afternoon too). The police learn the address. DS Webb and PC Reid know your face. The night report says where they found you (home, Jaz’s sofa, the hostel, the stairwell), what was seized, what Webb put to you that you didn’t know he had, whether they took your address, and the time lost; the money table has a “Seized by the police” row, and History keeps the arrest with what was seized. [SIMPLIFIED: the cash seizure and home search need checking against real practice: owner to decide]
+
+**Lying low** at home makes police attention fade 2 points faster everywhere that night (3 instead of 1). [INVENTED]
+
+**The day's money table always adds up:** start + earned − spent − repaid − seized = end. Rent you couldn't pay isn't counted as spent: it becomes debt. Money a story or job moves counts as earned or spent. Checked every night in the tests across all the bots.
 
 ## People
 

@@ -18,7 +18,7 @@ import { home, homeLoad } from '../sim/home.ts';
 import { controls, firmLabel, firmsYouControl, fit, racketsOpen, rkOf } from '../sim/own.ts';
 import { carried } from '../sim/kostas.ts';
 import { foldTips } from '../sim/tips.ts';
-import { lineText, words } from '../tell.ts';
+import { arrestShort, lineText, words } from '../tell.ts';
 import { $, wordList } from './dom.ts';
 import { Line, byDay, cap } from './bits.tsx';
 import type { ComponentChildren } from 'preact';
@@ -160,7 +160,8 @@ function Diary() {
         dl.slice(0, shown).map(d => (
           <details class="day" key={d.day}>
             <summary>
-              {dateShort(d.day)}: {d.arrest ? 'arrested. ' : ''}earned {money(d.earned)}, spent {money(d.spent)}
+              {dateShort(d.day)}: {d.arrest ? arrestShort(d.arrest) + '. ' : ''}earned {money(d.earned)}, spent{' '}
+              {money(d.spent)}
               {d.repaid ? `, paid ${money(d.repaid)} off debt` : ''}, ended with {money(d.end)}
               {d.debt ? `, still owing ${money(d.debt)}` : ''}
             </summary>

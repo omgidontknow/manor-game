@@ -2045,6 +2045,105 @@ function main() {
   );
   ok(tc > gc, 'varied play should end better off than grinding');
   ok(tc > 0, 'varied play should stay solvent');
+  console.log('Arrests and the money table');
+  {
+    // Every night, across the bots: the money table adds up (seized cash and rent you couldn't pay included). Every
+    // arrest came the night after word that Webb was coming, never within rearrestAfter days of the last, and its
+    // night brings no warning about a case that has just been dealt with.
+    const bots = { grinder, tipper, planner, climber, novakBot, ownBot, anyPlace };
+    let nights = 0,
+      arrests = 0;
+    for (const [name, bot] of Object.entries(bots))
+      for (const seed of [1, 2, 3]) {
+        const M = load(),
+          G = Object.create(M);
+        let prev = null,
+          last = null;
+        Object.defineProperty(G, 'endDay', {
+          value: () => {
+            const pre = { cash: M.S.cash };
+            M.endDay();
+            const rp = M.S.report,
+              at = `${name} seed ${seed} ${M.dateShort(rp.day)}`;
+            nights++;
+            const sum = rp.start + rp.earned - rp.spent - (rp.repaid || 0) - (rp.seized || 0);
+            ok(Math.abs(sum - rp.end) < 0.01, `${at}: the money table doesn't add up (${sum} vs ${rp.end})`);
+            const ks = (Array.isArray(rp.word[0]) ? rp.word : [rp.word]).filter(Boolean).map(w => w[1] && w[1].k);
+            if (rp.arrest) {
+              arrests++;
+              const pk = prev
+                ? (Array.isArray(prev.word[0]) ? prev.word : [prev.word]).filter(Boolean).map(w => w[1] && w[1].k)
+                : [];
+              ok(pk.includes('webbComing'), `${at}: arrested without word the night before that Webb was coming`);
+              ok(
+                last == null || rp.day - last >= M.T.police.rearrestAfter,
+                `${at}: arrested ${rp.day - last} days after the last`
+              );
+              ok(!ks.includes('webbComing'), `${at}: word that Webb is coming on the night he came`);
+              ok(rp.seized === rp.arrest.seized, `${at}: the seized row and the arrest disagree`);
+              ok(rp.arrest.items === rp.arrest.goods + rp.arrest.deals, `${at}: items aren't goods plus deals`);
+              last = rp.day;
+            }
+            prev = rp;
+          }
+        });
+        play(bot, seed, 40, null, null, G);
+      }
+    ok(arrests > 20, `too few arrests to test (${arrests} in ${nights} nights)`);
+  }
+  {
+    // Lying low: police attention fades faster that night, everywhere (it used to set a flag nothing read).
+    const M = load();
+    M.loadState({}, null, 4);
+    const S = M.S;
+    S.area = { high: 6, station: 5, ferndale: 1 };
+    S.low = true;
+    S.slot = 3;
+    M.endDay();
+    ok(S.area.high === 6 - 1 - M.T.police.lieLowCool && S.area.ferndale === 0, 'lying low: ' + JSON.stringify(S.area));
+    S.area = { high: 6 };
+    S.slot = 3;
+    M.endDay();
+    ok(S.area.high === 5, 'not lying low: attention fades by one');
+  }
+  {
+    // The arrest as told: where they found you, what they took, what Webb put to you, what it costs you.
+    const M = load();
+    const t = M.arrestText({
+      seized: 40,
+      items: 3,
+      goods: 1,
+      deals: 2,
+      sol: false,
+      from: 'rough',
+      put: ['A clear picture of you on the retail park CCTV'],
+      addr: true,
+      lose: 2
+    }).join(' ');
+    ok(/^Police picked you up in the stairwell at 5am\./.test(t), 'arrest from the street: ' + t);
+    ok(
+      /seized £40 in cash, 1 item and 2 deals\./.test(t) &&
+        /What Webb put to you: A clear picture of you on the retail park CCTV\./.test(t),
+      'arrest: what was taken and put: ' + t
+    );
+    ok(
+      /They took your address\./.test(t) && /morning and afternoon/.test(t) && !/Every officer/.test(t),
+      'arrest: address and the day lost: ' + t
+    );
+    const t2 = M.arrestText({ seized: 0, items: 0, sol: true }).join(' ');
+    ok(
+      /^DS Webb knocked at 5am/.test(t2) &&
+        /found nothing on you/.test(t2) &&
+        /solicitor/.test(t2) &&
+        !/address/.test(t2),
+      'an older arrest: ' + t2
+    );
+    // Money that content moves with 'add cash' counts in the day's table.
+    M.loadState({}, null, 4);
+    const s0 = M.S.spent;
+    M.VERBS.add(M.S, 'cash', -30);
+    ok(M.S.spent === s0 + 30, "money taken by a story or job doesn't show in the day's table");
+  }
   console.log('Baseline for the foundations port (tests/baseline.js)');
   {
     const [f, w] = require('./baseline.js').check(module.exports);

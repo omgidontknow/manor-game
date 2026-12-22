@@ -126,6 +126,14 @@ function check(R_) {
     [{ k: 'plotterWalks', who: 'dex' }, "Dex walks out. They'll turn up somewhere. Probably with Connie."],
     [{ k: 'plotterBought', who: 'dex' }, 'Dex takes the envelope and stops talking. For now.'],
     [{ k: 'groupView', group: 'The estate', view: 'Wary of you' }, 'The estate are wary of you. Watch yourself.'],
+    [
+      { k: 'order', item: 'pair of designer sunglasses', at: 'retail', pay: 120 },
+      "Bernie wants a pair of designer sunglasses from Retail park. He'll pay £120."
+    ],
+    [
+      { k: 'webbComing' },
+      "Webb was round asking where you're sleeping these days. They're coming for you. Tomorrow, I reckon."
+    ],
     [{ k: 'runsOwn', firm: 'the Lock-up firm' }, 'Runs the Lock-up firm for you'],
     [{ k: 'copKnowsYou', cop: 'webb', hard: false }, 'DS Marcus Webb knows your face now. Asked me who you run with.'],
     [{ k: 'copKnowsYou', cop: 'reid', hard: true }, 'PC Hannah Reid has got it in for you. Stay out of her way.'],

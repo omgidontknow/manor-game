@@ -412,19 +412,15 @@ const ACTS = {
       h: '£10 stake. Long odds',
       needs: [['cash', 10]],
       do: [
-        ['add', 'cash', -10],
+        ['spend', 10],
         [
           'chance',
           0.35,
           [
-            ['add', 'cash', 25],
-            ['add', 'earned', 15],
+            ['earn', 25],
             ['say', 'A horse called Fat Chance came in. Up £15.', 'good']
           ],
-          [
-            ['add', 'spent', 10],
-            ['say', 'Lost a tenner.', 'bad']
-          ]
+          [['say', 'Lost a tenner.', 'bad']]
         ]
       ]
     }
