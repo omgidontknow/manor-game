@@ -607,7 +607,7 @@ export interface NewsMeta {
   until?: number;
   reveal?: string;
   ask?: NpcId;
-  channel?: string;
+  channel?: string; // 'text', 'line', or 'visit' (they came and found you, so they needn't know you already)
   note?: string;
   home?: string;
 }
@@ -720,6 +720,7 @@ export interface GameState {
   sofaN?: number;
   raided?: number;
   lockup: number;
+  stage: number; // how far up the ladder you are, 0–4, for the look of the screen only (sim/stage.ts)
   handset: number; // you've a phone of your own (sim/phone.ts)
   credit: number; // the day its credit runs out
   withToday: NpcId[]; // people you were with today, who could tell you things in person

@@ -33,6 +33,7 @@ OPPS.push(
     who: 'dawn',
     l: "Put money into Connie's container",
     tip: "Mick says Connie's short for a container landing this week. £200 in, £450 back if it lands.",
+    open: 4, // she needs the money in before it lands, later this week
     stake: 200,
     fund: { back: 450, p: 0.8, days: 2 }
   },

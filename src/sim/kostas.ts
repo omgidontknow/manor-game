@@ -185,7 +185,8 @@ function halveSmall(S: GameState) {
   });
 }
 function vanDay(S: GameState, news: Said[]) {
-  (S.vanNews || []).forEach(n => news.push([n[0], n[1], { must: 1 }]));
+  // Ray's people come and find you to say it: no earlier meeting or phone needed
+  (S.vanNews || []).forEach(n => news.push([n[0], n[1], { must: 1, channel: 'visit' }]));
   S.vanNews = [];
 }
 export {

@@ -17,7 +17,6 @@ Priority: **Now**, **Next**, **Later**. Each item keeps its number for good: "do
 
 | # | Item | Area | Notes |
 | --- | --- | --- | --- |
-| 47 | Standing shown by small changes of style | Interface | No labels, no numbers: a hidden stage (0–4) from the ladder you're on, set once per step up and faded in. Ideas: colours deepen (faded paper and red at first, richer later); thin borders turn from grey to faint brass; headings tighten and gain weight; buttons go from flat to a slight raised finish; a thin warm rim on the faces of people loyal to you; your flat and the places you hold drawn in bolder, warmer ink. Also through the world, not style: how a room reacts when you walk in, the line under each face, who comes looking for you. |
 | 48 | The dealer's phone is awkward | Interface, Money | Playtest: the phone only sells deals you're carrying, but stop and search pushes you to keep them at the flat, and once your actions are used up you can't drop off or collect them (both are free). Options to weigh: let the phone sell from your stash at home, or let drop-off and pick-up at home work after your actions run out. |
 | 49 | A second dealer's phone | Money | Playtest: with a phone already, Ricky offered another (“Lad from Saltwharf is getting out… £300”). Decide whether two phones add up (more customers) or the offer shouldn't come; if two can be held, it's never the same lad getting out twice. |
 | 50 | A way for the case to shrink | Police | Playtest: case strength only drops on arrest, the look change, or giving Webb something, so you can get stuck. Options: old clues fade over quiet weeks (real cases do go cold), or other ways to weaken them. |
@@ -40,6 +39,7 @@ Priority: **Now**, **Next**, **Later**. Each item keeps its number for good: "do
 | 19 | Arrest pipeline and playable prison | Police | Warning signs, raid, charge, conviction. Today: staged warnings, a day's notice, the arrest, release under investigation and 7 days before Webb can come again. |
 | 20 | Realism: cash seizure and home search on arrest | Police | Half your cash is taken (a quarter with a solicitor) and everything you carry. Real practice (search on arrest, seizure of suspected criminal cash) needs a source or the owner's call before changing. |
 | 64 | Consider removing "Word on the street" altogether | Talk | Owner's idea. The nightly card of overheard gossip; decide together with 63, since removing it settles that too. Check what it carries first (police knowledge, asks becoming doable) so nothing the player relies on goes with it. |
+| 66 | Warning before an arrest, however fast the case grows | Police | Owner: "Opportunity to rescue heat needs to arrive sooner. Currently at 23! Don't think I got much warning." Case strength can jump several points in a night (a new informant, Webb's personal interest), straight past the warning band (8–14) to the knock (15), leaving a night's notice at most. Proposal: Webb never knocks until you've had at least two nights of warnings, and the warnings say what you can do (lie low, change your look, move what's at your flat). |
 
 ## Later
 

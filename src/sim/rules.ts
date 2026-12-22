@@ -45,6 +45,7 @@ export * from './save.ts';
 export * from './verbs.ts';
 export * from './novaks.ts';
 export * from './own.ts';
+export * from './stage.ts';
 export * from './stories.ts';
 export * from './kostas.ts';
 export * from './speech.ts';

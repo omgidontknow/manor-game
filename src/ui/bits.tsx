@@ -7,8 +7,9 @@ import { toon } from './toon.ts';
 import type { LogLine, NpcId } from '../types.ts';
 
 // A portrait. It is drawn as an SVG string, so it goes in whole; it is set again only when the drawing changes.
-function Toon({ id, size }: { id: NpcId; size: number }) {
-  return <span class="toonbox" dangerouslySetInnerHTML={{ __html: toon(id, size) }} />;
+// A loyal face gets a class: from the second step up the ladder it has a thin warm rim (backlog 47).
+function Toon({ id, size, loyal }: { id: NpcId; size: number; loyal?: boolean }) {
+  return <span class={loyal ? 'toonbox loyal' : 'toonbox'} dangerouslySetInnerHTML={{ __html: toon(id, size) }} />;
 }
 
 // A list where several lines share a day shows that day once, as a small heading, not on every line.

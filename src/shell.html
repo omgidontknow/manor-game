@@ -10,6 +10,28 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e9e7e1,#0f2226);--panel:light-dark(#f6f5f1,#163035);--ink:light-dark(#171b1d,#e8ece9);--dim:light-dark(#5a6266,#9fb3b3);--brick:light-dark(#b2452c,#d6603f);--hi:light-dark(#6d7a00,#e3f05a);--line:light-dark(#cfccc3,#24444a);--map:light-dark(#d9d6cc,#12292e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Standing (backlog 47): how far up the ladder you are (0-4, sim/stage.ts) shifts the look a little at each step: never
+   named, never a number. Faded paper and red at first, richer later; grey borders turn faintly brass; headings gain
+   weight; buttons get a slight raised finish; loyal faces a warm rim; your places bolder, warmer ink on the map.
+   The colours are registered so a step fades in over a few seconds the morning after (render.tsx adds .restage). */
+@property --brick{syntax:'<color>';inherits:true;initial-value:#b2452c}
+@property --bar{syntax:'<color>';inherits:true;initial-value:#8f3420}
+@property --line{syntax:'<color>';inherits:true;initial-value:#cfccc3}
+@property --rim{syntax:'<color>';inherits:true;initial-value:transparent}
+@property --raise{syntax:'<number>';inherits:true;initial-value:0}
+:root{--bar:light-dark(#8f3420,#a8472e);--rim:transparent;--raise:0;--hw:600}
+:root[data-stage="0"]{--brick:light-dark(#a9573f,#c86b4e);--bar:light-dark(#8a4a36,#97553f)}
+:root[data-stage="2"]{--brick:light-dark(#ad3a20,#d9573a);--bar:light-dark(#86301b,#a2402a);--rim:rgb(201 160 74/.55);--hw:700}
+:root[data-stage="3"]{--brick:light-dark(#a5301a,#dc5034);--bar:light-dark(#7c2915,#9a3a24);--line:light-dark(#cdc2a2,#3c4a3c);--rim:rgb(201 160 74/.75);--raise:1;--hw:700}
+:root[data-stage="4"]{--brick:light-dark(#962512,#e04a2e);--bar:light-dark(#6e2010,#8e3320);--line:light-dark(#c6b287,#4b4c36);--rim:#c9a04a;--raise:1.6;--hw:700}
+:root.restage{transition:--brick 4s ease,--bar 4s ease,--line 4s ease,--rim 4s ease,--raise 4s ease}
+:root.restage :is(h2,h3){transition:font-weight 4s ease,letter-spacing 4s ease}
+h2,h3{font-weight:var(--hw)}:root[data-stage="4"] :is(h2,h3){letter-spacing:-.005em}
+.loyal .toon{box-shadow:0 0 0 2px var(--rim)}
+.act:not(:disabled),.end{box-shadow:inset 0 1px 0 rgb(255 255 255/calc(var(--raise)*.35)),0 1px 2px rgb(0 0 0/calc(var(--raise)*.1))}
+:root:is([data-stage="2"],[data-stage="3"],[data-stage="4"]) .loc.home .house{fill:var(--brick)}
+:root:is([data-stage="3"],[data-stage="4"]) .loc.held text{font-weight:700;fill:var(--brick)}
+:root:is([data-stage="3"],[data-stage="4"]) .loc.held circle{stroke:var(--brick);stroke-width:2}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
@@ -26,7 +48,7 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 .top h1 span{font-weight:600;opacity:.8;font-size:22px}
 .stat{font-size:15px}.stat b{font:700 22px "Barlow Condensed",sans-serif;margin-left:4px}
 .proto{max-width:1240px;margin:4px auto 0;font-size:13px;opacity:.85}
-.statbar{position:sticky;top:0;z-index:5;background:light-dark(#8f3420,#a8472e);color:#fff;padding:6px 16px;box-shadow:0 2px 6px rgb(0 0 0/.2)}
+.statbar{position:sticky;top:0;z-index:5;background:var(--bar);color:#fff;padding:6px 16px;box-shadow:0 2px 6px rgb(0 0 0/.2)}
 .statbar .row{max-width:1240px;margin:auto;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-size:14px;line-height:1.6}
 .statbar .row::-webkit-scrollbar{display:none}
 .statbar b{font:700 17px "Barlow Condensed",sans-serif}.statbar .sep{opacity:.6;margin:0 3px}.statbar .owe{font-size:12px;background:rgb(0 0 0/.25);padding:1px 6px;border-radius:9px}

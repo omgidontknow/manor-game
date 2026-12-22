@@ -5,6 +5,7 @@ import type { GameState } from '../types.ts';
 // Closeness: how present someone is in your life (not liking: an enemy can be close). Calculated, never stored,
 // from their memories of you (weight, fading with age), being in your crew or holding a role, ties to people
 // you're close to, and living in the same borough as you.
+import { byPhone } from './phone.ts';
 import { T } from '../tuning.ts';
 import { NPCS, RELS } from '../content/people.ts';
 import { N, isNpc, keys, short } from '../state.ts';
@@ -112,6 +113,7 @@ function deliverNews(S: GameState, raw: Said[]): Word[] {
   return shown.map((n: News) => {
     const r = told(S, n);
     if (n.channel) r[2] = n.channel;
+    else if (byPhone(S, r[0])) r[2] = 'text'; // someone you didn't see today: it reached you on your phone
     if (n.note) r[3] = n.note;
     return r;
   });

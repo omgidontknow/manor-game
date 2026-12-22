@@ -3,6 +3,7 @@ import type { GameState } from '../types.ts';
 import { T } from '../tuning.ts';
 import { LOCS } from '../content/places.ts';
 import { keys } from '../state.ts';
+import { canTell } from './phone.ts';
 import type { PlaceId, Said } from '../types.ts';
 
 const reach = (S: GameState) =>
@@ -11,8 +12,11 @@ const reach = (S: GameState) =>
   Object.values(S.npc).filter(x => x.met).length * T.reach.perPersonMet;
 function revealDay(S: GameState, news: Said[]) {
   const r = reach(S);
+  // a place someone tells you about waits until they can tell you (backlog 65: only people who know you, and without
+  // a phone only those you saw that day)
   const next = keys(LOCS)
     .filter(id => !S.seen.includes(id) && LOCS[id].rv != null && LOCS[id].rv! <= r)
+    .filter(id => !LOCS[id].intro || canTell(S, LOCS[id].intro![0]))
     .sort((a, b) => LOCS[a].rv! - LOCS[b].rv!)[0];
   if (next) {
     S.seen.push(next);

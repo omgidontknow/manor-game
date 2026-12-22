@@ -127,7 +127,11 @@ function drawMap() {
     .map(id => {
       const l = LOCS[id],
         sel = id === S.sel,
-        cls = (sel ? ' sel' : '') + (id === home ? ' home' : '') + (been.has(id) ? '' : ' new'),
+        cls =
+          (sel ? ' sel' : '') +
+          (id === home ? ' home' : '') +
+          (held.has(id) ? ' held' : '') +
+          (been.has(id) ? '' : ' new'),
         house =
           id === home
             ? `<path class="house" d="M${l.x - 4.2 * k} ${l.y + 3.6 * k}V${l.y - 0.6 * k}L${l.x} ${l.y - 4.4 * k}L${l.x + 4.2 * k} ${l.y - 0.6 * k}V${l.y + 3.6 * k}Z"/>`

@@ -49,6 +49,10 @@ const firmPhone = cur(R.firmPhone);
 const phoneOn = cur(R.phoneOn);
 const topUp = cur(R.topUp);
 const canTell = cur(R.canTell);
+const byPhone = cur(R.byPhone);
+const stageNow = cur(R.stageNow);
+const stageDay = cur(R.stageDay);
+const loyal = cur(R.loyal);
 const skillStage = cur(R.skillStage);
 const callbackFor = cur(R.callbackFor);
 const callbackLine = cur(R.callbackLine);
@@ -285,6 +289,10 @@ export {
   phoneOn,
   topUp,
   canTell,
+  byPhone,
+  stageNow,
+  stageDay,
+  loyal,
   skillStage,
   callbackFor,
   callbackLine,

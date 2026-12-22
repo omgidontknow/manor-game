@@ -51,7 +51,7 @@ const gameText = (s: GameState) => {
 // An action named by its place in today's list, checked against its label so a stale command can't run
 // something else.
 // Commands in a log from before COMMANDS_V checked actions another way, so they no longer replay.
-const COMMANDS_V = 2; // 2: actions checked by key, not by label text
+const COMMANDS_V = 3; // 2: actions checked by key, not by label text. 3: the day no longer ends by itself
 const pickAct = (list: Action[], i: number, l: string) => (list[i] && keyOf(list[i].l) === l ? list[i] : undefined);
 
 function run(S: GameState, c: Command): StepOut {
@@ -124,12 +124,9 @@ function run(S: GameState, c: Command): StepOut {
       return { ok: true, n0 };
   }
 }
-// After an action: the day ends by itself once nobody can do anything more.
-function endIfDone(S: GameState) {
-  if (!dayDone(S)) return false;
-  endDay(S);
-  return true;
-}
+// After an action the day never ends by itself: you see how your last action (or your crew's) went, then end the day
+// when you're ready. The End the day button stands out once nobody can do anything more (dayDone).
+const endIfDone = (_S: GameState) => false;
 const lineById = (S: GameState, id: number) => S.today.find(e => e.id === id);
 
 // Run one command on a state. Returns the state (the same object, changed) and what the screen needs.

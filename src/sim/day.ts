@@ -25,6 +25,7 @@ import { askDay, textDay } from './character.ts';
 import { firmDay } from './novaks.ts';
 import { canTell } from './phone.ts';
 import { racketDay } from './own.ts';
+import { stageDay } from './stage.ts';
 import { pickEvent } from './stories.ts';
 import { vanDay } from './kostas.ts';
 import type { Arrest, NewsMeta, Said, Word } from '../types.ts';
@@ -141,6 +142,7 @@ const NIGHT: readonly NightSystem[] = [
     run: (S, n) => lineDay(S, n.news, n.arrest)
   },
   { id: 'credit', writes: [], run: (S, n) => pushTo(S, n, creditDay) },
+  { id: 'stage', writes: ['stage'], run: S => stageDay(S) },
   { id: 'orders', writes: ['goods', 'npc'], run: (S, n) => pushTo(S, n, ordersDay) },
   { id: 'asks', writes: ['asks', 'npc'], run: (S, n) => pushTo(S, n, askDay) },
   { id: 'texts', writes: [], run: (S, n) => pushTo(S, n, textDay) },
@@ -276,9 +278,10 @@ function arrestNight(S: GameState, n: Night) {
       ])
     ]);
 }
-// Who brings you word of the police: someone close who's still about, else the estate.
+// Who brings you word of the police: someone from the estate who's about and can tell you (they know you, and you've
+// a phone or saw them today), else the estate's rumour, which reaches you where you live.
 function warner(S: GameState) {
-  const id = (['jaz', 'sully', 'taz'] as const).find(id => present(S, id) && !N(S, id).out);
+  const id = (['jaz', 'sully', 'taz'] as const).find(id => present(S, id) && !N(S, id).out && canTell(S, id));
   return id ? short(id) : 'Word on the estate';
 }
 function arrest(S: GameState, n: Night) {
@@ -298,7 +301,8 @@ function arrest(S: GameState, n: Night) {
   });
   knowFace(S, 'reid', 3);
   knowFace(S, 'webb', 3);
-  const addr = (S.addr || 0) < T.home.arrestAddress;
+  // they take your address only if they didn't have it, and a knock at your own door means they did
+  const addr = (S.addr || 0) < T.home.arrestAddress && (n.stay || 'home') !== 'home';
   S.addr = Math.max(S.addr || 0, T.home.arrestAddress);
   S.rui = S.day;
   n.arrest = {

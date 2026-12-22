@@ -285,6 +285,28 @@ def run(seed=3, steps=150, w=390, h=844):
             c2 = pg.evaluate("(()=>{const r=document.querySelector('.loc .dot').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
             if abs(c2[0] - c[0]) + abs(c2[1] - c[1]) > 3: fails.append(at + f'zooming moved the place under the pointer by {c2[0] - c[0]:.0f},{c2[1] - c[1]:.0f}px')
             pg.evaluate("(()=>{const M=window.__manor;M.S.zoom=1;M.S.pan=null;M.render()})()")
+        # Standing (backlog 47): a step up waits behind the night's report and shows once it closes; loyal faces get a rim.
+        pg.evaluate("(()=>{const M=window.__manor,S=M.S;document.getElementById('modal').classList.remove('open');S.report=null;S.event=null;S.stage=0;M.render();S.stage=3})()")
+        was = pg.evaluate("document.documentElement.dataset.stage")
+        pg.click('#endBtn'); pg.wait_for_timeout(300)
+        behind = pg.evaluate("document.documentElement.dataset.stage")
+        for _ in range(12):
+            if not pg.evaluate("document.getElementById('modal').classList.contains('open')"): break
+            pg.click('#closeR'); pg.wait_for_timeout(250)
+        after = pg.evaluate("document.documentElement.dataset.stage")
+        if was != '0' or behind != '0' or after != '3': fails.append(f'a step up should wait for the report to close: {[was, behind, after]}')
+        rim = pg.evaluate("(()=>{const M=window.__manor,S=M.S;S.npc.jaz.met=true;S.npc.jaz.crew=1;S.sel='ferndale';if(!S.seen.includes(S.sel))S.seen.push(S.sel);M.render();const r=!!document.querySelector('.pchip[data-p=jaz] .toonbox.loyal');S.npc.jaz.crew=0;M.render();return r})()")
+        if not rim: fails.append('a loyal face should have its rim')
+        # The day never ends by itself: after the last action you see how it went, then end the day yourself.
+        last = pg.evaluate("""(()=>{const M=window.__manor,S=M.S,d=S.day;document.getElementById('modal').classList.remove('open');
+          S.report=null;S.event=null;S.slot=2;S.sel='high';S.person=null;M.render();
+          const b=[...document.querySelectorAll('#panel .act')].find(x=>!x.disabled);if(!b)return {none:true};b.click();
+          return {day:S.day===d,open:document.getElementById('modal').classList.contains('open'),
+            due:document.getElementById('endBtn').classList.contains('due'),bug:!!document.getElementById('bugCopy')}})()""")
+        if last.get('none'): fails.append('no action to take on the High Street')
+        elif not last['day'] or last['open']: fails.append(f'the last action should not end the day by itself: {last}')
+        elif not last['due']: fails.append(f'with the day done, End the day should stand out: {last}')
+        if not last.get('bug', True): fails.append('the menu should offer to copy the game for a bug report')
         b.close()
     return fails
 if __name__ == '__main__':

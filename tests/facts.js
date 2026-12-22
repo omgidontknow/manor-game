@@ -259,6 +259,12 @@ function check(R_) {
       "When they arrested you, the police kept the dealer's phone. Its customers will buy elsewhere now."
     ],
     [{ k: 'landed', cash: 400 }, 'It landed. £400, like I said.'],
+    [{ k: 'cardsLost' }, 'Lost the lot. Ricky reckons the dealer was marking the cards.'],
+    [{ k: 'dealt', by: 'jaz', n: 2, cash: 40, wary: '' }, 'Jaz sold 2 deals on the estate for £40 after their cut.'],
+    [
+      { k: 'webbVan' },
+      'Webb wrote it all down without looking up. “Thursdays. Good.” He crossed something out on your file.'
+    ],
     [{ k: 'intel', who: 'ricky', said: 'Ray takes his cut on a Friday.' }, 'Ricky: “Ray takes his cut on a Friday.”'],
     [
       { k: 'kai' },

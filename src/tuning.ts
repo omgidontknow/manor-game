@@ -19,6 +19,9 @@ const T = {
   },
   trade: { gapDays: 3, chance: 0.6 }, // the word of the trade (content/trade.ts): days between lines at least, and how often asked
   // Your phone (sim/phone.ts). [INVENTED: the prices; a week's credit at a time]
+  style: {
+    known: 4 // people who know you before the screen's look takes its first step (backlog 47)
+  },
   phone: {
     handset: 20, // Bernie's handset
     clear: 10, // Bernie clearing a stolen phone so it works for you [SIMPLIFIED: a stolen phone is blocked once reported]

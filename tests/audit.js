@@ -94,7 +94,7 @@ function audit(strategyName, strategy, seed) {
         who &&
         !id &&
         ch !== 'line' &&
-        !/^(Your landlord|The letting agent|Kostas|You|Word on the street|The Gazette|Bernie's buyer|The estate)$/.test(
+        !/^(Your landlord|The letting agent|Kostas|You|Word on the street|Word on the estate|A neighbour|The street|The Gazette|Bernie's buyer|The estate)$/.test(
           who
         )
       )
@@ -105,6 +105,8 @@ function audit(strategyName, strategy, seed) {
         flag('someone who has left still talks to you', `${where}: ${who} (${ch || 'word'}): ${t}`);
       if (x.out > S().day && ch === 'text') flag('a text from someone in custody', `${where}: ${who}: ${t}`);
       if (ch === 'text' && !x.met) flag("a text from someone you've never met", `${where}: ${who}: ${t}`);
+      if (ch !== 'text' && ch !== 'visit' && !x.met)
+        flag('word from someone who has never met you', `${where}: ${who} (${ch || 'word'}): ${t}`);
       if (ch === 'text') {
         if (M.TEXTS.crew.includes(t) || M.TEXTS.corner.includes(t)) {
           if (!x.crew) flag('a crew text from someone not on your crew', `${where}: ${who}: ${t}`);

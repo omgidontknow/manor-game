@@ -24,6 +24,7 @@ const OPPS: Opp[] = [
     who: 'sully',
     l: 'Do the empty flat in North Tower',
     tip: 'Family on the fourth floor of North Tower have gone to Lagos for a fortnight. Just saying.',
+    open: 13, // they've just gone: the flat stays empty for the fortnight the tip names
     cash: 90,
     p: 0.7,
     att: 2,
@@ -101,6 +102,7 @@ const OPPS: Opp[] = [
     who: 'fergal',
     l: 'Steal catalytic converters from the market car park',
     tip: "Catalytic converters. I'm paying silly money this week. There's a car park behind the market full of them. Bring them to the yard.",
+    open: 6, // "this week"
     k2: 'scrap',
     item: 'Catalytic converters',
     lo: 110,

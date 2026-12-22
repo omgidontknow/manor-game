@@ -259,7 +259,7 @@ function archesWordDay(S: GameState, news: Said[]) {
     news.push([
       short(by),
       { k: 'archesWork', vouch: v && v !== by ? v : null, quiet: !(v && v !== by) && !S.ar.runs },
-      { direct: 1, w: 3 }
+      { direct: 1, w: 3, channel: 'visit' } // they come and find you with the offer
     ]);
   } else if (S.flags.archesKnowSaid && !S.flags.archesTrustSaid && NEEDS.archesTrusts(S) && NEEDS.rayTrusts(S)) {
     S.flags.archesTrustSaid = 1;

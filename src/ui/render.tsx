@@ -37,5 +37,20 @@ function render() {
   showPanes();
   layoutSheet();
   redrawSheet();
+  showStage();
+}
+// How far up you are shows in the look of the screen (backlog 47), and only once the night's report is closed, so the
+// change fades in over the new morning rather than behind the report.
+function showStage() {
+  const st = String(S.stage || 0),
+    root = document.documentElement;
+  // the game holds the report (and any story) until you've read it: the screen is redrawn before the report opens
+  if (root.dataset.stage === st || S.report || S.event || $('modal').classList.contains('open')) return;
+  if (root.dataset.stage) {
+    // a step up while you play fades in; the first draw of a game just takes its look
+    root.classList.add('restage');
+    setTimeout(() => root.classList.remove('restage'), 4500);
+  }
+  root.dataset.stage = st;
 }
 export { render };

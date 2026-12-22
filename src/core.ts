@@ -76,6 +76,7 @@ const DEF = {
   event: null,
   clean: 0,
   supply: 0,
+  stage: 0,
   handset: 0,
   credit: 0,
   withToday: [],

@@ -2222,6 +2222,103 @@ function main() {
     S.handset = 1;
     S.credit = S.day + 5;
     ok(M.canTell('Ricky'), 'with a working phone, anyone who knows you can');
+    // The night report says how word reached you: a text from someone you didn't see today, in person if you did.
+    const reached = () =>
+      M.deliverNews([['Ricky', 'Pike was in the Crown again.', { direct: 1, must: 1, about: null }]])[0][2];
+    ok(reached() === 'text', 'word from someone you did not see today comes as a text: ' + reached());
+    S.withToday = ['ricky'];
+    ok(reached() !== 'text', 'word from someone you saw today is said to your face: ' + reached());
+  }
+
+  console.log('An arrest only takes your address if they did not have it');
+  {
+    // Webb knocking at your own door means he had your address; picked up off the street, they take it.
+    const M = load();
+    const arrested = f => {
+      M.loadState({}, null, 5);
+      const S = M.S;
+      S.facts = { hoodie: { w: 40, known: false } };
+      S.knock = S.day - 1;
+      S.addr = 0;
+      if (f) f(S);
+      S.slot = 3;
+      M.endDay();
+      return S.report.arrest;
+    };
+    const home = arrested(),
+      rough = arrested(S => (S.home = null));
+    ok(
+      home && home.from === 'home' && !home.addr,
+      'a knock at your door: they already had it: ' + JSON.stringify(home)
+    );
+    ok(
+      rough && rough.from === 'rough' && rough.addr,
+      'picked up sleeping rough: they take it: ' + JSON.stringify(rough)
+    );
+  }
+
+  console.log('A tip lasts as long as its words say');
+  {
+    // "Tonight" is today only, "tomorrow" a day, "this week" most of a week, "a fortnight" about two weeks.
+    const M = load();
+    const spans = [
+      [/tonight/, 0, 0],
+      [/tomorrow/, 1, 1],
+      [/this week/, 4, 7],
+      [/fortnight/, 10, 14]
+    ];
+    const wrong = [];
+    for (const o of M.OPPS) {
+      const days = o.open != null ? o.open : M.T.jobs.tipOpen;
+      for (const [re, lo, hi] of spans)
+        if (re.test(o.tip) && (days < lo || days > hi)) wrong.push(`${o.k}: says ${re.source}, lasts ${days}`);
+    }
+    ok(!wrong.length, 'tips whose length contradicts their words: ' + wrong.join('; '));
+  }
+
+  console.log('Standing shows in the look of the screen, one step a night');
+  {
+    // The ladder's tiers, from what you hold: new; known; crew or a corner; a firm or racket; several firms or Ray's.
+    // A night moves at most one step, and only up.
+    const M = load();
+    M.loadState({}, null, 41);
+    const S = M.S;
+    const night = () => {
+      S.slot = 3;
+      M.endDay();
+      S.event = null;
+      S.report = null;
+      return S.stage;
+    };
+    ok(S.stage === 0 && M.stageNow() === 0, 'new in town is the first step: ' + S.stage);
+    ['jaz', 'sully', 'bernie', 'maureen'].forEach(id => (S.npc[id].met = true));
+    ok(M.stageNow() === 1 && night() === 1, 'people knowing you is the next: ' + S.stage);
+    S.npc.jaz.crew = 1;
+    M.loadState(JSON.parse(JSON.stringify(S)), null, 41);
+    ok(M.stageNow() === 2, 'a crew member is the third: ' + M.stageNow());
+    M.S.own = { since: M.S.day };
+    M.S.ar.boss = 'you';
+    ok(M.stageNow() === 4, "your own firm and Ray's is the top: " + M.stageNow());
+    M.S.ar.boss = 'ray';
+    ok(M.stageNow() === 3, 'a firm of your own is the fourth: ' + M.stageNow());
+    const steps = [];
+    for (let i = 0; i < 4; i++) {
+      M.S.slot = 3;
+      M.endDay();
+      M.S.event = null;
+      M.S.report = null;
+      steps.push(M.S.stage);
+    }
+    ok(steps.join() === '2,3,3,3', 'one step a night, no further than where you stand: ' + steps.join());
+    M.S.own = null;
+    M.S.npc.jaz.crew = 0;
+    M.S.slot = 3;
+    M.endDay();
+    ok(M.S.stage === 3, 'losing it again does not take the look back down: ' + M.S.stage);
+    ok(M.loyal('jaz') === false || M.S.npc.jaz.met, 'loyalty needs knowing you');
+    M.S.npc.jaz.crew = 1;
+    ok(M.loyal('jaz'), 'your crew are loyal');
+    ok(!M.loyal('webb'), 'police are never loyal to you');
   }
 
   console.log('Practice: each sort of crime is learnt by doing it');

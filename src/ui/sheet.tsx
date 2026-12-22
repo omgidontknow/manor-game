@@ -170,13 +170,12 @@ const INTRO_KEY = 'manor-intro';
 function knownAtStart() {
   const who = keys(NPCS)
     .filter(id => N(S, id).met)
-    .map(id => `${NPCS[id].n}${id === 'sully' ? ' next door' : NPCS[id].role ? `, ${aRole(NPCS[id].role!)},` : ''}`);
+    .map(id => NPCS[id].n); // a new game has nobody here (backlog 65); a game begun before then may
   const tail = 'Everyone you meet remembers what you do, and tells other people.';
   return who.length
-    ? `${who.length > 1 ? who.slice(0, -1).join(' ') + ' and ' + who[who.length - 1] : who[0].replace(/,$/, '')} know${who.length > 1 ? '' : 's'} you. Nobody else round here does yet. ${tail}`
+    ? `${who.length > 1 ? who.slice(0, -1).join(', ') + ' and ' + who[who.length - 1] : who[0]} know${who.length > 1 ? '' : 's'} you. Nobody else round here does yet. ${tail}`
     : `Nobody round here knows you yet. ${tail}`;
 }
-const aRole = (r: string) => (/^[aeiou]/i.test(r) ? 'an ' : 'a ') + r.charAt(0).toLowerCase() + r.slice(1);
 function Intro() {
   const h = home(S),
     every = T.money.rentEvery,

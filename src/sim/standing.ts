@@ -22,6 +22,7 @@ import { orderActs } from './verbs.ts';
 import { racketActs } from './own.ts';
 import { vanActs } from './kostas.ts';
 import { onceADay } from './turn.ts';
+import { canTell } from './phone.ts';
 import type { Action, BoroughId, BossId, FirmId, NpcId, NpcState, PlaceId, Said } from '../types.ts';
 
 const aw = (S: GameState, id: BossId) => (id !== 'you' && S.npc && S.npc[id] && S.npc[id].aw) || 0;
@@ -111,8 +112,10 @@ function standingDay(S: GameState, news: Said[]) {
       rows = BOROUGHS[b].milestones;
     rows.forEach(([n, t, line]) => {
       const k = `aw${b}${t}`;
+      // the borough's local says it, once they can tell you (or the street does, if they've gone)
       if (
         !S.flags[k] &&
+        (!present(S, sp) || canTell(S, sp)) &&
         keys(NPCS).filter(id => !NPCS[id].police && boroOfLoc(locOf(S, id)) === b && aw(S, id) >= t).length >= n
       ) {
         S.flags[k] = 1;
@@ -137,7 +140,7 @@ function commRemark(S: GameState, news: Said[]) {
   );
   if (!opts.length) return;
   const [n, ids, c] = opts[Math.floor(rnd(S, 'people') * opts.length)];
-  const sp = ids.filter(id => N(S, id).met && present(S, id) && !NPCS[id].police);
+  const sp = ids.filter(id => present(S, id) && !NPCS[id].police && canTell(S, id));
   if (!sp.length) return;
   const who = pick(S, 'people', sp),
     C = COMM_SHORT[n];
@@ -152,9 +155,9 @@ function copRemark(S: GameState, news: Said[]) {
     .forEach(id => {
       [3, 6].forEach(t => {
         const k = `fam${id}${t}`;
-        if (fam(S, id) >= t && !S.flags[k]) {
+        const g = (BOROUGHS[boroOfLoc(locOf(S, id))] || BOROUGHS.kf).local;
+        if (fam(S, id) >= t && !S.flags[k] && (!present(S, g) || canTell(S, g))) {
           S.flags[k] = 1;
-          const g = (BOROUGHS[boroOfLoc(locOf(S, id))] || BOROUGHS.kf).local;
           if (!present(S, g)) return;
           aboutYou(news, [short(g), { k: 'copKnowsYou', cop: id, hard: t !== 3 }]);
         }

@@ -18,6 +18,7 @@ import { home, homeLoc } from '../sim/home.ts';
 import { foldTips } from '../sim/tips.ts';
 import { Line, Toon, byDay, cap, phoneWhy } from './bits.tsx';
 import { phoneOn } from '../sim/phone.ts';
+import { loyal } from '../sim/stage.ts';
 import { lastOut } from './voice.ts';
 import { act, endTheDay, meet, pact, send } from './controller.ts';
 import type { NpcId } from '../types.ts';
@@ -88,7 +89,7 @@ function PersonPage({ id }: { id: NpcId }) {
         ← {l.n}
       </button>
       <div class="phead">
-        <Toon id={id} size={96} />
+        <Toon id={id} size={96} loyal={loyal(S, id)} />
         <div>
           <h2>{d.n}</h2>
           <p class="who">
@@ -187,7 +188,7 @@ function PlacePage() {
           <div class="people">
             {here.map(id => (
               <button class="pchip" data-p={id} onClick={() => meet(id)}>
-                <Toon id={id} size={40} />
+                <Toon id={id} size={40} loyal={loyal(S, id)} />
                 <span>
                   {short(id)}
                   <small>{NPCS[id].police ? (N(S, id).met ? famWord(fam(S, id)) : 'Police') : mood(S, id)}</small>

@@ -3,6 +3,7 @@ import type { GameState } from '../types.ts';
 // S.home: key in HOMES, or 'none' after an eviction. S.hs: what's kept at home.
 // S.addr: how well the police know where you live (hidden, 0–10). Revealed only through neighbours.
 import { T } from '../tuning.ts';
+import { canTell } from './phone.ts';
 import { NPCS } from '../content/people.ts';
 import { HOMES } from '../content/homes.ts';
 import { N, keys, regard, short } from '../state.ts';
@@ -186,7 +187,8 @@ function homeDay(S: GameState, news: Said[]) {
   const crew = keys(NPCS).filter(id => N(S, id).crew && present(S, id)).length;
   const deals = S.hist.filter(x => x.d === S.day && x.a === 'deal' && boroOfLoc(x.loc) === h.b).length;
   knowAddress(S, (crew * T.home.perCrewVisitor + deals * T.home.perDealNearby) * h.eyes - T.home.forget);
-  const nb = present(S, h.neighbour) ? short(h.neighbour) : 'A neighbour',
+  // a neighbour who doesn't know you still says something on the stairs, but not as someone you know
+  const nb = present(S, h.neighbour) && canTell(S, h.neighbour) ? short(h.neighbour) : 'A neighbour',
     w = (S.flags.addrWarn = S.flags.addrWarn || {});
   const ready = S.addr >= T.home.raidAddress && strength(S) >= T.home.raidCase;
   if (S.addr >= 2 && !w.a2) {

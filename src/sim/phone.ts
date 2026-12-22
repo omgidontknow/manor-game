@@ -22,4 +22,9 @@ function canTell(S: GameState, who: string) {
   if (!id) return true; // not a person (the Gazette, a rumour you overheard)
   return !!N(S, id).met && (phoneOn(S) || (S.withToday || []).includes(id));
 }
-export { firmPhone, phoneOn, topUp, canTell };
+// Whether word from this person tonight came by phone: they know you, your phone works, and you didn't see them today.
+function byPhone(S: GameState, who: string) {
+  const id = (keys(NPCS) as NpcId[]).find(i => i === who || short(i) === who);
+  return !!id && !!N(S, id).met && !((N(S, id).out || 0) > S.day) && phoneOn(S) && !(S.withToday || []).includes(id);
+}
+export { firmPhone, phoneOn, topUp, canTell, byPhone };

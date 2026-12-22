@@ -471,7 +471,7 @@ function npcDay(S: GameState): Said[] {
   }
   if (has_mem(S, 'kai', 'you-threatened-me') && !S.flags.kaiHurt) {
     S.flags.kaiHurt = 1;
-    news.push(['Jaz', "You leaned on Kai? He's fifteen. Don't come near my family.", { must: 1 }]);
+    news.push(['Jaz', "You leaned on Kai? He's fifteen. Don't come near my family.", { must: 1, channel: 'visit' }]); // she comes and finds you
   }
   return news;
 }

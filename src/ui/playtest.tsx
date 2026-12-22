@@ -167,6 +167,28 @@ function Replay() {
   );
 }
 
+// One tap copies this game's seed and every command so far: pasted into a chat with Claude, it rebuilds the game
+// exactly, so a bug can be traced to the move that caused it.
+function BugCopy() {
+  const [done, setDone] = useState('');
+  return (
+    <p style={{ margin: '4px 0 8px' }}>
+      <button
+        class="end"
+        id="bugCopy"
+        onClick={() =>
+          navigator.clipboard.writeText(replayText()).then(
+            () => setDone('Copied. Paste it into your message, with what went wrong.'),
+            () => setDone("Couldn't copy here. Tick the hidden heat numbers below, then Show the replay.")
+          )
+        }
+      >
+        Copy this game for a bug report
+      </button>{' '}
+      <span class="who">{done}</span>
+    </p>
+  );
+}
 function Playtest() {
   return (
     <>
@@ -191,6 +213,7 @@ function Playtest() {
             ? 'Live voices are on: Claude rewrites what people say. The first conversation asks for your permission.'
             : 'People speak from the written phrasebank. Tick to have Claude rewrite lines live (experimental).'}
       </p>
+      <BugCopy />
       <label class="chk">
         <input
           type="checkbox"

@@ -446,6 +446,8 @@ Every NPC keeps each significant incident with the player as its own entry, so t
 
 ## Standing
 
+**How far up the ladder you are shows in the look of the screen** (backlog 47; `src/sim/stage.ts`, styles in `src/shell.html`). A hidden step, 0–4, from what you hold: new in town; known (four or more people have met you); a crew or a corner of your own; a firm or a racket; more than one firm, or Ray's. It moves at night, one step at a time and never back down, and shows only once the night's report is closed, fading in over four seconds. No labels, no numbers. At each step: the reds go from faded brick to a deeper oxblood; borders turn from grey to faint brass (step 3 up); headings gain weight (step 2) and tighten (step 4); buttons get a slight raised finish (step 3 up); loyal faces (your crew, or anyone close enough to text you) get a warm rim (step 2 up); your flat and the places you hold are drawn in bolder, warmer ink on the map. [INVENTED: the steps and their thresholds]
+
 The ladder’s rungs are carried by hidden, continuous measures that belong to people, not places. Each person forms their own view of the player, and that view travels through their relationships. Geography only shapes who talks to whom. None of it is shown as a number or a bar; each measure surfaces through people.
 
 | Measure | Kept as | Revealed through |
@@ -488,6 +490,10 @@ Police only share with police, and criminals and locals only with each other; th
 ## Closeness and what reaches you
 
 The world runs in full every night. What’s limited is how much of it reaches the player, and when.
+
+**Who can tell you.** Only someone who has met you passes you word, a tip, a warning or a remark, and without a working phone only someone you were with that day (`canTell`, sim/phone.ts). Word that waits on a person waits until they can tell you: a new place someone would mention, a borough milestone, a remark about what a community or a police officer thinks of you. Police warnings come from someone on the estate who can tell you, else as the estate's rumour (“Word on the estate”); a neighbour who doesn't know you is “A neighbour”. People who come and find you (Ray's people with a threat, Jaz about Kai, Dex with an offer of work) need no earlier meeting. The night report says how each line reached you: “Text from Jaz” when you didn't see them that day, their words in quotes when you did. The audit fails on any word from someone who has never met you.
+
+**A tip lasts as long as its words say.** Three days unless it names a time: “tonight” is that night, “tomorrow” one day, “this week” six days, “a fortnight” thirteen (the family has just left). A test checks every tip that names a time.
 
 **Closeness** is how present someone is in your life, not how much they like you: an enemy can be close. It’s calculated whenever needed, never stored, from their memories of you (fading with age), being in your crew or holding a role, ties to people you’re close to, and living in your borough.
 
@@ -560,7 +566,7 @@ Selling reads as what you’re actually doing. With only one thing a buyer would
 
 **No home is worse than a cheap one.** Without a home, or locked out of it, you sleep in one of three places. A hostel bed by Kilnfield station costs £15 a night, booked without spending an action. Jaz’s sofa is free for four nights while he likes you; on the fifth he tells you to sort yourself out and thinks less of you, and on the sixth he turns you away for a fortnight. Otherwise it’s a stairwell. A rough night loses you the next morning, draws police attention on the estate, and may end with officers turning out your pockets. Each of your crew may lose faith (“You’re kipping in stairwells and I’m meant to follow you?”), and nobody new will join someone with no roof. Wherever you sleep, you can only carry three things; the rest gets left behind. Neighbours’ warnings about a home stop once it isn’t yours.
 
-**The day waits for your crew.** Spending your own three actions no longer ends the day while a crew member is free and you have a working phone to reach them. The panel says your actions are done and your crew can still work, and you send them or end the day yourself.
+**You end the day.** The day never ends by itself: once your three actions (and any crew you can reach) are spent, you still see how the last one went, the day bar says “Day done” and the End the day button stands out. You end it when you're ready. (Replays from before this change no longer rebuild: command log version 3.)
 
 **Taking the Arches.** Run enough packages and get the boss to rate you, and they offer you the lieutenant’s job; if Ray is arrested while you’re his lieutenant, he names you. Ray may step back for £100 a week if he trusts you. Giving Ray to Webb while you’re his lieutenant makes you boss with a grass’s risk. Or make your own move: the action names who’d back you and who’d stand with the boss.
 
@@ -705,7 +711,7 @@ The end-of-day report and story events open as a sheet over the page.
 
 The whole game is one JSON object saved in the player’s browser after every action. Older saves are converted on load, once: the fix-ups for saves made before a rule existed run a single time per save (marked `fixups`), so reloading never changes a game. The simulation is deterministic from a stored random seed.
 
-**Commands and replays.** Every player input is a command, plain data such as `{type:'go', at:'pawn'}` or `{type:'act', i:2, l:'Sell the phone'}`. They are kept beside the save with the game’s starting seed, so the game can be played again from the start and must come out the same. Screen settings (debug, zoom, pan, voices) are commands too, but aren’t kept: a replay ignores them. What Claude writes for a live voice is a command, so a replay has the same words. The debug panel shows the replay and checks it.
+**Commands and replays.** Every player input is a command, plain data such as `{type:'go', at:'pawn'}` or `{type:'act', i:2, l:'Sell the phone'}`. They are kept beside the save with the game’s starting seed, so the game can be played again from the start and must come out the same. Screen settings (debug, zoom, pan, voices) are commands too, but aren’t kept: a replay ignores them. What Claude writes for a live voice is a command, so a replay has the same words. The debug panel shows the replay and checks it. The ⋯ menu's “Copy this game for a bug report” puts the replay on the clipboard in one tap, to paste into a chat so a bug can be traced move by move.
 
 | Area | Fields |
 | --- | --- |

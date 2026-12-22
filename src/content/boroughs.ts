@@ -1401,6 +1401,7 @@ OPPS.push(
     who: 'margot',
     l: "Do the Hendersons' house on Lime Avenue",
     tip: 'The Hendersons are in Portugal for a fortnight. Told the whole shop. Some people.',
+    open: 13, // a fortnight away, just gone
     k2: 'goods',
     item: 'Jewellery and silver',
     lo: 150,
