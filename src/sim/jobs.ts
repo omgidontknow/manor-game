@@ -175,7 +175,9 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
     if (j.onWin) j.onWin(S, cid);
   } else {
     if (j.deal && s.supply > 0) s.supply--;
-    log(S, cid ? { k: 'emptyHanded', by: cid, wary } : { k: 'job', t: j.fail!, wary }, 'bad');
+    // A failure names its own cause; a repeat adds to it only where repeats hurt the odds, as part of the reason.
+    const why = nOdds && sort.failSay ? ' ' + sort.failSay : '';
+    log(S, cid ? { k: 'emptyHanded', by: cid, wary: why } : { k: 'job', t: j.fail!, wary: why }, 'bad');
   }
   // A job that drew less than usual leaves less behind; a bigger haul is no more likely to leave a print.
   const evShare = j.att > 0 ? Math.min(1, drew / (j.att * rh)) : 1;

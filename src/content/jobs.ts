@@ -40,10 +40,22 @@ const ORDER_JOB: Omit<JobDef, 'facts'> = {
   },
   fail: "Couldn't get near the stockroom today."
 };
-const REPEATS: Record<string, { say: string; odds: number; pay: number }> = {
-  theft: { say: 'The place is warier since last time.', odds: 1, pay: 1 }, // a shop, a person, a car park: the victim learns
+// say: the note on a repeat that worked. failSay: on one that failed, said only where repeats hurt the odds, and
+// worded as a reason that sits with whatever the failure itself says.
+const REPEATS: Record<string, { say: string; failSay?: string; odds: number; pay: number }> = {
+  theft: {
+    say: 'The place is warier since last time.',
+    failSay: "They've been on their guard since last time.",
+    odds: 1,
+    pay: 1
+  }, // a shop, a person, a car park: the victim learns
   errand: { say: 'Same run as last time. Someone could start noticing the routine.', odds: 0, pay: 0 }, // work for a firm: no victim, just a pattern
-  deal: { say: 'These customers have been sold to a lot this week.', odds: 1, pay: 1 }, // customers thin out and haggle
+  deal: {
+    say: 'These customers have been sold to a lot this week.',
+    failSay: 'Selling here this often made you easier to spot.',
+    odds: 1,
+    pay: 1
+  }, // customers thin out and haggle
   squeeze: { say: 'The shopkeepers resent the visits more each time.', odds: 0, pay: 0 } // collecting from people who can't refuse
 };
 const ACTS = {

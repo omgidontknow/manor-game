@@ -2481,6 +2481,24 @@ function main() {
     ok(!heard(false).length, 'with no crew, nobody volunteers it');
   }
 
+  console.log('A failed repeat gives one reason, not two that clash');
+  {
+    const M = load();
+    M.loadState({}, null, 3);
+    const S = M.S;
+    S.sel = 'halls';
+    S.supply = 5;
+    const j = Object.assign({}, M.ACTS.halls.find(a => a.def).def, { p: 0 });
+    let t = '';
+    for (let i = 0; i < 60 && !/sold nothing/.test(t); i++) {
+      S.supply = 5;
+      S.hist = [1, 2].map(() => ({ a: j.id, loc: 'halls', d: S.day, c: null }));
+      M.runJob(j);
+      t = TX(S.today[S.today.length - 1]);
+    }
+    ok(/sold nothing/.test(t) && !/sold to a lot/.test(t) && /easier to spot/.test(t), 'a failed repeat sale: ' + t);
+  }
+
   console.log("Your crew's evidence is on them");
   {
     // Evidence and patterns from a crew job raise that crew member's own heat; they reach your case only if they're
