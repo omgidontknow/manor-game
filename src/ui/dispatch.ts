@@ -30,4 +30,7 @@ function checkReplay(): string {
     ? `The replay rebuilds this game exactly (${cmdLog.cmds.length} commands).`
     : 'The replay does NOT rebuild this game. Please send the replay text.';
 }
-export { replayText, checkReplay };
+// A bug report: the replay, and the saved game itself, so a game that can't be replayed from the start (begun on an
+// older version) can still be looked into.
+const bugText = () => JSON.stringify({ replay: cmdLog, save: S });
+export { replayText, checkReplay, bugText };

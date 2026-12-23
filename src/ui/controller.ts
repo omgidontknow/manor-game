@@ -1,6 +1,7 @@
 // Player input → command → screen. The rules decide what happens (sim/step.ts); this only shows it.
 import { S } from '../current.ts';
-import { pacts } from '../sim/people.ts';
+import { locOf, pacts } from '../sim/people.ts';
+import { setTab } from './tabs.tsx';
 import { actsFor } from '../sim/standing.ts';
 import { setLastOut, voice } from './voice.ts';
 import { showEvent, showReport } from './sheet.tsx';
@@ -76,4 +77,14 @@ function noteOut(n0: number) {
     if (o && o.getBoundingClientRect().top < top) o.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, 30);
 }
-export { pact, act, send, endTheDay, goTo, meet, noteOut };
+// From the crew list: go to where a crew member is and open their page.
+function seeCrew(who: NpcId) {
+  const at = locOf(S, who);
+  if (!at) return;
+  if (S.sel !== at) dispatch({ type: 'go', at });
+  dispatch({ type: 'meet', who });
+  setTab('map');
+  render();
+  openSheet();
+}
+export { pact, act, send, endTheDay, goTo, meet, noteOut, seeCrew };

@@ -309,6 +309,20 @@ def run(seed=3, steps=150, w=390, h=844):
         elif not last['day'] or last['open']: fails.append(f'the last action should not end the day by itself: {last}')
         elif not last['due']: fails.append(f'with the day done, End the day should stand out: {last}')
         if not last.get('bug', True): fails.append('the menu should offer to copy the game for a bug report')
+        # The day bar only says your crew can work if someone is free and you can call them.
+        bar = pg.evaluate("""(()=>{const M=window.__manor,S=M.S;S.report=null;S.event=null;S.slot=3;
+          S.handset=1;S.credit=S.day+5;Object.assign(S.npc.jaz,{met:true,crew:1,used:S.day});M.render();const t=document.querySelector('.pips span').textContent;
+          S.npc.jaz.used=-1;M.render();return [t,document.querySelector('.pips span').textContent]})()""")
+        if bar != ['Day done', 'Your crew can still work']: fails.append(f'the day bar should only offer crew who can work: {bar}')
+        # A crew member's name in the Crew list opens their page, wherever they are.
+        seen = pg.evaluate("""(()=>{const M=window.__manor,S=M.S;S.sel='high';S.person=null;M.render();
+          const b=document.querySelector('button[data-crew=jaz]');if(!b)return 'no link';b.click();return [S.person,S.sel!=='high']})()""")
+        if seen != ['jaz', True]: fails.append(f'tapping a crew name should open their page: {seen}')
+        # The copy carries the saved game itself, so a game begun on an older version can still be looked into.
+        got = pg.evaluate("""(async()=>{let t='';Object.defineProperty(navigator,'clipboard',{value:{writeText:s=>{t=s;return Promise.resolve()}}});
+          document.getElementById('bugCopy').click();await new Promise(r=>setTimeout(r,50));
+          try{const j=JSON.parse(t);return {save:!!(j.save&&j.save.day===window.__manor.S.day&&j.save.facts),replay:!!(j.replay&&j.replay.cmds)}}catch(e){return {err:t.slice(0,80)}}})()""")
+        if not (got.get('save') and got.get('replay')): fails.append(f'the bug report should hold the save and the replay: {got}')
         b.close()
     return fails
 if __name__ == '__main__':

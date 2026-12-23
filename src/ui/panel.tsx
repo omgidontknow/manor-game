@@ -50,7 +50,8 @@ function Outcome() {
 // On a wide screen it sits in the status bar; on a phone, in a slim bar above the tabs. Rent's date is in the status
 // line and how a day works is in the intro, so neither is repeated here.
 function DayBar() {
-  const crew = keys(NPCS).some(id => N(S, id).crew),
+  // Only true if someone could actually be sent: on your crew, free today, and you can call them.
+  const crew = phoneOn(S) && keys(NPCS).some(id => crewFree(S, id)),
     left = Math.max(0, 3 - S.slot);
   return (
     <>

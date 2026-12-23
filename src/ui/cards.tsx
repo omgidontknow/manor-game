@@ -7,11 +7,13 @@ import { LOCS, SLOTS } from '../content/places.ts';
 import { NPCS } from '../content/people.ts';
 import { CORNERS, FIRMS } from '../content/world.ts';
 import { RACKETS } from '../content/rackets.ts';
-import { N, keys, npc, short } from '../state.ts';
+import { N, isOut, keys, npc, short } from '../state.ts';
 import { S } from '../current.ts';
 import { dateShort, factText, money } from '../core.ts';
 import { mood } from '../reveal.ts';
-import { crewStatus } from '../sim/people.ts';
+import { crewStatus, locOf } from '../sim/people.ts';
+import { present } from '../sim/arches.ts';
+import { seeCrew } from './controller.ts';
 import { myCorners } from '../sim/arches.ts';
 import { firmIsYours } from '../sim/firm.ts';
 import { home, homeLoad } from '../sim/home.ts';
@@ -377,7 +379,13 @@ function Crew() {
         const s = crewStatus(S, id);
         return (
           <li>
-            <b>{short(id)}</b>
+            {locOf(S, id) && present(S, id) && !isOut(S, N(S, id)) ? (
+              <button class="linkbtn" data-crew={id} title="Go to them" onClick={() => seeCrew(id)}>
+                {short(id)}
+              </button>
+            ) : (
+              <b>{short(id)}</b>
+            )}
             {s.role ? ` (your ${s.role})` : ''}: {doingText(s.doing)}. <span class="who">{mood(S, id)}</span>
           </li>
         );

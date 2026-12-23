@@ -11,7 +11,7 @@ import { aw } from '../sim/standing.ts';
 import { closeness } from '../sim/news.ts';
 import { words } from '../tell.ts';
 import { LOG_KEY, cmdLog } from './platform.ts';
-import { checkReplay, dispatch, newSeed, replayText } from './dispatch.ts';
+import { checkReplay, dispatch, newSeed, replayText, bugText } from './dispatch.ts';
 import { SAMPLE } from './voice.ts';
 import { closeSheet, showIntro } from './sheet.tsx';
 import { closeMenu } from './tabs.tsx';
@@ -177,7 +177,7 @@ function BugCopy() {
         class="end"
         id="bugCopy"
         onClick={() =>
-          navigator.clipboard.writeText(replayText()).then(
+          navigator.clipboard.writeText(bugText()).then(
             () => setDone('Copied. Paste it into your message, with what went wrong.'),
             () => setDone("Couldn't copy here. Tick the hidden heat numbers below, then Show the replay.")
           )
