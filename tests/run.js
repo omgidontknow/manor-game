@@ -2307,6 +2307,33 @@ function main() {
     );
   }
 
+  console.log("Your crew's evidence is on them");
+  {
+    // Evidence and patterns from a crew job raise that crew member's own heat; they reach your case only if they're
+    // lifted and talk (a fact naming them). Your own careless job still goes straight on your case.
+    const M = load();
+    M.loadState({}, null, 3);
+    const S = M.S;
+    S.facts = {};
+    Object.assign(S.npc.jaz, { met: true, crew: 1, t: 6, r: 3 });
+    const j = Object.assign({}, M.ACTS.high[0].def, { ev: 0.8 });
+    S.sel = 'high';
+    const h0 = S.npc.jaz.h || 0;
+    for (let i = 0; i < 30; i++) {
+      S.npc.jaz.out = 0;
+      S.npc.jaz.h = Math.min(S.npc.jaz.h, 2); // keep them on the street, to see what each job leaves
+      M.runJob(j, 'jaz');
+    }
+    const odd = Object.keys(S.facts).filter(k => !/^named-/.test(k));
+    ok(!odd.length, 'crew jobs put nothing on your case but their own naming of you: ' + odd.join(', '));
+    S.npc.jaz.h = 0;
+    M.runJob(Object.assign({}, j, { ev: 5 }), 'jaz');
+    ok(S.npc.jaz.h > h0 || S.npc.jaz.out > S.day, 'a careless crew job raises their heat: ' + S.npc.jaz.h);
+    S.facts = {};
+    M.runJob(Object.assign({}, j, { ev: 5 }));
+    ok(Object.keys(S.facts).length > 0, 'your own careless job goes on your case');
+  }
+
   console.log('An arrest only takes your address if they did not have it');
   {
     // Webb knocking at your own door means he had your address; picked up off the street, they take it.

@@ -70,6 +70,7 @@ const T = {
     crewShare: 0.7, // what you keep when crew do the job
     crewArrestMax: 0.35,
     crewArrestPer: 0.03, // crew arrest chance per point of (place attention + their own heat)
+    crewEvidenceHeat: 4, // what evidence from a crew member's job adds to their own heat (not your case)
     repeatEvidence: 0.1 // extra chance of leaving evidence per repeat
   },
   perception: {

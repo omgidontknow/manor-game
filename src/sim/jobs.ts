@@ -179,11 +179,19 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
   }
   // A job that drew less than usual leaves less behind; a bigger haul is no more likely to leave a print.
   const evShare = j.att > 0 ? Math.min(1, drew / (j.att * rh)) : 1;
+  // Evidence points at whoever did the job. Your crew's evidence and patterns are on them: they're likelier to be
+  // lifted, and it reaches your case only if they are, and they talk (above). [SIMPLIFIED]
   if (chance(S, 'police', Math.min(0.8, j.ev * evShare * (cid ? 0.5 : 1) + T.jobs.repeatEvidence * n))) {
-    addFact(S, pick(S, 'police', j.facts));
-    if (!cid && cop) knowFace(S, cop, 1);
+    if (c) c.h += T.jobs.crewEvidenceHeat;
+    else {
+      addFact(S, pick(S, 'police', j.facts));
+      if (cop) knowFace(S, cop, 1);
+    }
   }
-  if (n >= 2) addFact(S, `pat-${j.id}-${loc}`, false, { k: 'patternFact', n: n + 1, noun: j.noun!, at: loc });
+  if (n >= 2) {
+    if (c) c.h += T.jobs.crewEvidenceHeat / 2;
+    else addFact(S, `pat-${j.id}-${loc}`, false, { k: 'patternFact', n: n + 1, noun: j.noun!, at: loc });
+  }
 }
 
 // "Bernie or Sharon should pay about £60", naming only buyers the player can find.
