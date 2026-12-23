@@ -2407,6 +2407,41 @@ function main() {
     );
   }
 
+  console.log('Overwork is said once a stretch, and a tip they brought you is work they asked for');
+  {
+    const M = load();
+    M.loadState({}, null, 3);
+    const S = M.S;
+    Object.assign(S.npc.jaz, { met: true, crew: 1, t: 6, r: 3 });
+    const worn = () => S.npc.jaz.mem.filter(m => m.k === 'youre-working-me-into-the').length;
+    const night = () => {
+      S.slot = 3;
+      M.endDay();
+      S.event = null;
+      S.report = null;
+    };
+    S.npc.jaz.jobs = [S.day, S.day, S.day];
+    night();
+    const once = worn();
+    for (let i = 0; i < 2; i++) {
+      S.npc.jaz.jobs.push(S.day);
+      night();
+    }
+    ok(once === 1 && worn() === 1, 'said once over a run of nights, not every night: ' + [once, worn()]);
+    // Jaz's own tip, done by Jaz: not counted.
+    S.npc.jaz.jobs = [];
+    S.npc.jaz.used = -1;
+    const o = M.OPPS.find(o => !o.game && !o.stake && !o.needs);
+    S.seen = Object.keys(M.LOCS);
+    S.opps = [{ ...o, exp: S.day + 3, who: 'jaz' }];
+    S.sel = o.loc;
+    const i = M.actsFor(o.loc).findIndex(a => a.oppK === o.k);
+    if (i >= 0) {
+      M.sendCrew('jaz', i);
+      ok(S.npc.jaz.used === S.day && !S.npc.jaz.jobs.length, 'her own tip does not count as overwork');
+    } else ok(false, 'the test tip should be on offer');
+  }
+
   console.log("Your crew's evidence is on them");
   {
     // Evidence and patterns from a crew job raise that crew member's own heat; they reach your case only if they're

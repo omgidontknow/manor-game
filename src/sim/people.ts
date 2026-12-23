@@ -450,8 +450,11 @@ function npcDay(S: GameState): Said[] {
     });
     trimMem(x);
     if (x.crew) {
-      if (x.jobs.filter(d => S.day - d < 3).length >= 3)
+      // Three jobs in three days wears them down: said once for that stretch, not every night it lasts.
+      if (x.jobs.filter(d => S.day - d < 3).length >= 3 && S.day - (x.worn ?? -99) >= 3) {
+        x.worn = S.day;
         remember(S, id, 'youre-working-me-into-the', 1, 'talk', { t: -1 });
+      }
       x.h = Math.max(0, x.h - (lyingLow(S, x) ? T.crewHeat.lowCool : 1));
       // Someone the police are onto tells you, once each time it builds up, so you can stand them down.
       if (x.h < T.crewHeat.warnHeat / 2) x.hw = false;
@@ -531,7 +534,9 @@ function sendCrew(S: GameState, cid: NpcId, i: number) {
     if (o) tagTip(S, n0, o, 'done');
   }
   c.used = S.day;
-  c.jobs.push(S.day);
+  // A tip they brought you themselves is work they asked for: it doesn't count towards overwork.
+  const own = a.opp && (S.opps || []).some(o => o.k === a.oppK && o.who === cid);
+  if (!own) c.jobs.push(S.day);
   c.did = { d: S.day, l: a.l, loc: S.sel };
   if (a.opp) S.opps = S.opps!.filter(o => o.k !== a.oppK || o.loc !== S.sel); // a tip is one time only, whoever does it
 }
