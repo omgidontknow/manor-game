@@ -386,7 +386,8 @@ function Crew() {
             ) : (
               <b>{short(id)}</b>
             )}
-            {s.role ? ` (your ${s.role})` : ''}: {doingText(s.doing)}. <span class="who">{mood(S, id)}</span>
+            {s.role ? ` (your ${s.role})` : ''}: {doingText(s.doing)}.{s.tired ? ' Wants a day off.' : ''}{' '}
+            <span class="who">{mood(S, id)}</span>
           </li>
         );
       })}

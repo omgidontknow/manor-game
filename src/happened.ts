@@ -54,6 +54,7 @@ export type Happened =
   | { k: 'grassFact'; who: NpcId }
   | { k: 'namedFact'; who: NpcId }
   | { k: 'crewHot' } // said by the crew member
+  | { k: 'crewTired'; days: number } // said by the crew member
   | { k: 'crewLow'; who: NpcId; until: number }
   | { k: 'bentFact'; who: NpcId }
   | { k: 'offeredFact'; who: NpcId }

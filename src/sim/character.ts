@@ -99,7 +99,8 @@ const TEXT_TRUE: Record<string, (S: GameState, id: NpcId) => boolean> = {
   ranToday: (S, id) => S.today.some(l => l.f && l.f.k === 'crewRun' && l.f.by === id), // a job of yours came off
   policeNear: (S, id) => streetLevel(S.area[locOf(S, id)] || 0) >= 2,
   quietHere: (S, id) => streetLevel(S.area[locOf(S, id)] || 0) === 0,
-  lowStock: S => S.supply <= T.character.lowStock
+  lowStock: S => S.supply <= T.character.lowStock,
+  wantsWork: (S, id) => !!N(S, id).crew && !N(S, id).jobs.some(d => S.day - d <= 1) && !(N(S, id).low! > S.day)
 };
 function textDay(S: GameState, news: Said[]) {
   if (!phoneOn(S)) return;

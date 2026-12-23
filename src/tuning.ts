@@ -8,6 +8,7 @@ const T = {
   // caught doing it, plus exposeEach for every ask before.
   // A crew member the police are onto (sim/people.ts): warnHeat, when they tell you; lying low for lowDays at lowPay a
   // day, their heat falls by lowCool a night instead of 1. [INVENTED]
+  crewWork: { dayOffAfter: 7 }, // days straight a crew member works before asking for a day off [INVENTED]
   crewHeat: { warnHeat: 6, lowDays: 3, lowPay: 20, lowCool: 3 },
   bent: {
     officers: { pike: { price: 1, nerve: 1 }, barlow: { price: 1.5, nerve: 2 }, dunn: { price: 2, nerve: 3 } },

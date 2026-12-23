@@ -2407,28 +2407,39 @@ function main() {
     );
   }
 
-  console.log('Overwork is said once a stretch, and a tip they brought you is work they asked for');
+  console.log('Crew expect to work: a week straight and they ask for a day off, and only then hold it against you');
   {
     const M = load();
     M.loadState({}, null, 3);
     const S = M.S;
     Object.assign(S.npc.jaz, { met: true, crew: 1, t: 6, r: 3 });
+    S.handset = 1;
+    S.credit = S.day + 40;
     const worn = () => S.npc.jaz.mem.filter(m => m.k === 'youre-working-me-into-the').length;
-    const night = () => {
+    const said = [];
+    const night = work => {
+      if (work) S.npc.jaz.jobs.push(S.day);
       S.slot = 3;
       M.endDay();
+      said.push(JSON.stringify(S.report.word));
       S.event = null;
       S.report = null;
     };
-    S.npc.jaz.jobs = [S.day, S.day, S.day];
-    night();
-    const once = worn();
-    for (let i = 0; i < 2; i++) {
-      S.npc.jaz.jobs.push(S.day);
-      night();
-    }
-    ok(once === 1 && worn() === 1, 'said once over a run of nights, not every night: ' + [once, worn()]);
-    // Jaz's own tip, done by Jaz: not counted.
+    for (let i = 0; i < 6; i++) night(true);
+    ok(!worn() && !said.some(w => /crewTired/.test(w)), 'six days straight: no complaint, no ask');
+    night(true);
+    ok(!worn() && /crewTired/.test(said[6]) && M.crewStatus('jaz').tired, 'the seventh: she asks for a day off');
+    night(true);
+    ok(worn() === 1, 'worked anyway after asking: she holds it against you');
+    night(true);
+    ok(worn() === 1, 'once for that stretch');
+    night(false);
+    ok(!M.crewStatus('jaz').tired, 'a day off and it is forgotten');
+    ok(
+      !said.slice(0, 9).some(w => /Shout if there's work|Here if you need me/.test(w)),
+      'no "shout if there\'s work" while working every day'
+    );
+    // Jaz's own tip, done by Jaz: not counted as work you pushed on her.
     S.npc.jaz.jobs = [];
     S.npc.jaz.used = -1;
     const o = M.OPPS.find(o => !o.game && !o.stake && !o.needs);
@@ -2436,10 +2447,8 @@ function main() {
     S.opps = [{ ...o, exp: S.day + 3, who: 'jaz' }];
     S.sel = o.loc;
     const i = M.actsFor(o.loc).findIndex(a => a.oppK === o.k);
-    if (i >= 0) {
-      M.sendCrew('jaz', i);
-      ok(S.npc.jaz.used === S.day && !S.npc.jaz.jobs.length, 'her own tip does not count as overwork');
-    } else ok(false, 'the test tip should be on offer');
+    M.sendCrew('jaz', i);
+    ok(S.npc.jaz.used === S.day && !S.npc.jaz.jobs.length, 'her own tip does not count');
   }
 
   console.log("Your crew's evidence is on them");

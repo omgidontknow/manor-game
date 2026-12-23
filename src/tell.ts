@@ -91,6 +91,7 @@ const TELL: Tellers = {
   askingAfter: f => `${short(f.who)} was asking after you at ${LOCS[f.at].n}.`,
   grassFact: f => `${NPCS[f.who].n} has been talking to the police about you`,
   namedFact: f => `${NPCS[f.who].n} named you in a police interview`,
+  crewTired: f => `“That's ${f.days} days straight. I need a day off, yeah? Give me one and I'm all yours.”`,
   crewHot: () => '“I think the police are onto me. I should keep my head down for a bit.”',
   crewLow: f => `${short(f.who)} takes the money and stays out of sight until ${dateShort(f.until)}.`,
   bentFact: f => `${NPCS[f.who].n} told Professional Standards you paid him`,

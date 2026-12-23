@@ -450,10 +450,18 @@ function npcDay(S: GameState): Said[] {
     });
     trimMem(x);
     if (x.crew) {
-      // Three jobs in three days wears them down: said once for that stretch, not every night it lasts.
-      if (x.jobs.filter(d => S.day - d < 3).length >= 3 && S.day - (x.worn ?? -99) >= 3) {
+      // Crew expect to work. A week straight with no day off and they ask for one; only if you keep working them
+      // after asking do they hold it against you (once for that stretch). A day off and it's forgotten. [INVENTED]
+      const today = x.jobs.includes(S.day);
+      let run = 0;
+      while (x.jobs.includes(S.day - run)) run++;
+      if (!today) x.tired = undefined;
+      else if (x.tired != null && x.tired < S.day && S.day - (x.worn ?? -99) >= T.crewWork.dayOffAfter) {
         x.worn = S.day;
         remember(S, id, 'youre-working-me-into-the', 1, 'talk', { t: -1 });
+      } else if (x.tired == null && run >= T.crewWork.dayOffAfter && present(S, id) && canTell(S, id)) {
+        x.tired = S.day;
+        aboutYou(news, [short(id), { k: 'crewTired', days: run }]);
       }
       x.h = Math.max(0, x.h - (lyingLow(S, x) ? T.crewHeat.lowCool : 1));
       // Someone the police are onto tells you, once each time it builds up, so you can stand them down.
@@ -559,7 +567,7 @@ function crewStatus(S: GameState, id: NpcId) {
               : x.used === S.day
                 ? { k: 'busy' }
                 : { k: 'free' };
-  return { role: role ? ROLE_N[role] : null, doing, free: crewFree(S, id) };
+  return { role: role ? ROLE_N[role] : null, doing, free: crewFree(S, id), tired: x.tired != null };
 }
 const crewFree = (S: GameState, cid: NpcId) => {
   const c = N(S, cid);

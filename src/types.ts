@@ -405,6 +405,7 @@ export interface NpcState {
   bribed?: boolean;
   low?: number; // crew: lying low until (paid to stay off work)
   worn?: number; // crew: the day they last said you're working them into the ground
+  tired?: number; // crew: the day they asked you for a day off (cleared by one)
   hw?: boolean; // crew: has told you the police are onto them, since their heat last rose
   asks?: number; // favours asked of a bent officer (sim/bent.ts)
   did?: { d: number; l: Label; loc: PlaceId }; // the job a crew member did today

@@ -190,8 +190,8 @@ const TEXTS: Record<string, (string | [string, string])[]> = {
   crew: [
     ['Sorted. Same again tomorrow?', 'ranToday'],
     ['Bit lively tonight, police about', 'policeNear'],
-    "Shout if there's work",
-    'Here if you need me'
+    ["Shout if there's work", 'wantsWork'],
+    ['Here if you need me', 'wantsWork']
   ],
   corner: [
     ['All quiet on the corner', 'quietHere'],
