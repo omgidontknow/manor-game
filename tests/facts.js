@@ -264,6 +264,17 @@ function check(R_) {
       "Webb's nearly got enough on you. Keep your head down for a bit, change your look, and don't keep anything at the flat."
     ],
     [{ k: 'copWrites', who: 'webb' }, 'DS Marcus Webb looks up, then back down at the file. They wrote something.'],
+    [{ k: 'bentFact', who: 'dunn' }, 'PC Sam Dunn told Professional Standards you paid him'],
+    [{ k: 'offeredFact', who: 'reid' }, 'You offered PC Hannah Reid a bribe'],
+    [
+      { k: 'bentBurned', who: 'pike' },
+      "Word comes that PCSO Gary Pike has been suspended. Professional Standards had been watching him, and he's told them everything, you included."
+    ],
+    [
+      { k: 'bentDid', who: 'pike', ask: 'lose' },
+      'PCSO Gary Pike takes the envelope. The newest thing on your file goes missing.'
+    ],
+    [{ k: 'stashed', n: 2, left: 1 }, "Left 2 things at home. No room for the other 1. You're still carrying it."],
     [{ k: 'cardsLost' }, 'Lost the lot. Ricky reckons the dealer was marking the cards.'],
     [{ k: 'dealt', by: 'jaz', n: 2, cash: 40, wary: '' }, 'Jaz sold 2 deals on the estate for £40 after their cut.'],
     [

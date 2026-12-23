@@ -403,6 +403,7 @@ export interface NpcState {
   gist?: Record<string, number>;
   said?: { t: string; d?: number }[];
   bribed?: boolean;
+  asks?: number; // favours asked of a bent officer (sim/bent.ts)
   did?: { d: number; l: Label; loc: PlaceId }; // the job a crew member did today
 }
 

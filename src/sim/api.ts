@@ -171,6 +171,8 @@ const ordersDay = cur(R.ordersDay);
 const ownManagerDay = cur(R.ownManagerDay);
 const ownsFirm = cur(R.ownsFirm);
 const pacts = cur(R.pacts);
+const bentActs = cur(R.bentActs);
+const offerHonest = cur(R.offerHonest);
 const payoutDay = cur(R.payoutDay);
 const perceptionDay = cur(R.perceptionDay);
 const pick = cur(R.pick);
@@ -411,6 +413,8 @@ export {
   ownManagerDay,
   ownsFirm,
   pacts,
+  bentActs,
+  offerHonest,
   payoutDay,
   perceptionDay,
   pick,

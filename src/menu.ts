@@ -24,6 +24,17 @@ const vanDue = (day: number) => `The van comes on Thursday. Today's ${weekdayOf(
 
 const MENU: Menus = {
   tryTalk: o => ({ l: `Try talking to ${short(o.who)}`, h: "They'll notice you" }),
+  askBent: o => ({
+    l: `Ask ${short(o.who)} ${
+      o.ask === 'lose'
+        ? 'to lose something from your file'
+        : o.ask === 'weaken'
+          ? 'to muddy the evidence against you'
+          : 'to make the case go away'
+    } (${money(o.cost)})`,
+    h: 'He might get caught doing it'
+  }),
+  offerHonest: o => ({ l: `Offer ${short(o.who)} money to look the other way`, h: 'Not every officer can be bought' }),
   talk: o => ({ l: `Talk to ${short(o.who)}`, h: o.met ? 'See how they are' : 'Introduce yourself' }),
   bung: o => ({
     l: `Bung ${short(o.who)} ${money(o.cash)}`,

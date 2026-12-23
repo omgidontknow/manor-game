@@ -2307,6 +2307,64 @@ function main() {
     );
   }
 
+  console.log(
+    'Working an officer: a bent one for a price, as far as his nerve goes; an honest one goes in her notebook'
+  );
+  {
+    const M = load();
+    const fresh = () => {
+      M.loadState({}, null, 3);
+      const S = M.S;
+      S.cash = 5000;
+      S.facts = {
+        a: { w: 6, known: true, day: S.day - 5 },
+        b: { w: 5, known: true, day: S.day - 1 },
+        c: { w: 4, known: true, day: S.day - 3 }
+      };
+      return S;
+    };
+    const asks = id => M.pacts(id).filter(a => /^Ask /.test(L(a)) && !(a.hide && a.hide(M.S)));
+    let S = fresh();
+    ok(!asks('dunn').length, 'nothing to ask an officer you have never paid');
+    Object.assign(S.npc.dunn, { met: true, bribed: true, t: 0 });
+    ok(asks('dunn').length === 3 && asks('pike').length === 0, 'Dunn has the nerve for all three asks');
+    ok(
+      asks('dunn').every(a => !a.ok(S)),
+      'none while he does not trust you'
+    );
+    S.npc.dunn.t = 8;
+    Object.assign(S.npc.pike, { met: true, bribed: true, t: 8 });
+    ok(asks('pike').length === 1, 'Pike only has the nerve to lose one thing');
+    M.T.bent.exposeEach = 0;
+    M.T.bent.asks.forEach(a => (a.expose = 0));
+    asks('pike')[0].run(S);
+    ok(!S.facts.b && S.facts.a && S.facts.c, 'losing something takes the newest fact: ' + Object.keys(S.facts));
+    asks('dunn')[1].run(S);
+    ok(S.facts.a.w === 3 && S.facts.c.w === 2, 'muddying halves every fact');
+    S.knock = S.day;
+    asks('dunn')[2].run(S);
+    ok(!Object.keys(S.facts).length && S.knock == null, 'dropping the case clears it');
+    // Caught: he's gone, and what he did is now on your case.
+    S = fresh();
+    Object.assign(S.npc.dunn, { met: true, bribed: true, t: 8 });
+    M.T.bent.asks[0].expose = 1;
+    asks('dunn')[0].run(S);
+    ok(
+      S.facts['bent-dunn'] && S.facts.b && !asks('dunn').length,
+      'caught: a serious fact, nothing lost, and he is burned'
+    );
+    ok(S.npc.dunn.role === 'Suspended from duty', 'suspended');
+    // An honest officer: refused, and it goes on your case.
+    S = fresh();
+    ok(!M.pacts('reid').some(a => /^Offer/.test(L(a)) && !a.hide(S)), 'nothing to offer someone you have not met');
+    S.npc.reid.met = true;
+    const g = M.strength();
+    M.pacts('reid')
+      .find(a => /^Offer/.test(L(a)))
+      .run(S);
+    ok(M.strength() > g && S.facts['offered-reid'], 'offering Reid money is an offence on your case');
+  }
+
   console.log("Your crew's evidence is on them");
   {
     // Evidence and patterns from a crew job raise that crew member's own heat; they reach your case only if they're

@@ -53,6 +53,11 @@ export type Happened =
   // What the police know, for facts made in play
   | { k: 'grassFact'; who: NpcId }
   | { k: 'namedFact'; who: NpcId }
+  | { k: 'bentFact'; who: NpcId }
+  | { k: 'offeredFact'; who: NpcId }
+  | { k: 'bentBurned'; who: NpcId }
+  | { k: 'honestNo'; who: NpcId }
+  | { k: 'bentDid'; who: NpcId; ask: 'lose' | 'weaken' | 'drop' }
   | { k: 'patternFact'; n: number; noun: string; at: PlaceId }
   // Story outcomes
   | { k: 'cornerTaken'; corner: string } // the Arches take a corner back

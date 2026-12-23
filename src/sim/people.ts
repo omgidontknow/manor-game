@@ -22,6 +22,7 @@ import { aboutTiesOf, catchUp } from './news.ts';
 import { ROLE_N, isBoss, members, roleOf, setRoleFor } from './boss.ts';
 import { home } from './home.ts';
 import { askActs, callbackFor, callbackLine } from './character.ts';
+import { bentActs, offerHonest } from './bent.ts';
 import { racketOf, racketPersonActs } from './own.ts';
 import { speak } from './speech.ts';
 import type { Action, NpcFeel, NpcId, NpcState, PlaceId, Said, Words } from '../types.ts';
@@ -320,7 +321,7 @@ function pacts(S: GameState, id: NpcId): Action[] {
       ok: () => S.cash >= 100,
       run: bribePike
     });
-    return A;
+    return [...A, ...bentActs(S, id)];
   }
   if (id === 'barlow') {
     A.push({
@@ -332,11 +333,12 @@ function pacts(S: GameState, id: NpcId): Action[] {
         S.spent += 80;
         S.gate = S.day + 7;
         x.met = true;
+        x.bribed = true;
         remember(S, 'barlow', 'you-paid-me', 2, 'money', { t: 1.5 });
         log(S, { k: 'barlowGate' }, 'bad');
       }
     });
-    return A;
+    return [...A, ...bentActs(S, id)];
   }
   if (id === 'dunn') {
     A.push({
@@ -347,6 +349,7 @@ function pacts(S: GameState, id: NpcId): Action[] {
         S.cash -= 60;
         S.spent += 60;
         x.met = true;
+        x.bribed = true;
         remember(S, 'dunn', 'you-paid-me', 2, 'money', { t: 1.5 });
         const hid = Object.keys(S.facts).filter(k => !S.facts[k].known);
         if (hid.length) {
@@ -356,8 +359,9 @@ function pacts(S: GameState, id: NpcId): Action[] {
         } else log(S, { k: 'dunn', knows: null });
       }
     });
-    return A;
+    return [...A, ...bentActs(S, id)];
   }
+  if (id === 'reid' || id === 'adeyemi') A.push(offerHonest(S, id));
   if (NPCS[id].police) return A;
   A.push({
     l: { k: 'bung', who: id, cash: 20, met: !!x.met },

@@ -169,6 +169,8 @@ export {
   ownManagerDay,
   ownsFirm,
   pacts,
+  bentActs,
+  offerHonest,
   payoutDay,
   perceptionDay,
   pick,

@@ -90,6 +90,18 @@ const TELL: Tellers = {
   askingAfter: f => `${short(f.who)} was asking after you at ${LOCS[f.at].n}.`,
   grassFact: f => `${NPCS[f.who].n} has been talking to the police about you`,
   namedFact: f => `${NPCS[f.who].n} named you in a police interview`,
+  bentFact: f => `${NPCS[f.who].n} told Professional Standards you paid him`,
+  offeredFact: f => `You offered ${NPCS[f.who].n} a bribe`,
+  bentBurned: f =>
+    `Word comes that ${NPCS[f.who].n} has been suspended. Professional Standards had been watching him, and he's told them everything, you included.`,
+  honestNo: f =>
+    `${NPCS[f.who].n} looks at the money, then at you. “I'll pretend I didn't hear that. It's going in my notebook, though.”`,
+  bentDid: f =>
+    f.ask === 'lose'
+      ? `${NPCS[f.who].n} takes the envelope. The newest thing on your file goes missing.`
+      : f.ask === 'weaken'
+        ? `${NPCS[f.who].n} takes the envelope. Statements go astray; exhibits get mislabelled. The case against you looks thinner.`
+        : `${NPCS[f.who].n} takes the envelope without a word. Word comes back that your file's been closed: insufficient evidence.`,
   patternFact: f => `Police have linked ${f.n} ${f.noun} at ${LOCS[f.at].n} this week`,
   cornerTaken: f => `They've taken back the ${CORNERS[f.corner]}.`,
   muscleWith: f => `${short(f.who)} was with you. Mick came off worse.`,

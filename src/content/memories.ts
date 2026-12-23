@@ -118,6 +118,8 @@ const MEMS: Record<string, MemoryType> = {
   'messed-with-my-runner': { t: 'Messed with my runner', kind: 'talk' },
   'looked-out-for-kai-bennett': { t: 'Looked out for Kai Bennett', kind: 'talk' },
   'you-paid-me': { t: 'You paid me', kind: 'money' },
+  'you-paid-me-well': { t: 'You paid me well for a risk', kind: 'money' },
+  'tried-to-buy-me': { t: 'Tried to buy me', kind: 'talk' },
   'trusted-me-with-a-corner': { t: 'Trusted me with a corner', kind: 'favour' },
   'youre-working-me-into-the': { t: "You're working me into the ground", kind: 'talk' }
 };

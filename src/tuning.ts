@@ -3,6 +3,20 @@
 import type { Range } from './types.ts';
 
 const T = {
+  // Working an officer (sim/bent.ts). [INVENTED] price: a multiplier on each ask's cost; nerve: how many of the asks
+  // (lose one thing, muddy it all, drop the case) he'll do. trust: the regard an ask needs; expose: the odds he's
+  // caught doing it, plus exposeEach for every ask before.
+  bent: {
+    officers: { pike: { price: 1, nerve: 1 }, barlow: { price: 1.5, nerve: 2 }, dunn: { price: 2, nerve: 3 } },
+    asks: [
+      { cost: 150, trust: 2, expose: 0.05 },
+      { cost: 400, trust: 3, expose: 0.1 },
+      { cost: 1200, trust: 4, expose: 0.2 }
+    ],
+    exposeEach: 0.04,
+    burnedWeight: 6,
+    offeredWeight: 5
+  },
   police: {
     arrestAt: 15, // case strength at which Webb comes for you: word reaches you that night, the knock comes the next
     warnAt: 10, // case strength at which people warn you most nights

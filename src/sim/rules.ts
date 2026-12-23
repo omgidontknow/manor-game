@@ -27,6 +27,7 @@ export * from '../reveal.ts';
 export * from './police.ts';
 export * from './memory.ts';
 export * from './people.ts';
+export * from './bent.ts';
 export * from './jobs.ts';
 export * from './arches.ts';
 export * from './firm.ts';

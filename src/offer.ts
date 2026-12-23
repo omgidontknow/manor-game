@@ -7,6 +7,8 @@ import type { BossId, NpcId, PlaceId } from './types.ts';
 export type Offer =
   // Someone's page
   | { k: 'tryTalk'; who: NpcId } // the police you haven't got round
+  | { k: 'askBent'; who: NpcId; ask: 'lose' | 'weaken' | 'drop'; cost: number } // a bent officer (sim/bent.ts)
+  | { k: 'offerHonest'; who: NpcId }
   | { k: 'talk'; who: NpcId; met: boolean }
   | { k: 'bung'; who: NpcId; cash: number; met: boolean }
   | { k: 'favour'; who: NpcId; met: boolean; lets: boolean } // the favour itself is content
