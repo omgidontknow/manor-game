@@ -403,6 +403,8 @@ export interface NpcState {
   gist?: Record<string, number>;
   said?: { t: string; d?: number }[];
   bribed?: boolean;
+  low?: number; // crew: lying low until (paid to stay off work)
+  hw?: boolean; // crew: has told you the police are onto them, since their heat last rose
   asks?: number; // favours asked of a bent officer (sim/bent.ts)
   did?: { d: number; l: Label; loc: PlaceId }; // the job a crew member did today
 }

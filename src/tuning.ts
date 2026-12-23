@@ -6,6 +6,9 @@ const T = {
   // Working an officer (sim/bent.ts). [INVENTED] price: a multiplier on each ask's cost; nerve: how many of the asks
   // (lose one thing, muddy it all, drop the case) he'll do. trust: the regard an ask needs; expose: the odds he's
   // caught doing it, plus exposeEach for every ask before.
+  // A crew member the police are onto (sim/people.ts): warnHeat, when they tell you; lying low for lowDays at lowPay a
+  // day, their heat falls by lowCool a night instead of 1. [INVENTED]
+  crewHeat: { warnHeat: 6, lowDays: 3, lowPay: 20, lowCool: 3 },
   bent: {
     officers: { pike: { price: 1, nerve: 1 }, barlow: { price: 1.5, nerve: 2 }, dunn: { price: 2, nerve: 3 } },
     asks: [

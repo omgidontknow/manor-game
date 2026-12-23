@@ -24,6 +24,10 @@ const vanDue = (day: number) => `The van comes on Thursday. Today's ${weekdayOf(
 
 const MENU: Menus = {
   tryTalk: o => ({ l: `Try talking to ${short(o.who)}`, h: "They'll notice you" }),
+  crewLow: o => ({
+    l: `Pay ${short(o.who)} ${money(o.cash)} to lie low for ${o.days} days`,
+    h: 'No work from them, and the police lose interest faster'
+  }),
   askBent: o => ({
     l: `Ask ${short(o.who)} ${
       o.ask === 'lose'
@@ -172,6 +176,8 @@ function doingText(d: Doing): string {
   switch (d.k) {
     case 'custody':
       return `in custody until ${dateShort(d.until)}`;
+    case 'lyingLow':
+      return `lying low until ${dateShort(d.until)}`;
     case 'corner':
       return `working the ${CORNERS[d.corner]}`;
     case 'racket':

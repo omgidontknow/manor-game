@@ -128,6 +128,7 @@ export {
   installFrom,
   isBoss,
   isOut,
+  lyingLow,
   isThursday,
   knowAddress,
   knowFace,

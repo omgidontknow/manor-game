@@ -8,7 +8,8 @@ import { TRADE } from '../content/trade.ts';
 import { meets } from './verbs.ts';
 import { CORNERS, CORNER_LOC, CREWS, FIRMS } from '../content/world.ts';
 import { RACKETS } from '../content/rackets.ts';
-import { N, isOut, keys, regard, short } from '../state.ts';
+import { N, isOut, keys, lyingLow, regard, short } from '../state.ts';
+import { canTell } from './phone.ts';
 import { addFact, chance, dateShort, factSince, factText, heat, log, pick, tagGot } from '../core.ts';
 import { SCARED, aboutYou, memLine, say, stillTrue } from '../reveal.ts';
 import { knowFace } from './police.ts';
@@ -387,7 +388,20 @@ function pacts(S: GameState, id: NpcId): Action[] {
     ok: () => x.met,
     run: () => ask(S, id)
   });
-  if (x.crew) {
+  if (x.crew && !lyingLow(S, x) && !cornerOf(S, id) && !racketOf(S, id)) {
+    const pay = T.crewHeat.lowPay * T.crewHeat.lowDays;
+    A.push({
+      l: { k: 'crewLow', who: id, cash: pay, days: T.crewHeat.lowDays },
+      ok: () => S.cash >= pay && !isOut(S, x),
+      run: () => {
+        S.cash -= pay;
+        S.spent += pay;
+        x.low = S.day + T.crewHeat.lowDays;
+        log(S, { k: 'crewLow', who: id, until: x.low });
+      }
+    });
+  }
+  if (x.crew && !lyingLow(S, x)) {
     const on = Object.keys(S.ar.work).find(k => S.ar.work[k] === id);
     if (on) A.push(takeOffCorner(S, id, on));
     else if (freeForCorner(S, id))
@@ -438,7 +452,20 @@ function npcDay(S: GameState): Said[] {
     if (x.crew) {
       if (x.jobs.filter(d => S.day - d < 3).length >= 3)
         remember(S, id, 'youre-working-me-into-the', 1, 'talk', { t: -1 });
-      x.h = Math.max(0, x.h - 1);
+      x.h = Math.max(0, x.h - (lyingLow(S, x) ? T.crewHeat.lowCool : 1));
+      // Someone the police are onto tells you, once each time it builds up, so you can stand them down.
+      if (x.h < T.crewHeat.warnHeat / 2) x.hw = false;
+      else if (
+        x.h >= T.crewHeat.warnHeat &&
+        !x.hw &&
+        !isOut(S, x) &&
+        !lyingLow(S, x) &&
+        present(S, id) &&
+        canTell(S, id)
+      ) {
+        x.hw = true;
+        aboutYou(news, [short(id), { k: 'crewHot' }]);
+      }
     }
   }
   for (const id of keys(S.npc)) {
@@ -516,26 +543,40 @@ function crewStatus(S: GameState, id: NpcId) {
   const rk = racketOf(S, id),
     doing: Doing = isOut(S, x)
       ? { k: 'custody', until: x.out }
-      : corner
-        ? { k: 'corner', corner }
-        : rk
-          ? { k: 'racket', racket: rk }
-          : x.used === S.day && x.did && x.did.d === S.day
-            ? { k: 'did', what: x.did.l, at: x.did.loc }
-            : x.used === S.day
-              ? { k: 'busy' }
-              : { k: 'free' };
+      : lyingLow(S, x)
+        ? { k: 'lyingLow', until: x.low! }
+        : corner
+          ? { k: 'corner', corner }
+          : rk
+            ? { k: 'racket', racket: rk }
+            : x.used === S.day && x.did && x.did.d === S.day
+              ? { k: 'did', what: x.did.l, at: x.did.loc }
+              : x.used === S.day
+                ? { k: 'busy' }
+                : { k: 'free' };
   return { role: role ? ROLE_N[role] : null, doing, free: crewFree(S, id) };
 }
 const crewFree = (S: GameState, cid: NpcId) => {
   const c = N(S, cid);
-  return c.crew && !isOut(S, c) && c.used !== S.day && !Object.values(S.ar.work).includes(cid) && !racketOf(S, cid);
+  return (
+    c.crew &&
+    !isOut(S, c) &&
+    !lyingLow(S, c) &&
+    c.used !== S.day &&
+    !Object.values(S.ar.work).includes(cid) &&
+    !racketOf(S, cid)
+  );
 };
 
 // Who you can put on a corner, wherever it's offered (their card or the corner's place): on your crew, around, not
 // in custody, and not already on a corner or running a racket.
 const freeForCorner = (S: GameState, id: NpcId) =>
-  N(S, id).crew && present(S, id) && !isOut(S, N(S, id)) && !cornerOf(S, id) && !racketOf(S, id);
+  N(S, id).crew &&
+  present(S, id) &&
+  !isOut(S, N(S, id)) &&
+  !lyingLow(S, N(S, id)) &&
+  !cornerOf(S, id) &&
+  !racketOf(S, id);
 // Putting crew on your corners and taking them off: from a crew member's card, or at the corner's own place.
 function putOnCorner(S: GameState, id: NpcId, k: string): Action {
   const x = N(S, id);

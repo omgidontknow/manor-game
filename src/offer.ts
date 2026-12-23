@@ -7,6 +7,7 @@ import type { BossId, NpcId, PlaceId } from './types.ts';
 export type Offer =
   // Someone's page
   | { k: 'tryTalk'; who: NpcId } // the police you haven't got round
+  | { k: 'crewLow'; who: NpcId; cash: number; days: number }
   | { k: 'askBent'; who: NpcId; ask: 'lose' | 'weaken' | 'drop'; cost: number } // a bent officer (sim/bent.ts)
   | { k: 'offerHonest'; who: NpcId }
   | { k: 'talk'; who: NpcId; met: boolean }
@@ -44,6 +45,7 @@ export type Label = string | Offer;
 // What a crew member is up to, for the crew list and the place panel.
 export type Doing =
   | { k: 'custody'; until: number }
+  | { k: 'lyingLow'; until: number }
   | { k: 'corner'; corner: string }
   | { k: 'racket'; racket: string }
   | { k: 'did'; what: Label; at: PlaceId } // today's job

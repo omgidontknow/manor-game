@@ -2365,6 +2365,34 @@ function main() {
     ok(M.strength() > g && S.facts['offered-reid'], 'offering Reid money is an offence on your case');
   }
 
+  console.log('A crew member the police are onto tells you, and can be paid to lie low');
+  {
+    const M = load();
+    M.loadState({}, null, 3);
+    const S = M.S;
+    Object.assign(S.npc.jaz, { met: true, crew: 1, t: 6, r: 3, h: 9 });
+    S.withToday = ['jaz'];
+    const night = () => {
+      S.slot = 3;
+      M.endDay();
+      S.event = null;
+      S.withToday = ['jaz'];
+      return JSON.stringify(S.report.word);
+    };
+    ok(/crewHot/.test(night()), 'Jaz says the police are onto her');
+    S.npc.jaz.h = 9;
+    ok(!/crewHot/.test(night()), 'and only once while it stays high');
+    S.cash = 500;
+    const low = M.pacts('jaz').find(a => /lie low/.test(L(a)));
+    ok(low && low.ok(S), 'you can pay her to lie low');
+    const h = S.npc.jaz.h;
+    low.run(S);
+    ok(!M.crewStatus('jaz').free && M.crewStatus('jaz').doing.k === 'lyingLow', 'lying low: no work from her');
+    night();
+    ok(S.npc.jaz.h <= h - 3, 'her heat falls faster: ' + h + ' to ' + S.npc.jaz.h);
+    ok(!M.pacts('jaz').some(a => /lie low/.test(L(a))), 'not offered again while she is lying low');
+  }
+
   console.log("Your crew's evidence is on them");
   {
     // Evidence and patterns from a crew job raise that crew member's own heat; they reach your case only if they're

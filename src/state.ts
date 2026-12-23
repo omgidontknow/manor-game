@@ -6,6 +6,8 @@ import type { BossId, GameState, Npc, NpcId, NpcState } from './types.ts';
 const N = (S: GameState, id: NpcId): NpcState => S.npc[id];
 // Locked up or laid up: out of play until a later day.
 const isOut = (S: GameState, x: NpcState) => x.out > S.day;
+// A crew member you've paid to lie low: no work until then (sim/people.ts).
+const lyingLow = (S: GameState, x: NpcState) => (x.low || 0) > S.day;
 const short = (id: NpcId) => NPCS[id].sh || NPCS[id].n.replace(/^(PC|PCSO|DS) /, '').split(' ')[0];
 const regard = (S: GameState, id: NpcId) => {
   const x = N(S, id);
@@ -22,4 +24,4 @@ const npc = (b: BossId): NpcId => {
   return b;
 };
 const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[];
-export { N, byName, isNpc, keys, npc, isOut, short, regard };
+export { N, byName, isNpc, keys, npc, isOut, lyingLow, short, regard };

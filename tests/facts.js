@@ -275,6 +275,8 @@ function check(R_) {
       'PCSO Gary Pike takes the envelope. The newest thing on your file goes missing.'
     ],
     [{ k: 'stashed', n: 2, left: 1 }, "Left 2 things at home. No room for the other 1. You're still carrying it."],
+    [{ k: 'crewHot' }, '“I think the police are onto me. I should keep my head down for a bit.”'],
+    [{ k: 'crewLow', who: 'jaz', until: 5 }, 'Jaz takes the money and stays out of sight until Fri 7 Mar.'],
     [{ k: 'cardsLost' }, 'Lost the lot. Ricky reckons the dealer was marking the cards.'],
     [{ k: 'dealt', by: 'jaz', n: 2, cash: 40, wary: '' }, 'Jaz sold 2 deals on the estate for £40 after their cut.'],
     [

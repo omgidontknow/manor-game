@@ -5,7 +5,7 @@ import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { FIRMS } from '../content/world.ts';
 import { RACKETS } from '../content/rackets.ts';
-import { N, byName, isOut, keys, npc, regard, short } from '../state.ts';
+import { N, byName, isOut, keys, lyingLow, npc, regard, short } from '../state.ts';
 import { between, chance, heat, log, money } from '../core.ts';
 import { remember } from './memory.ts';
 import { cornerOf, has } from './people.ts';
@@ -173,7 +173,7 @@ function racketPersonActs(S: GameState, id: NpcId): Action[] {
   if (!d || !N(S, id).crew) return [];
   const on = racketOf(S, id);
   if (on) return [takeOffRacket(S, id, on)];
-  if (cornerOf(S, id)) return [];
+  if (cornerOf(S, id) || lyingLow(S, N(S, id))) return [];
   return racketsOpen(S)
     .filter(k => !rkOf(S, k))
     .map(k => putOnRacket(S, id, k, d.f));
