@@ -366,7 +366,14 @@ The file is never shown. The player learns facts through Sully’s gossip, frien
 
 **Arrest (placeholder for the full pipeline).** Half the cash in hand is seized (a quarter with a solicitor), plus all goods and deals carried; the lock-up is safe. Every fact’s weight halves and all of them become known to the player. The player loses the next morning unless they have a solicitor (a night sleeping rough on top loses the afternoon too). The police learn the address. DS Webb and PC Reid know your face. The night report says where they found you (home, Jaz’s sofa, the hostel, the stairwell), what was seized, what Webb put to you that you didn’t know he had, whether they took your address, and the time lost; the money table has a “Seized by the police” row, and History keeps the arrest with what was seized. [SIMPLIFIED: the cash seizure and home search need checking against real practice: owner to decide]
 
-**Lying low** at home makes police attention fade 2 points faster everywhere that night (3 instead of 1). [INVENTED]
+**Lying low** at home makes police attention fade 2 points faster everywhere that night (3 instead of 1), and doubles how fast a cold case fades. [INVENTED]
+
+**Heat and the case do different jobs** (backlog 66). Place heat (attention on a spot, and the repeat penalties on a job done again) stops you farming one place: odds and pay fall, stop-and-search rises, and it fades in days. The case is the slow threat, and it can shrink:
+
+- **Cases go cold.** Once you've given the police nothing new for a week (no fact added or strengthened), every fact loses 0.15 a night, 0.3 lying low; one worn to nothing is dropped. [INVENTED: the rates. REAL: an investigation without fresh evidence loses priority, memories fade, footage is overwritten]
+- **Webb never knocks without warning.** Until you've been warned about the case on two nights, a case strong enough for an arrest brings a warning instead, saying what you can do: keep your head down, change your look, keep nothing at the flat. Then word that he's coming, then the knock. [INVENTED]
+- **Arrested at home, your flat is searched.** Everything you keep there is taken and goes on the case as a raid fact, so keeping nothing at the flat is a real way to blunt an arrest. [REAL, to verify: PACE s.32 and s.18 allow a search of premises after an arrest. SIMPLIFIED: always, and only at home.] A retained solicitor still only shortens custody and cuts the cash seized: the game has no charge step yet, so “a solicitor makes a charge less likely” waits for the arrest pipeline.
+- **An informant only tells something new.** Sully (or anyone grassing) adds to your case only when there's evidence newer than their last tip, and only if they know of you: met you, or heard enough about you. Before this, a neighbour who'd never met you added weight on a quarter of all nights while you did nothing.
 
 **The day's money table always adds up:** start + earned − spent − repaid − seized = end. Rent you couldn't pay isn't counted as spent: it becomes debt. Money a story or job moves counts as earned or spent. Checked every night in the tests across all the bots.
 

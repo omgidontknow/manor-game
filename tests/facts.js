@@ -259,6 +259,11 @@ function check(R_) {
       "When they arrested you, the police kept the dealer's phone. Its customers will buy elsewhere now."
     ],
     [{ k: 'landed', cash: 400 }, 'It landed. £400, like I said.'],
+    [
+      { k: 'caseClosing' },
+      "Webb's nearly got enough on you. Keep your head down for a bit, change your look, and don't keep anything at the flat."
+    ],
+    [{ k: 'copWrites', who: 'webb' }, 'DS Marcus Webb looks up, then back down at the file. They wrote something.'],
     [{ k: 'cardsLost' }, 'Lost the lot. Ricky reckons the dealer was marking the cards.'],
     [{ k: 'dealt', by: 'jaz', n: 2, cash: 40, wary: '' }, 'Jaz sold 2 deals on the estate for £40 after their cut.'],
     [

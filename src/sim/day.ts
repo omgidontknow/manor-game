@@ -8,7 +8,7 @@ import { GOSSIP } from '../content/gossip.ts';
 import { NPCS } from '../content/people.ts';
 import { N, keys, short } from '../state.ts';
 import { present } from './arches.ts';
-import { ARREST_AT, WARN_AT, chance, factText, log, money, pick, soldRecently, strength } from '../core.ts';
+import { ARREST_AT, WARN_AT, addFact, chance, factText, log, money, pick, soldRecently, strength } from '../core.ts';
 import { trueTalk } from '../reveal.ts';
 import { knowFace } from './police.ts';
 import { remember } from './memory.ts';
@@ -19,7 +19,7 @@ import { foldTips, oppDay, ordersDay } from './tips.ts';
 import { standingDay } from './standing.ts';
 import { deliverNews } from './news.ts';
 import { bossDay } from './boss.ts';
-import { home, homeDay, homeLoc, homeWordDay, homelessNight } from './home.ts';
+import { home, homeDay, homeLoad, homeLoc, homeWordDay, homelessNight } from './home.ts';
 import { creditDay, lineDay, payoutDay, wageOf } from './money.ts';
 import { askDay, textDay } from './character.ts';
 import { firmDay } from './novaks.ts';
@@ -106,7 +106,12 @@ const NIGHT: readonly NightSystem[] = [
     writes: ['area', 'facts', 'flags', 'goods', 'npc', 'rough', 'sofaBan', 'sofaN', 'supply'],
     run: bed
   },
-  { id: 'arrest', writes: ['addr', 'cash', 'facts', 'goods', 'knock', 'npc', 'rui', 'supply'], run: arrestNight },
+  {
+    id: 'arrest',
+    writes: ['addr', 'cash', 'facts', 'goods', 'hs', 'knock', 'npc', 'rui', 'supply', 'warns'],
+    run: arrestNight
+  },
+  { id: 'coldCase', writes: ['facts'], run: S => coldCase(S) },
   {
     id: 'people',
     writes: ['addr', 'facts', 'firms', 'flags', 'npc', 'rk'],
@@ -258,10 +263,20 @@ function arrestNight(S: GameState, n: Night) {
     return;
   }
   const who = warner(S);
+  if (str < P.watchAt) S.warns = 0; // the case has gone quiet: the next build-up starts its warnings afresh
+  const warned = () => (S.warns = (S.warns || 0) + 1);
   if (str >= ARREST_AT && !fresh && S.knock == null) {
+    // Webb never knocks without warning: until you've had warnings on enough nights, you hear one instead, with what
+    // you could do about it
+    if ((S.warns || 0) < P.warnNights) {
+      warned();
+      n.land.push([who, { k: 'caseClosing' }]);
+      return;
+    }
     S.knock = S.day;
     n.land.push([who, { k: 'webbComing' }]);
-  } else if (str >= WARN_AT && chance(S, 'police', P.warnOdds))
+  } else if (str >= WARN_AT && chance(S, 'police', P.warnOdds)) {
+    warned();
     n.land.push([
       who,
       pick(S, 'police', [
@@ -269,7 +284,8 @@ function arrestNight(S: GameState, n: Night) {
         "Pike reckons CID have got a name. Didn't say whose. Didn't have to."
       ])
     ]);
-  else if (str >= P.watchAt && chance(S, 'police', P.watchOdds))
+  } else if (str >= P.watchAt && chance(S, 'police', P.watchOdds)) {
+    warned();
     n.land.push([
       who,
       pick(S, 'police', [
@@ -277,6 +293,22 @@ function arrestNight(S: GameState, n: Night) {
         'That unmarked car was on the estate again. Same one as yesterday.'
       ])
     ]);
+  }
+}
+// A case goes cold: once you've given the police nothing new for a while, what they hold counts for less each night,
+// faster on a night you lie low. A fact worn down to nothing is dropped. [INVENTED: the rates. REAL: without fresh
+// evidence, an investigation loses priority; witnesses' memories fade and footage is overwritten]
+function coldCase(S: GameState) {
+  const P = T.police,
+    keys_ = Object.keys(S.facts);
+  if (!keys_.length) return;
+  const newest = Math.max(...keys_.map(k => S.facts[k].last ?? S.facts[k].day ?? 0));
+  if (S.day - newest < P.coldAfter) return;
+  const d = P.coldRate * (S.low ? P.coldLowFactor : 1);
+  keys_.forEach(k => {
+    S.facts[k].w = Math.round((S.facts[k].w - d) * 100) / 100;
+    if (S.facts[k].w <= 0) delete S.facts[k];
+  });
 }
 // Who brings you word of the police: someone from the estate who's about and can tell you (they know you, and you've
 // a phone or saw them today), else the estate's rumour, which reaches you where you live.
@@ -301,6 +333,15 @@ function arrest(S: GameState, n: Night) {
   });
   knowFace(S, 'reid', 3);
   knowFace(S, 'webb', 3);
+  // Arrested at home, your flat is searched too: what you keep there is taken, and it goes on the case.
+  // [REAL, to verify: PACE s.32 and s.18 let police search premises after an arrest. SIMPLIFIED: always, and only at home]
+  let flat = 0;
+  if ((n.stay || 'home') === 'home' && home(S) && homeLoad(S)) {
+    flat = homeLoad(S);
+    S.hs = { goods: [], supply: 0 };
+    addFact(S, 'raid', true, { k: 'raidFact', n: flat });
+    if (S.facts.raid) S.facts.raid.w += Math.floor(flat / 3);
+  }
   // they take your address only if they didn't have it, and a knock at your own door means they did
   const addr = (S.addr || 0) < T.home.arrestAddress && (n.stay || 'home') !== 'home';
   S.addr = Math.max(S.addr || 0, T.home.arrestAddress);
@@ -313,6 +354,7 @@ function arrest(S: GameState, n: Night) {
     sol,
     from: n.stay || 'home',
     put,
+    flat,
     addr,
     lose: sol ? 0 : n.stay === 'rough' ? 2 : 1
   };

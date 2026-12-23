@@ -191,6 +191,8 @@ const TELL: Tellers = {
     f.buy
       ? `Paid ${short(f.who)} ${money(f.cash)} for ${f.buy.n} ${f.buy.item.toLowerCase()}${f.buy.n > 1 ? 's' : ''}. Bernie should pay well for them.`
       : `Paid ${short(f.who)} ${money(f.cash)} for ${f.supply ? `${f.supply} deals` : 'a share'}.`,
+  caseClosing: () =>
+    "Webb's nearly got enough on you. Keep your head down for a bit, change your look, and don't keep anything at the flat.",
   credit: f =>
     (f.last
       ? "Your phone's got one more day of credit."
@@ -344,6 +346,7 @@ function arrestText(a: Arrest): string[] {
     `${FOUND[a.from || 'home']} You were held at Kilnfield station, interviewed and released under investigation.`,
     t ? `They seized ${t}.` : 'They found nothing on you to seize.',
     put.length ? `What Webb put to you: ${put.map(p => p.replace(/\.$/, '')).join('. ')}.` : '',
+    a.flat ? `They searched the flat and took ${a.flat} thing${a.flat === 1 ? '' : 's'} you'd left there.` : '',
     a.addr ? 'They took your address.' : '',
     'DS Webb and PC Reid know your face now.',
     a.sol

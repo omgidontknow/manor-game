@@ -2230,6 +2230,83 @@ function main() {
     ok(reached() !== 'text', 'word from someone you saw today is said to your face: ' + reached());
   }
 
+  console.log('A case goes cold, and Webb never knocks without warning');
+  {
+    // Nothing new for a week: each fact loses weight a night, twice as fast lying low. New evidence stops it.
+    const M = load();
+    const night = (S, low) => {
+      S.low = !!low;
+      S.slot = 3;
+      M.endDay();
+      S.event = null;
+      S.report = null;
+    };
+    M.loadState({}, null, 7);
+    let S = M.S;
+    S.facts = { hoodie: { w: 3, known: true, day: S.day } };
+    night(S);
+    ok(S.facts.hoodie.w === 3, 'fresh evidence does not go cold: ' + S.facts.hoodie.w);
+    S.facts = { hoodie: { w: 3, known: true, day: S.day - 10 } }; // only what we're watching
+    S.npc.sully.met = true; // (so no informant's fact turns up tonight)
+    night(S);
+    delete S.facts.sully;
+    const a = S.facts.hoodie.w;
+    night(S, true);
+    delete S.facts.sully;
+    const b = S.facts.hoodie.w;
+    ok(a < 3 && Math.abs(3 - a - (a - b) / 2) < 0.011, `cold, then twice as fast lying low: 3 → ${a} → ${b}`);
+    S.facts.caught = { w: 2, known: true, day: S.day }; // something new
+    night(S);
+    ok(S.facts.hoodie.w === b, 'new evidence keeps the whole case warm: ' + S.facts.hoodie.w);
+    S.facts = { hoodie: { w: 0.1, known: true, day: S.day - 30 } };
+    night(S);
+    ok(!S.facts.hoodie, 'a fact worn to nothing is dropped');
+    // An informant only tells something new, and only if they know of you.
+    M.loadState({}, null, 9);
+    S = M.S;
+    S.facts = { hoodie: { w: 3, known: true, day: S.day - 1 } };
+    M.T.people = M.T.people || {};
+    S.npc.sully.met = true;
+    S.npc.sully.t = -2;
+    const told = [];
+    for (let i = 0; i < 12; i++) {
+      night(S);
+      told.push(S.facts.sully ? S.facts.sully.w : 0);
+    }
+    ok(told[told.length - 1] <= 3, 'with nothing new, an informant tells once: ' + told.join());
+    M.loadState({}, null, 9);
+    S = M.S;
+    S.facts = { hoodie: { w: 3, known: true, day: S.day } };
+    for (let i = 0; i < 12; i++) {
+      S.facts.hoodie.last = S.day;
+      night(S);
+    }
+    ok(!S.facts.sully, 'someone who has never heard of you cannot inform on you');
+    // A case strong enough to arrest you: warnings on two nights first, then word Webb is coming, then the knock.
+    M.loadState({}, null, 8);
+    S = M.S;
+    S.facts = { hoodie: { w: 40, known: true, day: S.day } };
+    const ks = [];
+    for (let i = 0; i < 4; i++) {
+      S.facts.hoodie.day = S.day; // kept warm
+      S.slot = 3;
+      M.endDay();
+      const w = S.report.word,
+        list = !w.length || Array.isArray(w[0]) ? w : [w];
+      ks.push(
+        S.report.arrest
+          ? 'arrest'
+          : list.map(x => x[1] && x[1].k).find(k => k === 'caseClosing' || k === 'webbComing') || '-'
+      );
+      S.event = null;
+      S.report = null;
+    }
+    ok(
+      ks.join() === 'caseClosing,caseClosing,webbComing,arrest',
+      'two warnings, word he is coming, the knock: ' + ks.join()
+    );
+  }
+
   console.log('An arrest only takes your address if they did not have it');
   {
     // Webb knocking at your own door means he had your address; picked up off the street, they take it.
@@ -2255,6 +2332,24 @@ function main() {
       rough && rough.from === 'rough' && rough.addr,
       'picked up sleeping rough: they take it: ' + JSON.stringify(rough)
     );
+    // Arrested at home, they search the flat: what you keep there is taken and goes on the case. An empty flat: nothing.
+    let kept;
+    const stash = arrested(S => {
+      S.hs = {
+        goods: [
+          { n: 'Phone', v: 40, k: 'phone' },
+          { n: 'Watch', v: 90 }
+        ],
+        supply: 1
+      };
+      kept = S;
+    });
+    ok(
+      stash.flat === 3 && !kept.hs.goods.length && !kept.hs.supply && kept.facts.raid,
+      'the flat searched: ' + JSON.stringify(stash)
+    );
+    ok(/searched the flat and took 3 things/.test(M.arrestText(stash).join(' ')), 'and the report says so');
+    ok(!home.flat, 'an empty flat: nothing taken, nothing said');
   }
 
   console.log('A tip lasts as long as its words say');

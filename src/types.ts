@@ -547,6 +547,7 @@ export interface Arrest {
   sol: boolean; // your solicitor got you out by breakfast
   from?: 'home' | 'hostel' | 'sofa' | 'rough'; // where they found you (older saves: home)
   put?: Words[]; // what Webb put to you: facts you hadn't known they had
+  flat?: number; // things found and taken when they searched your flat
   addr?: boolean; // they have your address now, and didn't before
   lose?: number; // parts of tomorrow lost: 0, 1 (the morning) or 2 (with a night on the street, the afternoon too)
 }
@@ -676,6 +677,7 @@ export interface GameState {
   skill: Record<string, number>; // jobs you've done yourself, by sort of crime (content/jobs.ts SKILL): practice
   sales: { k: string; d: number; at?: string }[];
   low: boolean;
+  warns?: number; // nights you've been warned about the case as it builds (Webb knocks only after enough)
   knock?: number; // the night Webb decided to come for you: he knocks the night after
   rui?: number; // the day you were last released under investigation
   debug: boolean;

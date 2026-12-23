@@ -24,12 +24,20 @@ import { home } from './home.ts';
 import { askActs, callbackFor, callbackLine } from './character.ts';
 import { racketOf, racketPersonActs } from './own.ts';
 import { speak } from './speech.ts';
-import type { Action, NpcFeel, NpcId, NpcState, PlaceId, Said } from '../types.ts';
+import type { Action, NpcFeel, NpcId, NpcState, PlaceId, Said, Words } from '../types.ts';
 
 const clamp = (v: number) => Math.max(-10, Math.min(10, v));
 const has = (id: NpcId, t: string) => NPCS[id].tr.includes(t);
 const crewOf = (id: NpcId) => firmOf(id);
 // Does this person still belong to their crew? Running the Arches yourself, only those still working for you do.
+// An informant adds to your case only when there's something new to tell: evidence newer than their last tip.
+// (Without this, someone who dislikes you strengthens the case night after night while you do nothing.)
+function inform(S: GameState, k: string, text: Words) {
+  const f = S.facts[k],
+    since = f ? (f.last ?? f.day) : -Infinity,
+    newer = Object.keys(S.facts).some(o => o !== k && (S.facts[o].last ?? S.facts[o].day) > since);
+  if (newer) addFact(S, k, false, text);
+}
 function belongs(S: GameState, id: NpcId) {
   const c = crewOf(id);
   if (!c) return true;
@@ -442,18 +450,20 @@ function npcDay(S: GameState): Said[] {
       }
     }
     if (g <= -5 && (has(id, 'talkative') || has(id, 'greedy')) && chance(S, 'people', 0.2))
-      addFact(S, `grass-${id}`, false, { k: 'grassFact', who: id });
+      inform(S, `grass-${id}`, { k: 'grassFact', who: id });
     if (x.crew && g <= -2) {
       quitCrew(S, id);
       news.push([short(id), "I'm out. Find another mug.", { must: 1 }]);
-      if (chance(S, 'people', 0.3)) addFact(S, `grass-${id}`, false, { k: 'grassFact', who: id });
+      if (chance(S, 'people', 0.3)) inform(S, `grass-${id}`, { k: 'grassFact', who: id });
     }
   }
-  if (regard(S, 'sully') < 4 && Object.keys(S.facts).length && chance(S, 'people', 0.25))
-    addFact(S, 'sully', false, "An informant on the estate says you're behind the thefts");
+  // Sully, next door, tells the police what he's noticed, if he knows of you and isn't on your side
+  const sully = N(S, 'sully');
+  if ((sully.met || (sully.aw || 0) >= T.police.informAware) && regard(S, 'sully') < 4 && chance(S, 'people', 0.25))
+    inform(S, 'sully', "An informant on the estate says you're behind the thefts");
   const pk = N(S, 'pike');
   if (pk.bribed && regard(S, 'pike') < 1 && chance(S, 'people', 0.2))
-    addFact(S, 'pike', false, 'PCSO Pike gave DS Webb your name');
+    inform(S, 'pike', 'PCSO Pike gave DS Webb your name');
   pk.t = Math.max(-3, pk.t - 0.3);
   keys(NPCS)
     .filter(id => NPCS[id].police)

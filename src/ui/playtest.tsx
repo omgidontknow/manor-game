@@ -35,7 +35,7 @@ function Numbers() {
       </p>
       <p>
         {' '}
-        Case strength: <b>{strength(S)}</b> (warnings from {WARN_AT}, arrest at {ARREST_AT}).
+        Case strength: <b>{Math.round(strength(S) * 10) / 10}</b> (warnings from {WARN_AT}, arrest at {ARREST_AT}).
       </p>
       <p>
         Area attention:{' '}

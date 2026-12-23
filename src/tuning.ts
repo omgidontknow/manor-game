@@ -9,6 +9,11 @@ const T = {
     watchAt: 8, // case strength at which the first signs reach you now and then
     watchOdds: 0.4,
     warnOdds: 0.8, // chance a night that the signs or a warning reach you
+    informAware: 3, // how much someone must have heard of you before they can inform on you without having met you
+    warnNights: 2, // nights you've been warned before Webb will knock
+    coldAfter: 7, // days with no new evidence before a case starts to go cold
+    coldRate: 0.15, // weight each fact loses a night once it's going cold
+    coldLowFactor: 2, // ...this many times as fast on a night you lie low
     rearrestAfter: 7, // days after a release under investigation before Webb can come again
     lieLowCool: 2, // extra points police attention fades everywhere on a night you lie low
     cutEase: 1, // a fresh cut takes this off each description of your look the police hold (once each)

@@ -292,6 +292,8 @@ def run(seed=3, steps=150, w=390, h=844):
         behind = pg.evaluate("document.documentElement.dataset.stage")
         for _ in range(12):
             if not pg.evaluate("document.getElementById('modal').classList.contains('open')"): break
+            if not pg.is_visible('#closeR'):  # a story waiting after the report: set it aside, it isn't under test
+                pg.evaluate("(()=>{const M=window.__manor;M.S.event=null;document.getElementById('modal').classList.remove('open');M.render()})()"); pg.wait_for_timeout(250); continue
             pg.click('#closeR'); pg.wait_for_timeout(250)
         after = pg.evaluate("document.documentElement.dataset.stage")
         if was != '0' or behind != '0' or after != '3': fails.append(f'a step up should wait for the report to close: {[was, behind, after]}')
