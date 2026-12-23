@@ -2393,6 +2393,20 @@ function main() {
     ok(!M.pacts('jaz').some(a => /lie low/.test(L(a))), 'not offered again while she is lying low');
   }
 
+  console.log('Kostas turning a stranger away claims nothing you did not do');
+  {
+    const M = load();
+    M.loadState({}, null, 3);
+    const S = M.S;
+    const cash = S.cash;
+    M.talk('kostas');
+    const t = S.today.slice(-1).map(l => TX(l))[0] || '';
+    ok(
+      /doesn't talk to people he doesn't know/.test(t) && !/chips|serves/.test(t) && S.cash === cash,
+      'turned away: ' + t
+    );
+  }
+
   console.log("Your crew's evidence is on them");
   {
     // Evidence and patterns from a crew job raise that crew member's own heat; they reach your case only if they're

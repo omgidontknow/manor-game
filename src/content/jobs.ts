@@ -373,7 +373,7 @@ const ACTS = {
   olympia: [
     {
       l: 'Eat at the Olympia',
-      h: '£8. Kostas notices his regulars',
+      h: '£8. Kostas notices his regulars, and talks to the ones he trusts',
       needs: [['cash', 8]],
       do: [
         ['spend', 8],

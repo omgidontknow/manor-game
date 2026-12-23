@@ -55,7 +55,8 @@ const TELL: Tellers = {
   all: f => f.parts.map(tell).join(' '),
   copWrites: f => `${NPCS[f.who].n} looks up, then back down at the file. They wrote something.`,
   rayNobody: () => "Lee steps in front of you. “Ray doesn't see nobodies.”",
-  kostasBlank: () => 'Kostas serves you chips and looks straight through you.',
+  kostasBlank: () =>
+    "Kostas looks straight through you and goes back to the fryer. He doesn't talk to people he doesn't know.",
   reidTalk: f => `PC Reid: “${f.said}” She's memorising your face.`,
   talk: f => q(f.who, f.said),
   bung: f => `You slipped ${short(f.who)} £20. ${q(f.who, f.said)}${f.again ? " They're starting to expect it." : ''}`,
