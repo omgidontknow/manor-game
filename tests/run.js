@@ -2451,6 +2451,36 @@ function main() {
     ok(S.npc.jaz.used === S.day && !S.npc.jaz.jobs.length, 'her own tip does not count');
   }
 
+  console.log('Crew bring up rackets and firms unasked, a line at a time');
+  {
+    const heard = crew => {
+      const M = load();
+      M.loadState({}, null, 3);
+      const S = M.S;
+      S.day = 8;
+      S.handset = 1;
+      S.credit = 99;
+      if (crew) Object.assign(S.npc.jaz, { met: true, crew: 1, t: 6, r: 3 });
+      const got = [];
+      for (let i = 0; i < 20; i++) {
+        S.slot = 3;
+        M.endDay();
+        if (crew) S.npc.jaz.jobs = [];
+        (S.report.word || []).forEach(w => /racket|firm/i.test(JSON.stringify(w[1])) && got.push([S.day, w[0]]));
+        S.event = null;
+        S.report = null;
+      }
+      return got;
+    };
+    const w = heard(true);
+    ok(w.length >= 2 && w.every(x => x[1] === 'Jaz'), 'Jaz brings it up: ' + JSON.stringify(w));
+    ok(
+      w.every((x, i) => !i || x[0] - w[i - 1][0] >= 3),
+      'a line every few days at most'
+    );
+    ok(!heard(false).length, 'with no crew, nobody volunteers it');
+  }
+
   console.log("Your crew's evidence is on them");
   {
     // Evidence and patterns from a crew job raise that crew member's own heat; they reach your case only if they're

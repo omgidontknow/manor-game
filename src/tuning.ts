@@ -40,7 +40,7 @@ const T = {
     searchPerAttention: 0.02, // per point of attention on the spot
     searchPerFamiliarity: 0.035 // per point of the patrolling officer's familiarity with your face
   },
-  trade: { gapDays: 3, chance: 0.6 }, // the word of the trade (content/trade.ts): days between lines at least, and how often asked
+  trade: { gapDays: 3, chance: 0.6, crewChance: 0.35 }, // crewChance: a crew member brings it up unasked, a night // the word of the trade (content/trade.ts): days between lines at least, and how often asked
   // Your phone (sim/phone.ts). [INVENTED: the prices; a week's credit at a time]
   style: {
     known: 4 // people who know you before the screen's look takes its first step (backlog 47)

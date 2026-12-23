@@ -191,10 +191,7 @@ function ask(S: GameState, id: NpcId) {
   catchUp(S, aboutTiesOf(id), short(id));
   askTip(S, id);
   // The word of the trade, a little at a time (content/trade.ts): not from the police, and every few days at most.
-  const tr =
-    !NPCS[id].police && S.day - ((S.flags.tradeLast as number) ?? -99) >= T.trade.gapDays
-      ? TRADE.find(l => !S.flags['trade-' + l.id] && meets(S, l.when))
-      : undefined;
+  const tr = !NPCS[id].police ? tradeNext(S) : undefined;
   if (tr && chance(S, 'people', T.trade.chance)) {
     S.flags['trade-' + tr.id] = 1;
     S.flags.tradeLast = S.day;
@@ -440,6 +437,21 @@ function pacts(S: GameState, id: NpcId): Action[] {
   return A.map(a => onceADay(S, a));
 }
 
+// The next line of the word of the trade that's true now, if it's been long enough since the last.
+const tradeNext = (S: GameState) =>
+  S.day - ((S.flags.tradeLast as number) ?? -99) >= T.trade.gapDays
+    ? TRADE.find(l => !S.flags['trade-' + l.id] && meets(S, l.when))
+    : undefined;
+// Your crew bring the word of the trade up themselves now and then, without being asked: in person, or by text.
+function crewTrade(S: GameState, news: Said[]) {
+  const tr = tradeNext(S);
+  if (!tr) return;
+  const who = keys(S.npc).find(id => N(S, id).crew && present(S, id) && !isOut(S, N(S, id)) && canTell(S, id));
+  if (!who || !chance(S, 'people', T.trade.crewChance)) return;
+  S.flags['trade-' + tr.id] = 1;
+  S.flags.tradeLast = S.day;
+  aboutYou(news, [short(who), tr.says]);
+}
 // Each night, people act on how they feel.
 function npcDay(S: GameState): Said[] {
   const news: Said[] = [];
@@ -525,6 +537,7 @@ function npcDay(S: GameState): Said[] {
     S.flags.kaiHurt = 1;
     news.push(['Jaz', "You leaned on Kai? He's fifteen. Don't come near my family.", { must: 1, channel: 'visit' }]); // she comes and finds you
   }
+  crewTrade(S, news);
   return news;
 }
 
