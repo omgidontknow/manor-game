@@ -38,6 +38,12 @@ function skillStage(S: GameState, k: string) {
   return T.jobs.skillSteps.filter(s => n >= s).length;
 }
 const skillOdds = (S: GameState, k: string | undefined) => (k ? T.jobs.skillOdds[skillStage(S, k)] : 0);
+// How much a day's work means to a crew member this week: 1 with no other days worked in the last week, falling
+// evenly to 0 on the last day before they'd ask for a day off.
+function workWorth(S: GameState, id: NpcId) {
+  const days = new Set(N(S, id).jobs.filter(d => d < S.day && S.day - d < 7)).size;
+  return Math.max(0, 1 - days / (T.crewWork.dayOffAfter - 1));
+}
 // What a job's pay is multiplied by: a busy day, the same place again (repeats pay less), a crew member's cut.
 // One rule, read by the job when it pays and by its hint ("Bernie pays £15–40" when it would pay £13).
 function payMult(S: GameState, j: Job, cid?: NpcId | null, n = reps(S, j.id, S.sel)) {
@@ -180,9 +186,13 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
       );
     }
     if (!cid) addRep(S, j.rep || 0.3);
-    // Crew value paid work you put their way, as long as you're not working them into the ground: once they've
-    // asked for a day off, more work counts against you instead (sim/people.ts npcDay). [INVENTED]
-    else if (N(S, cid).tired == null) remember(S, cid, 'gives-me-paid-work', 0.5, 'work', { t: 0.2 });
+    // Crew value paid work you put their way, tapering as the week fills: the first day's work this week counts
+    // in full, each further day less, the seventh nothing, which is when they'd ask for a day off. Past that, more
+    // work counts against you (sim/people.ts npcDay). [INVENTED]
+    else if (N(S, cid).tired == null) {
+      const f = workWorth(S, cid);
+      if (f > 0) remember(S, cid, 'gives-me-paid-work', 0.5 * f, 'work', { t: 0.2 * f });
+    }
     if (j.onWin && !j.gotIt) j.onWin(S, cid);
   } else {
     if (j.deal && s.supply > 0) s.supply--;
@@ -240,4 +250,4 @@ function buyersFor(S: GameState, k: string): Buyers {
   const b = (SELL_TO[k] || SELL_TO.goods).filter(([id, loc]) => S.seen.includes(loc) && present(S, id));
   return { full: b.filter(x => x[2] >= 0.9).map(x => x[0]), less: b.filter(x => x[2] < 0.9).map(x => x[0]) };
 }
-export { runJob, payMult, buyersFor, jobRisk, attemptHeat, haulHeat, skillOf, skillStage };
+export { runJob, payMult, workWorth, buyersFor, jobRisk, attemptHeat, haulHeat, skillOf, skillStage };

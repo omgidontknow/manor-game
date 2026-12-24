@@ -2983,6 +2983,25 @@ function main() {
     );
   }
 
+  console.log('Crew value work, tapering to the week');
+  {
+    const M = load();
+    M.loadState({}, null, 8);
+    const S = M.S;
+    S.npc.ricky.crew = true;
+    S.npc.ricky.met = true;
+    S.day = 20;
+    const w = [];
+    for (let n = 0; n < 7; n++) {
+      S.npc.ricky.jobs = Array.from({ length: n }, (_, i) => 19 - i);
+      w.push(M.workWorth('ricky'));
+    }
+    ok(
+      w[0] === 1 && w[6] === 0 && w.every((v, i) => !i || v < w[i - 1]),
+      `each day's work this week counts less: ${w.map(v => v.toFixed(2)).join(' ')}`
+    );
+  }
+
   console.log('Idle gossip is told once');
   {
     // Jaz, the only person who could reach you early on, used to repeat his one line every few nights.

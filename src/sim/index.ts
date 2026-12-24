@@ -224,6 +224,7 @@ export {
   strength,
   wholePounds,
   payMult,
+  workWorth,
   earn,
   spend,
   lookNow,
