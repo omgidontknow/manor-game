@@ -171,9 +171,12 @@ const SKILL_SAY = [
   'You could do this in your sleep'
 ];
 const RISK = { low: 'Small enough that nobody chases it hard', high: 'The police take this sort of thing seriously' };
-function hintOf(a: Pick<Action, 'l' | 'h' | 'hint' | 'risk' | 'skill'>, S: GameState): string | undefined {
+// A job's price range, as the job would pay it now: the hint's "£15–40" scaled by the same multiplier the pay uses.
+const priced = (h: string | undefined, m: number) =>
+  h && m !== 1 ? h.replace(/£(\d+)[–-](\d+)/, (_, lo, hi) => `£${Math.round(lo * m)}–${Math.round(hi * m)}`) : h;
+function hintOf(a: Pick<Action, 'l' | 'h' | 'hint' | 'risk' | 'skill' | 'pay'>, S: GameState): string | undefined {
   const h0 = typeof a.l === 'string' ? undefined : menu(a.l).h,
-    h = h0 != null ? h0 : typeof a.hint === 'function' ? a.hint(S) : a.h,
+    h = priced(h0 != null ? h0 : typeof a.hint === 'function' ? a.hint(S) : a.h, a.pay ? a.pay(S) : 1),
     say = [h, a.risk && RISK[a.risk], a.skill && SKILL_SAY[skillStage(S, a.skill)]].filter(Boolean);
   return say.length ? say.join('. ') : h;
 }

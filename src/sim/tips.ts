@@ -35,9 +35,9 @@ function oppJob(S: GameState, o: OpenOpp) {
     l: { k: 'tip', l: o.l, who: o.who, exp: o.exp, need: need || 0, short: !!need && S.supply < need },
     k: o.k2,
     item: o.item,
-    lo: o.lo && o.lo * tipBonus(S, o.who),
-    hi: o.hi && o.hi * tipBonus(S, o.who),
-    cash: o.cash && o.cash * tipBonus(S, o.who),
+    lo: o.lo,
+    hi: o.hi,
+    cash: o.cash,
     p: o.p!, // a job tip carries its odds
     att: o.att!,
     ev: o.ev!,
@@ -255,7 +255,8 @@ const SAYS_WHEN =
 // from: the day it's heard (a text sent overnight is read tomorrow); exp: when it closes, if already open.
 const tipSaid = (S: GameState, o: Opp, from?: number, exp0?: number) => {
   const exp: number = exp0 || S.day + tipOpenFor(o);
-  const w = fillDays(S, o.tip, { until: exp, back: o.fund ? S.day + o.fund.days : null }, from);
+  // o is the tip as written (OPPS): the money is said with the same bonus openTip fixes on the open tip
+  const w = fillDays(S, withBonus(S, o).tip, { until: exp, back: o.fund ? S.day + o.fund.days : null }, from);
   return [w, placeSaid(o.loc, w), SAYS_WHEN.test(w) ? '' : timeSaid(S, exp, from)].filter(Boolean).join(' ');
 };
 const tipWhere = (o: Opp, exp: number) =>
@@ -287,9 +288,18 @@ function noteTip(S: GameState, d: number) {
     if (+k < S.day - 7) delete S.tipsOn![k];
   });
 }
+// A closer friend's tip pays better. The bonus is fixed when you're told, and the words say it: Ricky's "£80, no
+// questions" used to pay £86, worked out again at the end from how close you were by then.
+function withBonus(S: GameState, o: Opp): Opp {
+  const b = tipBonus(S, o.who),
+    up = (v?: number) => (v ? Math.round(v * b) : v),
+    t = o.cash ? o.tip.replace(`£${o.cash}`, `£${up(o.cash)}`) : o.tip;
+  return { ...o, tip: t, cash: up(o.cash), lo: up(o.lo), hi: up(o.hi) };
+}
 function openTip(S: GameState, o: Opp, from?: number) {
   noteTip(S, from || S.day);
   const e = (from || S.day) + tipOpenFor(o);
+  o = withBonus(S, o);
   S.opps!.push({ ...o, exp: e });
   (S.oppLast = S.oppLast || {})[o.k] = e;
   return e;

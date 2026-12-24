@@ -22,15 +22,13 @@ const homeRoom = (S: GameState) => (home(S) ? Math.max(0, home(S).cap - homeLoad
 const roomWords = (S: GameState) => {
   const r = homeRoom(S),
     c = home(S) ? home(S).cap : 0;
-  return r >= c
-    ? 'Plenty of room'
-    : r > c / 2
-      ? 'Room for a fair bit more'
-      : r > 1
-        ? 'Getting full'
-        : r === 1
-          ? 'Room for one more thing'
-          : 'Full';
+  // the number, from the same count the stashing uses: "Plenty of room" was said of an empty flat with room for 3,
+  // then "No room for the other 5"
+  return r <= 0
+    ? 'Full'
+    : r >= c
+      ? `Room for ${r} thing${r === 1 ? '' : 's'}`
+      : `Room for ${r} more thing${r === 1 ? '' : 's'}`;
 };
 function stashAtHome(S: GameState) {
   let n = 0;

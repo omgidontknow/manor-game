@@ -26,6 +26,13 @@ import type { NpcId } from '../types.ts';
 // Actions you can take first, then the ones you can't yet, greyed with their reasons (docs/mobile.md: the reasons
 // teach the rules, so they stay in view). Each keeps its place in the rules' list (i), which commands name. The grey
 // is enough to set them apart: no dividing line (owner).
+// How much you've had to do with someone, when nothing stands out.
+const dealtWords = (n: number) =>
+  !n
+    ? 'Nothing yet.'
+    : n === 1
+      ? "You've had dealings once. Nothing that stands out yet."
+      : `You've had dealings ${n} times. Nothing that stands out yet.`;
 function sunk<A>(list: A[], shut: (a: A) => boolean) {
   const all = list.map((a, i) => ({ a, i, off: !!shut(a) }));
   return [...all.filter(x => !x.off), ...all.filter(x => x.off)];
@@ -116,7 +123,16 @@ function PersonPage({ id }: { id: NpcId }) {
               )
             )
           ) : (
-            <li class="empty">Nothing yet.</li>
+            // everyday dealings aren't listed one by one, but they're what you have in common: "Nothing yet" was
+            // shown for people who texted you every night
+            <li class="empty">
+              {dealtWords(
+                x.mem.filter(m => m.k === 'dealt-with').length +
+                  Object.entries(x.gist || {})
+                    .filter(([g]) => g.startsWith('dealt-with'))
+                    .reduce((a, [, n]) => a + n, 0)
+              )}
+            </li>
           )}
         </ul>
         {pat ? (

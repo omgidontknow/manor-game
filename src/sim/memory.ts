@@ -15,7 +15,7 @@ import { feel, has, locOf } from './people.ts';
 import { present } from './arches.ts';
 import type { FirmId, Memory, MemoryArgs, MemoryOpts, NpcFeel, NpcId, NpcState } from '../types.ts';
 
-const GOOD = ['money', 'favour'],
+const GOOD = ['money', 'favour', 'work', 'crew'],
   BAD = ['threat', 'harm'];
 // Set only while one of the player's own actions runs. A memory made then happened where you are, in front of whoever's
 // there. Memories made overnight or by the world (a succession, news, a story) have no place and no witnesses.
@@ -32,7 +32,9 @@ function remember(S: GameState, id: NpcId, k: string, w: number, kind: string, d
   d = Object.assign({}, d); // a copy: callers and content data must not change
   x.mc = (x.mc || 0) + 1;
   if (!MEMS[k]) throw new Error('Unknown memory type: ' + k);
-  kind = kind || MEMS[k].kind;
+  // Paid work and joining your crew are their own kinds, whatever the caller calls them: "done them a favour
+  // twice" was said of Aisha's paid shifts, and Ricky's count of favours included joining you.
+  kind = MEMS[k].kind === 'work' || MEMS[k].kind === 'crew' ? MEMS[k].kind : kind || MEMS[k].kind;
   if (AUDIT) AUDIT('mem', { id, k, day: S.day, acting: ACTING });
   const s = sig(k, o.a),
     prev = x.mem,

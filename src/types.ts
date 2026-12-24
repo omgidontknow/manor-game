@@ -292,6 +292,7 @@ export interface Action {
   do?: Clause[];
   risk?: 'low' | 'high'; // a job's word on how hard the police chase it (sim/jobs.ts jobRisk)
   skill?: string; // the sort of crime a job is, for practice (sim/jobs.ts skillOf)
+  pay?: (S: GameState) => number; // what a job's pay is multiplied by right now (sim/jobs.ts payMult), for its hint
   once?: string; // once a day: the key it's remembered by in S.did
   opp?: number; // a tip being acted on
   oppK?: string;
@@ -553,6 +554,7 @@ export interface Arrest {
   deals?: number;
   sol: boolean; // your solicitor got you out by breakfast
   from?: 'home' | 'hostel' | 'sofa' | 'rough'; // where they found you (older saves: home)
+  morning?: number; // the day it happened: the morning after the night it's reported in
   put?: Words[]; // what Webb put to you: facts you hadn't known they had
   flat?: number; // things found and taken when they searched your flat
   addr?: boolean; // they have your address now, and didn't before

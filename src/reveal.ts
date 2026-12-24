@@ -142,7 +142,9 @@ function memLine(S: GameState, id: NpcId, m: Memory, noDay?: boolean | number | 
 const VERB: Record<string, string> = {
   threat: 'threatened them',
   money: 'done business with them',
-  favour: 'done them a favour'
+  favour: 'done them a favour',
+  // paid work isn't a favour (Aisha's paid shifts were "done them a favour twice"), and joining your crew isn't either
+  work: 'worked with them'
 };
 function memPattern(S: GameState, id: NpcId, skipAct?: number) {
   const c = memTally(S, id, skipAct);

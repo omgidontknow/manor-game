@@ -223,6 +223,7 @@ export {
   stillTrue,
   strength,
   wholePounds,
+  payMult,
   earn,
   spend,
   lookNow,

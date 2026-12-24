@@ -38,6 +38,18 @@ function skillStage(S: GameState, k: string) {
   return T.jobs.skillSteps.filter(s => n >= s).length;
 }
 const skillOdds = (S: GameState, k: string | undefined) => (k ? T.jobs.skillOdds[skillStage(S, k)] : 0);
+// What a job's pay is multiplied by: a busy day, the same place again (repeats pay less), a crew member's cut.
+// One rule, read by the job when it pays and by its hint ("Bernie pays £15–40" when it would pay £13).
+function payMult(S: GameState, j: Job, cid?: NpcId | null, n = reps(S, j.id, S.sel)) {
+  const sort = REPEATS[j.sort || (j.deal ? 'deal' : 'theft')],
+    nPay = sort.pay ? n : 0,
+    busy = j.busy && weekdayOf(S.day) === j.busy;
+  return (
+    (busy ? T.jobs.busyPay : 1) *
+    Math.pow(T.jobs.repeatPay, Math.min(nPay, T.jobs.repeatPayCap)) *
+    (cid ? T.jobs.crewShare : 1)
+  );
+}
 function runJob(S: GameState, j: Job, cid?: NpcId | null) {
   const s = S,
     loc = s.sel,
@@ -107,7 +119,6 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
     } else heat(S, loc, x);
   };
   const nOdds = sort.odds ? n : 0,
-    nPay = sort.pay ? n : 0,
     sk = cid ? undefined : skillOf(j),
     practised = skillOdds(S, sk);
   if (sk) s.skill = { ...(s.skill || {}), [sk]: ((s.skill || {})[sk] || 0) + 1 }; // tried, whatever comes of it
@@ -124,11 +135,7 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
   const roll = rnd(S, 'jobs'),
     byRepeat = roll >= odds(nOdds) && roll < odds(0);
   if (roll < odds(nOdds)) {
-    const busy = j.busy && weekdayOf(S.day) === j.busy,
-      mult =
-        (busy ? T.jobs.busyPay : 1) *
-        Math.pow(T.jobs.repeatPay, Math.min(nPay, T.jobs.repeatPayCap)) *
-        (cid ? T.jobs.crewShare : 1),
+    const mult = payMult(S, j, cid, n),
       cut = cid ? ' after their cut' : '';
     if (j.deal) {
       const u = Math.min(s.supply, between(S, 'jobs', 1, 2));
@@ -143,6 +150,9 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
       s.goods.push(g);
       log(S, { k: 'deliver', item: d.item, to: d.to, pay: d.pay, by: g.by, wary }, 'good');
     } else if (j.gotIt) {
+      // the words say what the win did ("good until {creditUntil}"), so the win happens first: the top-up card
+      // used to report the old credit date while the status bar showed the new one
+      if (j.onWin) j.onWin(S, cid);
       log(S, { k: 'job', t: j.gotIt(S, cid), wary }, 'good');
     } // jobs whose prize isn't goods or cash, e.g. stealing to order
     else if (j.cash) {
@@ -170,7 +180,7 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
       );
     }
     if (!cid) addRep(S, j.rep || 0.3);
-    if (j.onWin) j.onWin(S, cid);
+    if (j.onWin && !j.gotIt) j.onWin(S, cid);
   } else {
     if (j.deal && s.supply > 0) s.supply--;
     // A failure gives one cause: being here too often, when that's what tipped it, or the job's own.
@@ -227,4 +237,4 @@ function buyersFor(S: GameState, k: string): Buyers {
   const b = (SELL_TO[k] || SELL_TO.goods).filter(([id, loc]) => S.seen.includes(loc) && present(S, id));
   return { full: b.filter(x => x[2] >= 0.9).map(x => x[0]), less: b.filter(x => x[2] < 0.9).map(x => x[0]) };
 }
-export { runJob, buyersFor, jobRisk, attemptHeat, haulHeat, skillOf, skillStage };
+export { runJob, payMult, buyersFor, jobRisk, attemptHeat, haulHeat, skillOf, skillStage };

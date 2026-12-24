@@ -49,7 +49,7 @@ import {
 } from '../core.ts';
 import { trueTalk } from '../reveal.ts';
 import { has_mem, remember, spread } from './memory.ts';
-import { jobRisk, runJob, skillOf } from './jobs.ts';
+import { jobRisk, payMult, runJob, skillOf } from './jobs.ts';
 // The clues the police hold that describe how you look (content/facts.ts: look).
 const lookFacts = (S: GameState) => Object.keys(S.facts).filter(k => FACTS[k] && FACTS[k].look);
 import { present } from './arches.ts';
@@ -263,7 +263,9 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
   },
   rep: (S: GameState, n) => addRep(S, n),
   until: (S: GameState, k, days) => {
-    byName(S)[k] = S.day + days;
+    // "for two weeks" from today runs to the same weekday two weeks on: the solicitor's two weeks used to end a day
+    // short (13 days on the calendar). Running means > today, so the last day is today + days.
+    byName(S)[k] = days > 0 ? S.day + days + 1 : S.day + days;
   },
   reveal: (S: GameState, loc) => {
     if (!S.seen.includes(loc)) S.seen.push(loc);
@@ -303,7 +305,10 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
       const k = pick(S, 'people', hid);
       S.facts[k].known = true;
       log(S, { k: 'askAround', lead: who, knows: factText(S, k) }, 'bad');
-    } else log(S, { k: 'line', t: none });
+    } else if (Object.keys(S.facts).length) log(S, { k: 'askAroundOld' });
+    // "Nobody's heard the police asking about you" only when they truly have nothing: it was said the morning
+    // after Sully and Jaz had told you what the police had
+    else log(S, { k: 'line', t: none });
   },
   gazette: (S: GameState) => {
     const hid = Object.keys(S.facts).filter(k => !S.facts[k].known);
@@ -633,6 +638,7 @@ function job(j: JobDef) {
     job: 1,
     risk: jobRisk(c),
     skill: skillOf(c),
+    pay: (S: GameState) => payMult(S, c, null),
     id: c.id,
     def: c,
     compiled: 1,

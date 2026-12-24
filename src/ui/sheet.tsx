@@ -11,6 +11,7 @@ import { NPCS } from '../content/people.ts';
 import { N, keys } from '../state.ts';
 import { home } from '../sim/home.ts';
 import { render } from './render.tsx';
+import type { Report as DayReport } from '../types.ts';
 
 // What the sheet shows, if anything. Only the screen keeps this: the game itself knows a report or story is waiting.
 type View = { k: 'intro' } | { k: 'report' } | { k: 'event' } | { k: 'told'; t: string } | null;
@@ -19,6 +20,12 @@ let view: View = null;
 // The night's report, as cards you swipe or step through with Next: an arrest first, then the money, what happened
 // and the word on the street (a card with nothing to say is left out). A story waiting after the report is one more dot.
 let at = 0; // the card showing: only the screen keeps this
+// Whether a search took anything off you today.
+const seized = (r: DayReport) =>
+  r.lines.some((l: { f?: unknown }) => {
+    const f = l.f as { k?: string; what?: { items: number; deals: number } } | undefined;
+    return !!f && f.k === 'searched' && !!f.what && f.what.items + f.what.deals > 0;
+  });
 function Report() {
   const r = S.report;
   if (!r) return null;
@@ -122,10 +129,13 @@ function Report() {
             ? 'A decent day.'
             : r.end < r.start
               ? 'Down on the day.'
-              : r.goods
-                ? // night 1 used to say "nothing gained" with £16 of goods in your pockets
-                  'No cash in yet, but you’ve goods to sell.'
-                : 'Nothing gained, nothing lost.'}
+              : seized(r)
+                ? // "Nothing gained, nothing lost" was said the day the police took 5 deals off you
+                  'The police took what you were carrying.'
+                : r.goods
+                  ? // night 1 used to say "nothing gained" with £16 of goods in your pockets
+                    'No cash in yet, but you’ve goods to sell.'
+                  : 'Nothing gained, nothing lost.'}
       </p>
       <div class="rcards" id="rCards" onScroll={seen}>
         {cards}

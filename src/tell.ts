@@ -6,7 +6,7 @@ import { COPHE, CORNERS, FIRMS } from './content/world.ts';
 import { RACKETS } from './content/rackets.ts';
 import { BUYERS } from './content/boroughs.ts';
 import { short } from './state.ts';
-import { dateShort, daysAgo, money, theItem } from './words.ts';
+import { dateShort, daysAgo, money, theItem, weekdayOf } from './words.ts';
 import type { Buyers, Happened, Glut, Item } from './happened.ts';
 import type { Arrest, BossId, LogLine, NpcId, Words } from './types.ts';
 
@@ -91,6 +91,7 @@ const TELL: Tellers = {
   warnKnows: f =>
     `Watch yourself. Word is the police know this: ${known(f.knows)}.${f.since ? ` They've had it ${f.since}.` : ''}`,
   askedAboutLook: f => `PC Reid was asking me about someone in a ${f.look}. That's not you, is it?`,
+  askAroundOld: () => "Nobody's heard anything you haven't already. What the police have on you, you know.",
   pikeKnows: f => `Heard Pike talking. They know this: ${known(f.knows)}.`,
   crawling: f => `${LOCS[f.at].n}'s crawling with police. Someone's been taking the mick there.`,
   askingAfter: f => `${short(f.who)} was asking after you at ${LOCS[f.at].n}.`,
@@ -374,7 +375,7 @@ function arrestText(a: Arrest): string[] {
   const t = taken(a),
     put = (a.put || []).map(words);
   return [
-    `${FOUND[a.from || 'home']} You were held at Kilnfield station, interviewed and released under investigation.`,
+    `${a.morning ? FOUND[a.from || 'home'].replace('5am', `5am on ${weekdayOf(a.morning)}`) : FOUND[a.from || 'home']} You were held at Kilnfield station, interviewed and released under investigation.`,
     t ? `They seized ${t}.` : 'They found nothing on you to seize.',
     put.length ? `What Webb put to you: ${put.map(p => p.replace(/\.$/, '')).join('. ')}.` : '',
     a.flat ? `They searched the flat and took ${a.flat} thing${a.flat === 1 ? '' : 's'} you'd left there.` : '',

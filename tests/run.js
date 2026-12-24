@@ -2872,6 +2872,78 @@ function main() {
     );
   }
 
+  console.log('One source for each fact');
+  {
+    const jobAt = (M, loc, l) => M.ACTS[loc].find(a => M.labelOf(a) === l);
+    // the top-up card said "good until" the old credit date: its words were written before the credit was added
+    let M = load();
+    M.loadState({}, null, 6);
+    let S = M.S;
+    S.day = 10;
+    S.credit = 12;
+    S.sel = 'high';
+    S.handset = true;
+    S.npc.reid.met = false;
+    const card = jobAt(M, 'high', 'Lift a top-up card');
+    for (let i = 0; i < 30 && S.credit === 12; i++) {
+      S.slot = 0;
+      S.area = {};
+      card.run(S);
+    }
+    const said = S.today.map(M.lineText).find(t => /good until/.test(t));
+    ok(
+      said && said.includes(M.dateShort(S.credit - 1)),
+      `the top-up says the new credit date: ${said} (credit to ${M.dateShort(S.credit - 1)})`
+    );
+    // the stash said "Plenty of room" with room for 3, then "No room for the other 5"
+    ok(/\d/.test(M.roomWords()) || M.roomWords() === 'Full', `room is said as a number: ${M.roomWords()}`);
+    // asking around said "Nobody's heard the police asking about you" when you'd been told what they had
+    M = load();
+    M.loadState({}, null, 6);
+    S = M.S;
+    S.facts.hoodie = { w: 2, known: true, day: 3 };
+    M.VERBS.askAround(S, 'Ricky: ', "Nobody's heard the police asking about you. Yet.");
+    ok(
+      !/Nobody's heard the police/.test(M.lineText(S.today.at(-1))),
+      'asking around never says the police have nothing when you know they do'
+    );
+    // paid shifts were "done them a favour twice"
+    M.remember('aisha', 'works-my-stall', 1, 'favour', { t: 0.3 });
+    M.remember('aisha', 'works-my-stall', 1, 'favour', { t: 0.3 });
+    ok(!/favour/.test(M.memPattern('aisha')), `paid work isn't counted as favours: ${M.memPattern('aisha')}`);
+    // a 5am Saturday arrest was told as Friday's
+    S.day = 5;
+    const t = M.arrestText({ seized: 0, items: 0, sol: false, from: 'home', morning: 6 })[0];
+    ok(t.includes(M.weekdayOf ? M.weekdayOf(6) : 'on '), `an arrest names the morning it happened: ${t}`);
+    // the solicitor's two weeks ran 13 days
+    S.day = 5;
+    M.VERBS.until(S, 'solicitor', 14);
+    ok(S.solicitor - 1 === 19, `two weeks from day 5 runs to day 19 (to day ${S.solicitor - 1})`);
+    // a repeat job's hint gave the full price while it paid less
+    M = load();
+    M.loadState({}, null, 6);
+    S = M.S;
+    S.sel = 'high';
+    const lift = jobAt(M, 'high', 'Shoplift');
+    for (let i = 0; i < 4; i++) S.hist.push({ a: lift.id, loc: 'high', d: S.day, c: null });
+    const h = M.hintOf(lift, S);
+    ok(!/£15–35/.test(h), `a repeat job's hint gives what it pays now: ${h}`);
+  }
+
+  console.log('A tip pays what it said');
+  {
+    const M = load();
+    M.loadState({}, null, 6);
+    const S = M.S;
+    S.npc.ricky.met = true;
+    for (let i = 0; i < 12; i++) M.remember('ricky', 'we-met', 2, 'talk', { t: 1 });
+    const o = M.OPPS.find(x => x.k === 'locker');
+    M.openTip(o);
+    const said = M.tipSaid(o),
+      open = S.opps.find(x => x.k === 'locker');
+    ok(said.includes('£' + open.cash), `Ricky's tip says what it pays: "${said}" pays £${open.cash}`);
+  }
+
   console.log('Idle gossip is told once');
   {
     // Jaz, the only person who could reach you early on, used to repeat his one line every few nights.

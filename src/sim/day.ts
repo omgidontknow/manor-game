@@ -384,6 +384,7 @@ function arrest(S: GameState, n: Night) {
     deals,
     sol,
     from: n.stay || 'home',
+    morning: S.day + 1, // 5am is the next morning: the report is the night's, the arrest is the morning's
     put,
     flat,
     addr,

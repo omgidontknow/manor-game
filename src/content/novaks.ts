@@ -9,7 +9,7 @@ import { HARROW_ACTS } from './boroughs.ts';
 Object.assign(MEMS, {
   'muscling-in': { t: 'Muscling in on the yard', kind: 'threat' },
   'trusted-with-the-drop': { t: 'Trusted them with the Hollins drop', kind: 'favour' },
-  'did-the-hollins-drop': { t: 'Did the Hollins drop', kind: 'favour' },
+  'did-the-hollins-drop': { t: 'Did the Hollins drop', kind: 'work' },
   'took-my-place': { t: "Took my place at Mr Novak's side", kind: 'threat' },
   'stood-up-to-me': { t: 'Stood up to me', kind: 'threat' },
   'can-handle-himself': { t: 'Can handle themselves', kind: 'favour' },

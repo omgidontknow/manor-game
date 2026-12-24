@@ -83,7 +83,7 @@ const RACKETS: Record<string, RacketDef> = {
 };
 
 Object.assign(MEMS, {
-  'put-me-on-the-racket': { t: 'Trusted me with one of the rackets', kind: 'favour' },
+  'put-me-on-the-racket': { t: 'Trusted me with one of the rackets', kind: 'crew' },
   'trusted-me-with-a-racket': { t: 'Trusted my firm with a racket', kind: 'favour' },
   'took-the-racket-back': { t: 'Took a racket back off me', kind: 'talk' },
   'set-up-on-our-patch': { t: 'Set up a firm on our patch', kind: 'threat' },

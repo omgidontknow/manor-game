@@ -100,6 +100,7 @@ function check(R_) {
       'Bernie paid £80 for the drill. Jaz took a cut for getting it: you keep £40.'
     ],
     [{ k: 'orderPaid', item: 'drill', pay: 80, by: null, keep: 80 }, 'Bernie paid £80 for the drill.'],
+    [{ k: 'askAroundOld' }, "Nobody's heard anything you haven't already. What the police have on you, you know."],
     [
       { k: 'askedAboutLook', look: 'grey hoodie' },
       "PC Reid was asking me about someone in a grey hoodie. That's not you, is it?"
