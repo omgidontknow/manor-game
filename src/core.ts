@@ -233,7 +233,18 @@ const boroOfLoc = (loc: PlaceId) => (LOCS[loc] && LOCS[loc].b) || 'kf';
 function heat(S: GameState, loc: PlaceId, amount: number) {
   S.area[loc] = Math.min(20, (S.area[loc] || 0) + amount);
 }
+// Money is whole pounds when it's counted, at rent: that's all the game ever shows. Pay multipliers (×0.85 a repeat) left fractions, so £119.9999
+// showed as £120 and came up short on £120 rent, leaving a "£0" debt that blocked moving and couldn't be paid off.
+function wholePounds(S: GameState) {
+  // the pennies rounded off or on go in the day's money table, so it still adds up
+  const d = Math.round(S.cash) - S.cash;
+  S.cash += d;
+  if (d > 0) S.earned = (S.earned || 0) + d;
+  else S.spent = (S.spent || 0) - d;
+  S.debt = Math.round(S.debt || 0);
+}
 export {
+  wholePounds,
   factSince,
   ARREST_AT,
   WARN_AT,

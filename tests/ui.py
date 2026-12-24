@@ -78,6 +78,19 @@ def run(seed=3, steps=150, w=390, h=844):
         clash = pg.evaluate("""(()=>{const ts=[...document.querySelectorAll('#map text')].map(t=>[t.textContent,t.getBoundingClientRect()]).filter(x=>x[1].width);const o=[];
             for(let i=0;i<ts.length;i++)for(let j=i+1;j<ts.length;j++){const a=ts[i][1],b=ts[j][1];if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)o.push(ts[i][0]+' / '+ts[j][0])}return o})()""")
         if clash: fails.append(f'map names overlap zoomed out: {clash[:4]}')
+        # Zoomed right out, a tap on any place's icon or name opens that place. (A name sat over the next icon, and
+        # each place's invisible tap circle covered its neighbours: "Bookies" opened the police station.)
+        targets = pg.evaluate("""(()=>{const M=window.__manor;M.S.sel=M.S.loc;M.render();const o=[];for(const g of document.querySelectorAll('#map .loc')){
+            for(const el of [g.querySelector('.dot'),g.querySelector('text')]){if(!el)continue;const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,e=document.elementFromPoint(x,y);
+            if(e&&e.closest('#map'))o.push([g.dataset.id,el.tagName,x,y])}}return o})()""")
+        wrong = []
+        for pid, what, x, y in targets:
+            pg.evaluate("(()=>{const M=window.__manor;M.S.sel=M.S.loc;M.render()})()")
+            pg.mouse.click(x, y)
+            got = pg.evaluate("window.__manor.S.sel")
+            if got != pid: wrong.append(f'{pid} {what} opened {got}')
+        if wrong: fails.append(f'map taps zoomed out land on the wrong place: {wrong[:4]}')
+        if len(targets) < 40: fails.append(f'only {len(targets)} map icons and names could be tapped zoomed out')
         # The light through the day fades from one part of the day to the next rather than jumping.
         pg.click('#tab-map')
         mood = "[...document.querySelectorAll('.mood')].map(r=>+getComputedStyle(r).opacity)"

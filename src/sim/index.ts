@@ -222,6 +222,7 @@ export {
   stashAtHome,
   stillTrue,
   strength,
+  wholePounds,
   succession,
   tagGot,
   tagTip,

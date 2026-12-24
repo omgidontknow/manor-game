@@ -5,23 +5,41 @@ import { goTo } from './controller.ts';
 import { setSheet } from './psheet.ts';
 import type { PlaceId } from '../types.ts';
 
-// A tap goes to the nearest place within TAP px of it (a thumb-sized circle round each, whatever the zoom), so a
-// near miss still lands and, where two places are close, the nearer one wins.
+// Where a tap lands, by what's drawn, not by which element happens to be on top: an icon first (a long name like
+// "Quinlan Construction site" used to sit over the deli's icon and win); then a name, anywhere in its box, gaps
+// between letters included (where names overlap, the one whose icon is nearer); then the nearest place within TAP px,
+// a thumb-sized circle round each whatever the zoom, so a near miss still lands.
 const TAP = 24;
-function nearest(x: number, y: number): PlaceId | null {
-  let best: PlaceId | null = null,
-    d = TAP;
-  document.querySelectorAll<SVGGElement>('#map .loc').forEach(g => {
+function placeAt(x: number, y: number): PlaceId | null {
+  const locs = [...document.querySelectorAll<SVGGElement>('#map .loc')].map(g => {
     const r = g.querySelector('.dot')!.getBoundingClientRect(),
-      e = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y);
-    if (e <= d) [best, d] = [g.dataset.id as PlaceId, e]; // the map only draws ids the rules gave it
+      t = g.querySelector('text'),
+      cx = r.left + r.width / 2,
+      cy = r.top + r.height / 2;
+    return {
+      id: g.dataset.id as PlaceId,
+      d: Math.hypot(cx - x, cy - y),
+      r: r.width / 2,
+      box: t ? t.getBoundingClientRect() : null
+    };
   });
-  return best;
+  const by = (a: { d: number }, b: { d: number }) => a.d - b.d;
+  const icon = locs.filter(l => l.d <= l.r).sort(by)[0];
+  if (icon) return icon.id;
+  const name = locs
+    .filter(l => l.box && x >= l.box.left - 2 && x <= l.box.right + 2 && y >= l.box.top - 2 && y <= l.box.bottom + 2)
+    .sort(by)[0];
+  if (name) return name.id;
+  const near = locs.filter(l => l.d <= TAP).sort(by)[0];
+  return near ? near.id : null;
 }
 $('map').addEventListener('click', e => {
   if (window.__dragged) return;
-  const g = (e.target as HTMLInputElement).closest<HTMLButtonElement>('.loc'),
-    id = nearest(e.clientX, e.clientY) || (g && (g.dataset.id as PlaceId));
+  // a click with no position (a screen reader or keyboard "click", detail 0) goes to the place it was sent to, as does
+  // one nothing drawn claims
+  const g = (e.target as Element).closest<SVGGElement>('.loc'),
+    mine = g && (g.dataset.id as PlaceId),
+    id = e.detail === 0 && mine ? mine : placeAt(e.clientX, e.clientY) || mine;
   if (id) goTo(id);
   else setSheet('closed'); // a tap on the map itself puts the place sheet away (phones)
 });

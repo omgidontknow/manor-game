@@ -8,7 +8,19 @@ import { GOSSIP } from '../content/gossip.ts';
 import { NPCS } from '../content/people.ts';
 import { N, keys, short } from '../state.ts';
 import { present } from './arches.ts';
-import { ARREST_AT, WARN_AT, addFact, chance, factText, log, money, pick, soldRecently, strength } from '../core.ts';
+import {
+  ARREST_AT,
+  WARN_AT,
+  wholePounds,
+  addFact,
+  chance,
+  factText,
+  log,
+  money,
+  pick,
+  soldRecently,
+  strength
+} from '../core.ts';
 import { FACTS } from '../content/facts.ts';
 import { trueTalk } from '../reveal.ts';
 import { knowFace } from './police.ts';
@@ -101,7 +113,7 @@ const pushTo = (S: GameState, n: Night, f: (S: GameState, news: Said[]) => void)
 
 const SHARED: readonly (keyof GameState)[] = ['dice', 'today', 'logN'];
 const NIGHT: readonly NightSystem[] = [
-  { id: 'rent', writes: ['cash', 'spent'], run: payRent },
+  { id: 'rent', writes: ['cash', 'debt', 'earned', 'spent'], run: payRent },
   { id: 'wages', writes: ['cash', 'npc', 'spent'], run: payWages },
   { id: 'debt', writes: ['cash', 'debt', 'repaid', 'spent'], run: settleDebt },
   { id: 'landlord', writes: ['arrears', 'locked'], run: landlord },
@@ -196,6 +208,7 @@ function endDay(S: GameState) {
 
 const must = (l: Said): Said => [l[0], l[1], { must: 1 }];
 function payRent(S: GameState, n: Night) {
+  wholePounds(S);
   S.cash -= n.rent;
   S.spent += n.rent;
 }

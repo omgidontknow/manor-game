@@ -442,7 +442,9 @@ function labelPlan(
       ['start', l.x + g * 0.7, l.y - g * 0.7 - f * 0.9],
       ['end', l.x - g * 0.7, l.y - g * 0.7 - f * 0.9],
       ['start', l.x + g * 0.7, l.y + g * 0.7 + f * 1.5],
-      ['end', l.x - g * 0.7, l.y + g * 0.7 + f * 1.5]
+      ['end', l.x - g * 0.7, l.y + g * 0.7 + f * 1.5],
+      ['start', l.x + g * 1.7, l.y + dy],
+      ['end', l.x - g * 1.7, l.y + dy]
     ];
     return at.map(([a, x, y]) => ({
       a,
@@ -461,16 +463,22 @@ function labelPlan(
     const taken: number[][] = [],
       out: Record<string, Spot | 1> = {};
     let clash = 0;
-    // Running into another name or off the edge is a clash; brushing a dot only costs a little.
-    const hit = (b: number[]) =>
+    // Running into another name, covering half of another place's icon, or going off the edge is a clash;
+    // brushing an icon's edge only costs a little. A name over an icon hid it: "Police station" sat on the estate
+    // agents, and a tap there could only mean one of them.
+    const dotArea = (8 * k * 2) ** 2;
+    const covers = (b: number[], self?: PlaceId) =>
+      self ? dots.some(o => o.id !== self && over(b, o.b) > dotArea * 0.5) : false;
+    const hit = (b: number[], self?: PlaceId) =>
       taken.reduce((s, o) => s + over(b, o), 0) +
+      (covers(b, self) ? 1e3 : 0) +
       (b[0] < vx || b[2] > vx + vw || b[1] < vy || b[3] > vy + vh ? 1e6 : 0);
     const cost = (b: number[], self: PlaceId) =>
       dots.reduce((s, o) => s + (o.id === self ? 0 : over(b, o.b)), 0) * 0.01 + hit(b);
     const place = (id: PlaceId) => {
       let best: Spot | null = null;
       for (const s of spots(LOCS[id], f)) {
-        const c = cost(s.b, id);
+        const c = cost(s.b, id) + (covers(s.b, id) ? 1e3 : 0);
         if (c === 0) {
           best = s;
           best.c = 0;
@@ -484,7 +492,7 @@ function labelPlan(
       best = best!; // every place has spots
       // A label with no clear spot is left off rather than drawn over another (even your home's), unless it's the
       // place you've picked: the dot is still there, and picking it shows its name.
-      if (hit(best.b) > 0 && rank(id) > 0) {
+      if (hit(best.b, id) > 0 && rank(id) > 0) {
         clash++;
         return;
       }

@@ -2806,6 +2806,28 @@ function main() {
     }
   }
 
+  console.log('Exactly the rent is enough');
+  {
+    // £119.9999 (from ×0.85 repeat pay) showed as £120, came up short on £120 rent, and left a £0 debt that
+    // blocked moving and couldn't be paid off
+    for (const c of [120 - 1e-9, 119.6, 120]) {
+      const M = load();
+      M.loadState({}, null, 3);
+      const S = M.S;
+      S.day = 14;
+      S.cash = c;
+      M.endDay();
+      ok(S.debt === 0 && S.arrears === 0, `£${c} for £120 rent left a debt of ${S.debt}`);
+    }
+    const M = load();
+    M.loadState({}, null, 3);
+    M.S.debt = 1e-9;
+    M.wholePounds && M.wholePounds();
+    M.S.day = 15;
+    M.endDay();
+    ok(M.S.debt === 0, 'a fraction of a pound owed from an older save is cleared');
+  }
+
   console.log('Idle gossip is told once');
   {
     // Jaz, the only person who could reach you early on, used to repeat his one line every few nights.
