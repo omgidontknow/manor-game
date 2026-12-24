@@ -17,7 +17,7 @@ import { arDay, archesWordDay } from './arches.ts';
 import { revealDay } from './city.ts';
 import { foldTips, oppDay, ordersDay } from './tips.ts';
 import { standingDay } from './standing.ts';
-import { deliverNews } from './news.ts';
+import { deliverNews, heardBefore } from './news.ts';
 import { bossDay } from './boss.ts';
 import { home, homeDay, homeLoad, homeLoc, homeWordDay, homelessNight } from './home.ts';
 import { creditDay, lineDay, payoutDay, wageOf } from './money.ts';
@@ -56,8 +56,11 @@ function wordOnStreet(S: GameState) {
   }
   if (soldRecently(S, 'phone') >= 3 && canTell(S, 'Bernie') && chance(S, 'people', 0.5))
     return said('Bernie', "Everyone's bringing me phones. Too many. Prices are going to drop.");
-  const g = trueTalk(S, GOSSIP).filter(l => canTell(S, l[0]));
-  return g.length ? said(...pick(S, 'people', g)) : null;
+  // Idle gossip is told once: a line you've heard isn't said again (Jaz used to repeat his one line every few nights).
+  const g = trueTalk(S, GOSSIP).filter(l => canTell(S, l[0]) && !heardBefore(S, l[1]));
+  if (!g.length) return null;
+  const [who, t] = pick(S, 'people', g);
+  return said(who, t, { once: 1 });
 }
 
 // The night: everything between one day and the next, as an ordered list of systems. Each takes the state and

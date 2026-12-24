@@ -92,6 +92,7 @@ export type Happened =
   | { k: 'phoneDry'; gone: boolean } // the dealer's phone rang with nothing to sell; gone: the last customer gave up
   | { k: 'phoneSeized' } // arrested: the police kept the dealer's phone
   | { k: 'gossip'; who: string; said: string }
+  | { k: 'nothingNew' }
   | { k: 'news'; teller: string; by: string; said: Words; d: number; day: number }
   | { k: 'retold'; by: string; teller: string; said: Words; d: number; day: number; hearsay: boolean } // news heard late, secondhand
   | { k: 'tip'; who: NpcId; said: string }

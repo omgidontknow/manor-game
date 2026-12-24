@@ -118,7 +118,8 @@ function homelessNight(S: GameState, out: boolean, land: Said[]) {
     land.push(['You', 'A bunk at the hostel by the station. Someone snored all night, but you slept.']);
     return 'hostel';
   }
-  if (present(S, 'jaz') && regard(S, 'jaz') >= 3 && !(S.sofaBan! > S.day) && !N(S, 'jaz').out) {
+  // A sofa needs a friend: someone you've actually met, not just someone who's heard good things about you.
+  if (present(S, 'jaz') && N(S, 'jaz').met && regard(S, 'jaz') >= 3 && !(S.sofaBan! > S.day) && !N(S, 'jaz').out) {
     S.sofaN = (S.sofaN || 0) + 1;
     if (S.sofaN <= H.sofaNights) {
       land.push([

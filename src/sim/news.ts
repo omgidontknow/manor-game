@@ -1,4 +1,4 @@
-import type { GameState } from '../types.ts';
+import type { GameState, Words } from '../types.ts';
 // ---------- Closeness, and how news reaches you ----------
 // The world runs in full every night. What changes here is only how much of it reaches the player, and when.
 //
@@ -63,7 +63,8 @@ function newsItem(S: GameState, n: Said): News {
     ask: meta.ask,
     channel: meta.channel,
     note: meta.note,
-    home: meta.home
+    home: meta.home,
+    once: !!meta.once
   };
 }
 // How long news about someone takes to reach you: none for the people closest to you, weeks for strangers.
@@ -71,6 +72,9 @@ function newsItem(S: GameState, n: Said): News {
 const delayFor = (S: GameState, about: NpcId | null | undefined, w: number) =>
   about ? Math.round((Math.max(0, T.news.closeEnough - closeness(S, about)) * T.news.daysPerStep) / (w || 1)) : 0;
 
+// Idle talk you've already heard, as a flag: nobody tells you the same gossip twice.
+const heardKey = (t: Words) => 'heard:' + wordKey(t);
+const heardBefore = (S: GameState, t: Words) => !!S.flags[heardKey(t)];
 function deliverNews(S: GameState, raw: Said[]): Word[] {
   const S_ = S,
     fresh = raw.map(n => newsItem(S, n));
@@ -141,6 +145,7 @@ function told(S: GameState, n: News): Word {
 
 // What hearing a piece of news changes: asks become doable, police knowledge becomes known, gossip about you is recorded.
 function heard(S: GameState, n: News) {
+  if (n.once) S.flags[heardKey(n.t)] = 1;
   if (n.ask) (S.asks || []).filter(a => a.id === n.ask).forEach(a => (a.heard = true));
   if (n.reveal && S.facts[n.reveal]) S.facts[n.reveal].known = true;
   if (n.you) {
@@ -176,4 +181,18 @@ const nearHere = (S: GameState, loc: PlaceId) => (n: News) => {
 };
 const aboutTiesOf = (id: NpcId) => (n: News) =>
   n.about === id || (RELS[id] || []).some(([o]) => o === n.about) || idOf(n.by) === id;
-export { closenessOwn, closeness, idOf, newsItem, delayFor, deliverNews, told, heard, catchUp, nearHere, aboutTiesOf };
+export {
+  closenessOwn,
+  closeness,
+  idOf,
+  newsItem,
+  delayFor,
+  deliverNews,
+  told,
+  heard,
+  heardBefore,
+  heardKey,
+  catchUp,
+  nearHere,
+  aboutTiesOf
+};

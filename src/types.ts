@@ -209,7 +209,7 @@ export interface JobDef {
   ev: number; // chance of evidence
   facts: string[];
   noun?: string;
-  fail?: string;
+  fail?: string | ((s: GameState) => string);
   sort?: string; // theft, errand, deal, squeeze
   needs?: Clause[];
   hint?: ActionDef['hint'] | ((s: GameState) => string | undefined);
@@ -226,7 +226,8 @@ export interface JobDef {
 }
 
 // A job once compiled (sim/verbs.ts job): its words and effects are functions.
-export interface Job extends Omit<JobDef, 'gotIt' | 'onWin' | 'win' | 'hint'> {
+export interface Job extends Omit<JobDef, 'gotIt' | 'onWin' | 'win' | 'hint' | 'fail'> {
+  fail?: (s: GameState) => string;
   gotIt?: (s: GameState, cid?: NpcId | null) => string;
   onWin?: (s: GameState, cid?: NpcId | null) => void;
   win?: (s: GameState, cash: number) => Words;
@@ -616,6 +617,7 @@ export interface NewsMeta {
   channel?: string; // 'text', 'line', or 'visit' (they came and found you, so they needn't know you already)
   note?: string;
   home?: string;
+  once?: boolean | number; // idle talk: once you've heard it, nobody tells you it again
 }
 
 // A piece of news as it's held until it reaches you (sim/news.ts newsItem).
@@ -634,6 +636,7 @@ export interface News {
   channel?: string;
   note?: string;
   home?: string;
+  once?: boolean;
   due?: number; // the day it reaches you
 }
 

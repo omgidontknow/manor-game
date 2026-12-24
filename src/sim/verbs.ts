@@ -52,7 +52,7 @@ import { present } from './arches.ts';
 import { firmIsYours, firmMembers } from './firm.ts';
 import { forBernie, forBuyer, soldOrderElsewhere } from './tips.ts';
 import { addRep, aw } from './standing.ts';
-import { catchUp, nearHere } from './news.ts';
+import { catchUp, heardBefore, heardKey, nearHere } from './news.ts';
 import { isBoss } from './boss.ts';
 import { home, homeRoom, roomWords, stashAtHome } from './home.ts';
 import { firmPhone, topUp } from './phone.ts';
@@ -240,9 +240,11 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
   say: (S: GameState, c, t, cls) => log(S, { k: 'line', t: fill(S, t, c) }, cls),
   sayOne: (S: GameState, ts, cls) => log(S, { k: 'line', t: pick(S, 'words', ts) }, cls),
   gossip: (S: GameState, pool) => {
-    const l = trueTalk(S, GOSSIPS[pool]);
-    if (!l.length) return;
-    const g = pick(S, 'words', l);
+    const l = trueTalk(S, GOSSIPS[pool]).filter(g => !heardBefore(S, g[1]));
+    if (!l.length) return log(S, { k: 'nothingNew' });
+    // the first you haven't heard: which one you hear marks it heard, so it can't ride on the words dice
+    const g = l[0];
+    S.flags[heardKey(g[1])] = 1;
     log(S, { k: 'gossip', who: g[0], said: g[1] });
   },
   // Catch up on what's been going on round here; if there's nothing waiting, ordinary gossip.
@@ -575,6 +577,10 @@ function job(j: JobDef) {
   if (typeof j.win === 'string') {
     const w = j.win;
     j.win = (S: GameState, c: number) => fill(S, w, { cash: c });
+  }
+  if (typeof j.fail === 'string') {
+    const f = j.fail; // a failure's words name people too ({archesPayer}), so they're filled like a win's
+    j.fail = (S: GameState) => fill(S, f, {});
   }
   if (Array.isArray(j.onWin)) {
     const l = j.onWin;

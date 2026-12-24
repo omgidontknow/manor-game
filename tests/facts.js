@@ -299,10 +299,12 @@ function check(R_) {
     ],
     [
       { k: 'credit', last: 0, crew: true, price: 10 },
-      "Your phone's out of credit. You can't call your crew until you top it up. Credit's £10 a week on the High Street."
+      "That's the last of your phone's credit. From tomorrow you can't call your crew until you top it up. Credit's £10 a week on the High Street."
     ],
     [{ k: 'unpaid', cash: 40 }, "Where's my £40? I don't work for free."],
     [{ k: 'tipWon', cash: 120 }, 'It came off. £120.'],
+    [{ k: 'tookCorner', corner: 'north' }, 'You took the North Tower corner. The Arches will want it back.'],
+    [{ k: 'nothingNew' }, "Nobody had anything you hadn't heard already."],
     [
       { k: 'cardsWon', cash: 40 },
       'You walked out of the back room £40 up. A couple of the players noted your face, approvingly.'

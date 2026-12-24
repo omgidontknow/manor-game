@@ -367,7 +367,8 @@ function lint() {
         said[0][0] === last - 1 &&
         /one more day/.test(said[0][1]) &&
         said[1][0] === last &&
-        /out of credit/.test(said[1][1]),
+        // said on the last night texts still come, so it says they stop from tomorrow, not that they've stopped
+        /last of your phone's credit\. From tomorrow/.test(said[1][1]),
       'credit warnings: ' + JSON.stringify(said)
     );
     S.handset = 1;
@@ -2488,15 +2489,119 @@ function main() {
     const S = M.S;
     S.sel = 'halls';
     S.supply = 5;
-    const j = Object.assign({}, M.ACTS.halls.find(a => a.def).def, { p: 0 });
-    let t = '';
-    for (let i = 0; i < 60 && !/sold nothing/.test(t); i++) {
+    const j = M.ACTS.halls.find(a => a.def).def;
+    const fails = new Set();
+    for (let i = 0; i < 300; i++) {
       S.supply = 5;
-      S.hist = [1, 2].map(() => ({ a: j.id, loc: 'halls', d: S.day, c: null }));
+      S.hist = [1, 2, 3].map(() => ({ a: j.id, loc: 'halls', d: S.day, c: null }));
+      const n0 = S.today.length;
       M.runJob(j);
-      t = TX(S.today[S.today.length - 1]);
+      const t = TX(S.today[S.today.length - 1]);
+      if (S.today.length > n0 && !/^Sold/.test(t)) fails.add(t);
     }
-    ok(/sold nothing/.test(t) && !/sold to a lot/.test(t) && /easier to spot/.test(t), 'a failed repeat sale: ' + t);
+    const own = typeof j.fail === 'function' ? j.fail(S) : j.fail,
+      rep = M.REPEATS.deal.failSay;
+    ok(![...fails].some(t => /sold to a lot/.test(t)), 'a success note on a failure');
+    ok(
+      ![...fails].some(t => t.includes(own) && t.includes(rep)),
+      'a failure with two causes: ' + [...fails].join(' | ')
+    );
+    ok(fails.has(own) && fails.has(rep), 'failures seen: ' + [...fails].join(' | '));
+    // the station snatch: "Pike was hanging about… You thought better of it." never gets the repeat reason tacked on
+    S.sel = 'station';
+    const sn = M.ACTS.station.find(a => a.def && a.def.id === 'snatch').def;
+    let both = '';
+    for (let i = 0; i < 200; i++) {
+      S.hist = [1, 2].map(() => ({ a: sn.id, loc: 'station', d: S.day, c: null }));
+      M.runJob(sn);
+      const t = TX(S.today[S.today.length - 1]);
+      if (/Pike/.test(t) && /since last time/.test(t)) both = t;
+    }
+    ok(!both, 'snatch failure with two causes: ' + both);
+  }
+
+  console.log('Every job says its words filled in, failures too');
+  {
+    // A failed Arches run used to show "{archesPayer} was not impressed": a fail line was never filled.
+    const M = load();
+    M.loadState({}, null, 3);
+    const S = M.S;
+    const raw = [];
+    Object.keys(M.ACTS).forEach(loc =>
+      M.ACTS[loc].forEach(a => {
+        const d = a.def;
+        if (!d) return;
+        const f = typeof d.fail === 'function' ? d.fail(S) : d.fail;
+        const w = typeof d.win === 'function' ? WD(d.win(S, 50)) : '';
+        [f, w].forEach(t => t && /[{}]/.test(t) && raw.push(loc + ': ' + t));
+      })
+    );
+    ok(!raw.length, 'unfilled words: ' + raw.join(' | '));
+  }
+
+  console.log("Only a friend you've met offers a sofa");
+  {
+    // Jaz used to put you up when he thought well of you from hearsay, without ever having met you.
+    const M = load();
+    M.loadState({}, null, 2);
+    const S = M.S;
+    S.home = null;
+    S.npc.jaz.met = false;
+    S.npc.jaz.t = 5; // thinks well of you, from what he's heard
+    const stranger = M.homelessNight(true, []); // true: you're sleeping out tonight
+    ok(stranger !== 'sofa', "a stranger's sofa: " + stranger);
+    S.npc.jaz.met = true;
+    S.sofaN = 0;
+    ok(M.homelessNight(true, []) === 'sofa', 'a friend you know offers his sofa');
+  }
+
+  console.log('Idle gossip is told once');
+  {
+    // Jaz, the only person who could reach you early on, used to repeat his one line every few nights.
+    const M = load();
+    M.loadState({}, null, 4);
+    const S = M.S;
+    S.npc.jaz.met = true;
+    const told = {};
+    for (let d = 0; d < 40; d++) {
+      S.withToday = ['jaz']; // you saw him today, so he can tell you things tonight
+      M.endDay();
+      ((S.report && S.report.word) || []).forEach(w => {
+        const t = WD(w[1]);
+        if (M.GOSSIP.some(g => g[1] === t)) told[t] = (told[t] || 0) + 1;
+      });
+      if (S.event) M.chooseEvent(0);
+      S.cash = 500;
+    }
+    const twice = Object.keys(told).filter(t => told[t] > 1);
+    ok(Object.keys(told).length, 'no gossip heard at all in 40 nights');
+    ok(!twice.length, 'gossip told more than once: ' + twice.map(t => t + ' x' + told[t]).join(' | '));
+    // and going looking for it, once it's all been heard, says so rather than nothing
+    S.sel = 'ferndale';
+    const hang = () => {
+      S.slot = 0;
+      M.takeAction(M.actsFor('ferndale').find(a => M.labelOf(a) === 'Hang about'));
+      return TX(S.today[S.today.length - 1]);
+    };
+    let last = '';
+    for (let i = 0; i < 12; i++) last = hang();
+    ok(/hadn't heard/.test(last), 'hanging about with nothing new: ' + last);
+  }
+
+  console.log('What the police know keeps its titles and initials mid-sentence');
+  {
+    // "They know this: dS Webb has a personal interest in your case": the first letter was lower-cased blindly.
+    const M = load();
+    const texts = Object.values(M.FACTS)
+      .map(f => f.t)
+      .filter(t => typeof t === 'string')
+      .concat(['DS Webb has a personal interest in your case', 'CCTV of you at the station']);
+    const bad = texts.map(t => M.tell({ k: 'pikeKnows', knows: t })).filter(s => /\b[a-z][A-Z]/.test(s));
+    ok(!bad.length, 'broken capitals: ' + bad.join(' | '));
+    ok(
+      /this: a /.test(M.tell({ k: 'pikeKnows', knows: 'A regular face hanging round the High Street shops' })),
+      'an ordinary fact still starts small'
+    );
   }
 
   console.log("Your crew's evidence is on them");

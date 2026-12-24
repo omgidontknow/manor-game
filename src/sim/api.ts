@@ -59,6 +59,7 @@ const callbackLine = cur(R.callbackLine);
 const canRecruit = cur(R.canRecruit);
 const carried = cur(R.carried);
 const catchUp = cur(R.catchUp);
+const heardBefore = cur(R.heardBefore);
 const chance = cur(R.chance);
 const checkIn = cur(R.checkIn);
 const chooseEvent = cur(R.chooseEvent);
@@ -302,6 +303,7 @@ export {
   canRecruit,
   carried,
   catchUp,
+  heardBefore,
   chance,
   checkIn,
   chooseEvent,

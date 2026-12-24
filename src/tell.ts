@@ -41,11 +41,15 @@ const carried = (k: number, d: number) =>
 const NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 const first = (t: string) => (t.match(/^[^.!?]*[.!?]/) || [t])[0];
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
-// What the police know, said mid-sentence: lower-case its first word, unless that word is someone's name.
+// What the police know, said mid-sentence: lower-case its first word, unless that word is someone's name or a title
+// or initials ("DS Webb", "PC Reid", "CCTV": it used to give "dS Webb").
 // (It used to lower-case the lot, so "Jaz Okafor" and "the High Street" came out as "jaz okafor", "the high street".)
+const keepsCapital = (w: string) =>
+  /^[A-Z]{2,}\b/.test(w) ||
+  (Object.keys(NPCS) as NpcId[]).some(id => w === short(id) || w === NPCS[id].n.split(' ')[0]);
 const known = (k: Words) => {
   const t = words(k);
-  return typeof k !== 'string' && (k.k === 'grassFact' || k.k === 'namedFact')
+  return (typeof k !== 'string' && (k.k === 'grassFact' || k.k === 'namedFact')) || keepsCapital(t.split(/[\s,.']/)[0])
     ? t
     : t.charAt(0).toLowerCase() + t.slice(1);
 };
@@ -160,6 +164,7 @@ const TELL: Tellers = {
   phoneSeized: () =>
     "When they arrested you, the police kept the dealer's phone. Its customers will buy elsewhere now.",
   gossip: f => `${f.who}: “${f.said}”`,
+  nothingNew: () => "Nobody had anything you hadn't heard already.",
   news: f => {
     const when = f.d === f.day ? 'today' : daysAgo(f.day, f.d);
     return f.by === f.teller || f.by === 'The estate'
@@ -212,9 +217,10 @@ const TELL: Tellers = {
   credit: f =>
     (f.last
       ? "Your phone's got one more day of credit."
-      : f.crew
-        ? "Your phone's out of credit. You can't call your crew until you top it up."
-        : "Your phone's out of credit. Nobody can text you until you top it up.") +
+      : // said on the last night the phone works, so tonight's texts still come: it's from tomorrow that they stop
+        f.crew
+        ? "That's the last of your phone's credit. From tomorrow you can't call your crew until you top it up."
+        : "That's the last of your phone's credit. From tomorrow nobody can text you until you top it up.") +
     ` Credit's ${money(f.price)} a week on the High Street.`,
   phoneLine: f =>
     `Paid ${short(f.who)} ${money(f.cash)} for the phone, ${f.line} regular customers and ${f.supply} deals. It'll ring tonight: every night you've got deals, they'll buy some.${f.handset ? " It's yours to use too, with a week's credit on it." : ''}`,

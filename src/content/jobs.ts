@@ -45,14 +45,14 @@ const ORDER_JOB: Omit<JobDef, 'facts'> = {
 const REPEATS: Record<string, { say: string; failSay?: string; odds: number; pay: number }> = {
   theft: {
     say: 'The place is warier since last time.',
-    failSay: "They've been on their guard since last time.",
+    failSay: "They've been watching for you since last time. You came away with nothing.",
     odds: 1,
     pay: 1
   }, // a shop, a person, a car park: the victim learns
   errand: { say: 'Same run as last time. Someone could start noticing the routine.', odds: 0, pay: 0 }, // work for a firm: no victim, just a pattern
   deal: {
     say: 'These customers have been sold to a lot this week.',
-    failSay: 'Selling here this often made you easier to spot.',
+    failSay: 'Selling here this often made you easier to spot. You sold nothing and moved on.',
     odds: 1,
     pay: 1
   }, // customers thin out and haggle

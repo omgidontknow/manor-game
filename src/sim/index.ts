@@ -56,6 +56,7 @@ export {
   canRecruit,
   carried,
   catchUp,
+  heardBefore,
   chance,
   checkIn,
   chooseEvent,

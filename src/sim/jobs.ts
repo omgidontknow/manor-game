@@ -7,7 +7,7 @@ import { REPEATS, SKILL } from '../content/jobs.ts';
 import { NO_BUYER, SELL_TO } from '../content/boroughs.ts';
 import type { Buyers } from '../happened.ts';
 import { N, regard, short } from '../state.ts';
-import { addFact, between, chance, dateShort, heat, log, money, pick, reps, weekdayOf } from '../core.ts';
+import { addFact, between, chance, dateShort, heat, log, money, pick, reps, rnd, weekdayOf } from '../core.ts';
 import { fam, knowFace, officerFor, searchChance } from './police.ts';
 import { remember } from './memory.ts';
 import { present } from './arches.ts';
@@ -112,18 +112,18 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
     practised = skillOdds(S, sk);
   if (sk) s.skill = { ...(s.skill || {}), [sk]: ((s.skill || {})[sk] || 0) + 1 }; // tried, whatever comes of it
   draw(hm);
-  if (
-    chance(
-      S,
-      'jobs',
-      Math.min(
-        0.95,
-        Math.max(0.15, j.p - T.jobs.repeatOdds * nOdds + practised) +
-          (drv ? 0.15 : 0) +
-          (j.busy && weekdayOf(S.day) === j.busy ? T.jobs.busyOdds : 0)
-      )
-    )
-  ) {
+  const odds = (k: number) =>
+    Math.min(
+      0.95,
+      Math.max(0.15, j.p - T.jobs.repeatOdds * k + practised) +
+        (drv ? 0.15 : 0) +
+        (j.busy && weekdayOf(S.day) === j.busy ? T.jobs.busyOdds : 0)
+    );
+  // One roll. If it fails but would have won had you not been here so often, the repeats are why, and the
+  // failure says so in place of its usual cause; otherwise it gives its usual cause alone. Never both.
+  const roll = rnd(S, 'jobs'),
+    byRepeat = roll >= odds(nOdds) && roll < odds(0);
+  if (roll < odds(nOdds)) {
     const busy = j.busy && weekdayOf(S.day) === j.busy,
       mult =
         (busy ? T.jobs.busyPay : 1) *
@@ -175,9 +175,13 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
     if (j.onWin) j.onWin(S, cid);
   } else {
     if (j.deal && s.supply > 0) s.supply--;
-    // A failure names its own cause; a repeat adds to it only where repeats hurt the odds, as part of the reason.
-    const why = nOdds && sort.failSay ? ' ' + sort.failSay : '';
-    log(S, cid ? { k: 'emptyHanded', by: cid, wary: why } : { k: 'job', t: j.fail!, wary: why }, 'bad');
+    // A failure gives one cause: being here too often, when that's what tipped it, or the job's own.
+    const why = byRepeat && sort.failSay ? sort.failSay : '';
+    log(
+      S,
+      cid ? { k: 'emptyHanded', by: cid, wary: why && ' ' + why } : { k: 'job', t: why || j.fail!(S), wary: '' },
+      'bad'
+    );
   }
   // A job that drew less than usual leaves less behind; a bigger haul is no more likely to leave a print.
   const evShare = j.att > 0 ? Math.min(1, drew / (j.att * rh)) : 1;
