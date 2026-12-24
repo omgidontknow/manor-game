@@ -58,6 +58,7 @@ const T = {
   jobs: {
     orderPay: [90, 150] as Range,
     orderGap: 3, // days after a delivery before Bernie has another buyer [INVENTED]
+    orderDays: 7, // how long his buyer waits for something not yet stolen [INVENTED]
     ordersAfter: 2,
     busyOdds: 0.1,
     busyPay: 1.4,

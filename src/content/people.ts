@@ -207,6 +207,11 @@ const RELS: Partial<Record<NpcId, [NpcId, number][]>> = {
   bernie: [['taz', 1]],
   nadia: [['ricky', 1]]
 };
+// A role that names someone: what it becomes once they've gone ("Kai: runs packages for Dex" after Dex was run out).
+const ROLE_AFTER: Partial<Record<NpcId, [NpcId, string]>> = {
+  lee: ['ray', 'Used to be Ray’s enforcer'],
+  kai: ['dex', '15, ran packages for Dex till he went']
+};
 const FAVOURS: Partial<Record<NpcId, FavourDef>> = {
   jaz: [
     "Help Jaz shift his mum's furniture",
@@ -589,4 +594,4 @@ Object.assign(INTEL, {
   kwame: "Nell from the Gazette is writing about the Velvet. Julian's furious.",
   nell: "Somebody in Thamesford Central is leaking to the Wharf. I just can't prove who."
 });
-export { NPCS, NPCS_BASE, NPCS_MORE, RECRUIT, RELS, FAVOURS, INTEL };
+export { NPCS, NPCS_BASE, NPCS_MORE, RECRUIT, RELS, FAVOURS, ROLE_AFTER, INTEL };

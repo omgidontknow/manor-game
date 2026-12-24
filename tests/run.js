@@ -2828,6 +2828,50 @@ function main() {
     ok(M.S.debt === 0, 'a fraction of a pound owed from an older save is cleared');
   }
 
+  console.log('Everything that starts, ends');
+  {
+    // Jaz's "walk Kai home tonight" stayed open the day after, then counted as a let-down a night late
+    let M = load();
+    M.loadState({}, null, 5);
+    let S = M.S;
+    S.day = 10;
+    S.asks = [{ id: 'jaz', k: 'kai-home', made: 9, due: 10, heard: true }];
+    M.endDay();
+    ok(!(S.asks || []).some(a => a.k === 'kai-home'), 'a request ends on the night of its last day');
+    // Bernie's order waited for ever and blocked new orders
+    M = load();
+    M.loadState({}, null, 5);
+    S = M.S;
+    S.day = 10;
+    S.order = { item: 'games console', at: 'retail', pay: 120, got: false, until: 12 };
+    for (let i = 0; i < 3; i++) M.endDay();
+    ok(!S.order, `an order not stolen by its day ends (order: ${JSON.stringify(S.order)})`);
+    S.order = { item: 'games console', at: 'retail', pay: 120, got: false };
+    M.endDay();
+    ok(S.order && S.order.until > S.day, 'an order from an older save gets a last day');
+    // after binning the grey hoodie, Webb still put the grey hoodie to you
+    M = load();
+    M.loadState({}, null, 5);
+    S = M.S;
+    S.facts.hoodie = { w: 2, known: true, day: 3 };
+    M.verbs ? M.verbs.shakeDescription(S) : M.VERBS.shakeDescription(S);
+    M.addFact('hoodie');
+    ok(
+      !/grey hoodie/.test(M.factText('hoodie')),
+      `a description after a change of look is the new look: ${M.factText('hoodie')}`
+    );
+    // "Kai: runs packages for Dex" after Dex had gone
+    ok(M.ROLE_AFTER.kai && M.ROLE_AFTER.kai[0] === 'dex', 'Kai has a role for after Dex has gone');
+    // "£60 a week, or you stop", with no stop choice
+    const tax = Object.values(M.EVENTS)
+      .flat()
+      .find(e => e && e.id === 'tax');
+    ok(
+      tax.choices.some(c => /stop/i.test(c.l)),
+      'the Arches tax offers stopping'
+    );
+  }
+
   console.log('Idle gossip is told once');
   {
     // Jaz, the only person who could reach you early on, used to repeat his one line every few nights.

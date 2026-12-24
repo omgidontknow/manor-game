@@ -94,7 +94,7 @@ function PersonPage({ id }: { id: NpcId }) {
         <div>
           <h2>{d.n}</h2>
           <p class="who">
-            {roleText(id, N(S, id).role)}. {d.tr.map(cap).join(', ')}.
+            {roleText(id, N(S, id).role, o => !present(S, o))}. {d.tr.map(cap).join(', ')}.
           </p>
         </div>
       </div>

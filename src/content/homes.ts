@@ -153,16 +153,16 @@ const HOME_ACTS = [
   {
     l: 'Change your look',
     once: 1,
-    h: '£30. Ditch the hoodie, new trainers, a haircut',
+    h: '£30. Ditch the {look}, new trainers, a haircut',
     needs: [['cash', 30], ['hoodieKnown']],
     hint: [
-      [['hoodieKnown'], '£30. Ditch the hoodie, new trainers, a haircut'],
+      [['hoodieKnown'], '£30. Ditch the {look}, new trainers, a haircut'],
       [null, "You don't know of any description of you to shake off. Ask around first"]
     ],
     do: [
       ['spend', 30],
       ['shakeDescription'],
-      ['say', "Binned the grey hoodie and got a haircut. That description doesn't fit you any more.", 'good']
+      ['say', "Binned the {lookBefore} and got a haircut. That description doesn't fit you any more.", 'good']
     ]
   }
 ] satisfies ActionSrc[] as unknown as Action[];

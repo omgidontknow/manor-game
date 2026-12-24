@@ -671,7 +671,7 @@ export interface GameState {
   soldEver?: number;
   goods: Good[];
   supply: number;
-  order: { item: string; at: PlaceId; pay: number; got?: boolean; by?: NpcId } | null; // Bernie's order
+  order: { item: string; at: PlaceId; pay: number; got?: boolean; by?: NpcId; until?: number } | null; // Bernie's order; until: the last day his buyer waits
   lastOrder?: string;
   today: LogLine[];
   did?: string[]; // once-a-day things done today (Action.once), cleared each morning

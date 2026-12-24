@@ -51,7 +51,7 @@ HARROW_ACTS.haulage.push({
     noun: 'Hollins drops',
     rep: 1.5,
     win: 'A holdall to a garage on the Avenues. The man inside counted it without looking at you. Marek paid {cash}.',
-    fail: 'A police car sat outside the garage all afternoon. You drove the holdall back to the yard.',
+    fail: 'A police car sat outside the garage the whole time. You drove the holdall back to the yard.',
     onWin: [
       ['remember', 'marek', 'did-the-hollins-drop', 1, 'favour', { t: 0.5, r: 0.3 }],
       ['firmRun', 'novak'],

@@ -48,6 +48,7 @@ export type Happened =
   | { k: 'gazetteKnows'; knows: Words }
   | { k: 'warnKnows'; knows: Words; since?: string } // said: someone warns you what the police know, and roughly since when
   | { k: 'pikeKnows'; knows: Words } // said: overheard from Pike
+  | { k: 'askedAboutLook'; look: string } // said: Sully, about the description
   | { k: 'crawling'; at: PlaceId } // said: a place is crawling with police
   | { k: 'askingAfter'; who: NpcId; at: PlaceId }
   // What the police know, for facts made in play
@@ -132,7 +133,8 @@ export type Happened =
   | { k: 'exchange'; n: number; item: Item | null; cash: number }
   | { k: 'buyer'; buyer: string; n: number; item: Item | null; cash: number; left: boolean }
   | { k: 'withGot'; got: LogLine[]; sale: Happened; it: Item | null } // a sale joined to how you got what you sold
-  | { k: 'order'; item: string; at: PlaceId; pay: number }
+  | { k: 'order'; item: string; at: PlaceId; pay: number; until?: number }
+  | { k: 'orderLapsed'; item: string }
   | { k: 'orderPaid'; item: string; pay: number; by: NpcId | null; keep: number }
   // Jobs
   | { k: 'barlowBlind' }

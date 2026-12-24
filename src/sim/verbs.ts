@@ -41,7 +41,9 @@ import {
   money,
   pick,
   soldLog,
-  weekdayOf
+  weekdayOf,
+  lookNow,
+  lookBefore
 } from '../core.ts';
 import { trueTalk } from '../reveal.ts';
 import { has_mem, remember, spread } from './memory.ts';
@@ -169,7 +171,10 @@ const WORDS: Record<string, (...a: any[]) => string | number> = {
   order: (S: GameState) => (S.order ? S.order.item : ''),
   orderAt: (S: GameState) => (S.order ? LOCS[S.order.at || 'retail'].n : ''),
   who: (S: GameState, c) => (c && c.cid ? short(c.cid) : 'You'),
+  look: (S: GameState) => lookNow(S),
+  lookBefore: (S: GameState) => lookBefore(S),
   orderPay: (S: GameState) => (S.order ? money(S.order.pay) : ''),
+  orderUntil: (S: GameState) => (S.order && S.order.until ? dateShort(S.order.until) : ''),
   // rent isn't paid at the landlord's: it comes out of your cash on rent night, and the hint says so
   rentNext: (S: GameState) => {
     const d = Math.ceil(S.day / 7) * 7;
@@ -322,6 +327,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
   // officers are half as sure of your face.
   shakeDescription: (S: GameState) => {
     lookFacts(S).forEach(k => delete S.facts[k]);
+    S.flags.looks = (S.flags.looks || 0) + 1;
     keys(NPCS)
       .filter(id => NPCS[id].police)
       .forEach(id => {
@@ -483,10 +489,16 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
         o => (S.seen || []).includes(o.at) && o.item !== S.lastOrder && o.at !== S.flags.lastOrderAt
       ),
       o = pick(S, 'jobs', known.length ? known : ORDERS.filter(o => o.at === 'retail'));
-    S.order = { item: o.item, at: o.at, pay: between(S, 'jobs', ...T.jobs.orderPay), got: false };
+    S.order = {
+      item: o.item,
+      at: o.at,
+      pay: between(S, 'jobs', ...T.jobs.orderPay),
+      got: false,
+      until: S.day + T.jobs.orderDays
+    };
     S.lastOrder = o.item;
     S.flags.lastOrderAt = o.at;
-    log(S, { k: 'order', item: o.item, at: o.at, pay: S.order.pay });
+    log(S, { k: 'order', item: o.item, at: o.at, pay: S.order.pay, until: S.order.until });
   },
   gotOrder: (S: GameState, c) => {
     S.order!.got = true;

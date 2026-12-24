@@ -315,6 +315,16 @@ const STORIES: StoryDef[] = [
         do: [['rentCorner']]
       },
       {
+        // "£60 a week, or you stop": stopping has to be a choice too (playtest 2). [INVENTED]
+        l: 'Say you’ll stop',
+        h: 'Free. Deal here again and they’ll be back',
+        do: [
+          ['ar', 'taxPaid', '{day}'],
+          ['remember', '@boss', 'backed-down', 1, 'talk', { r: -0.5 }]
+        ],
+        say: "“Good. We'll be watching.”"
+      },
+      {
         l: 'Refuse',
         h: 'That means war with the Arches',
         do: [

@@ -23,6 +23,22 @@ const flag = (rule, ex) => {
   }
 };
 
+// Truth checks (backlog 74): what the player is told, against the game. Rules named "truth:" fail --strict, except
+// those in TRUTH_PENDING: reported, but not failing until the backlog item that fixes them lands.
+const TRUTH_PENDING = new Set([
+  'truth: a hint claims you have done a job you never have', // backlog 71
+  'truth: greyed with no reason given' // backlog 76
+]);
+const PAST = /done this before|know how this goes|same run as last time|as last time|you know the drill/i;
+const REASON =
+  /need|can't|cannot|won't|wont|until|only|first|short|enough|\bno\b|\bnot\b|don't|closed|full|done for today|already|too |meet them|nobody|none|nothing|after|before|when|without|unless|if you|ask|isn't|aren't|wait|open|tomorrow|tonight|on \w+day|trust|go to|goes to|is for|are for|yet|need to|have to|got to/i;
+// how long something took: "all afternoon" said of a morning's work
+const TIMEWRONG = [
+  /\ball (afternoon|evening|night)\b/i,
+  /\ball (morning|evening|night)\b/i,
+  /\ball (morning|afternoon)\b/i
+];
+
 function audit(strategyName, strategy, seed) {
   const M = R.load();
   let ctx = 'start';
@@ -45,6 +61,14 @@ function audit(strategyName, strategy, seed) {
     S().cash = 300;
   }
   const journalSeen = new Set();
+  let orderSince = [null, 0],
+    tipsLast = new Set();
+  const tipsGone = new Set(),
+    tipsOnce = new Set();
+  const dayOf = str => {
+    for (let d = Math.max(1, S().day - 90); d <= S().day + 90; d++) if (M.dateShort(d) === str) return d;
+    return null;
+  };
   let rayAtDawn = true;
   while (S().day <= DAYS && guard++ < DAYS * 20) {
     if (S().event) {
@@ -70,10 +94,49 @@ function audit(strategyName, strategy, seed) {
       });
     const usable = opts.filter(o => !o.a.ok || o.a.ok(S())),
       choice = usable.length ? plan.pick(usable, r) : null;
+    // --- Truth: what the menu says ---
+    const here = `${strategyName} seed ${seed} day ${S().day}`;
+    opts.forEach(o => {
+      S().person = o.person || null;
+      let h = '';
+      try {
+        h = M.hintOf(o.a, S()) || '';
+      } catch (e) {
+        return;
+      }
+      const l = M.labelOf(o.a),
+        idOf = o.a.id || (o.a.def && o.a.def.id);
+      if (PAST.test(h) && idOf && !S().hist.some(x => x.a === idOf))
+        flag('truth: a hint claims you have done a job you never have', `${here}: ${l}: ${h}`);
+      if (o.a.ok && !o.a.ok(S()) && !(o.a.hide && o.a.hide(S())) && !REASON.test(h))
+        flag('truth: greyed with no reason given', `${here}: ${l}: ${h || '(no hint)'}`);
+      const re = /\b(until|till|by|next one|on) ((Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2})\b/g;
+      let m;
+      while ((m = re.exec(h))) {
+        const d = dayOf(m[2]);
+        if (d != null && d < S().day)
+          flag('truth: a date that has already passed, told as still to come', `${here}: ${l}: ${h}`);
+      }
+    });
+    const lines0 = (S().today || []).length,
+      slot0 = S().slot,
+      sel0 = S().sel;
     if (choice) {
       S().person = choice.person || null;
       ctx = `action ${plan.loc}: ${M.labelOf(choice.a)}`;
       M.takeAction(choice.a);
+      // --- Truth: what the action said ---
+      (S().today || []).slice(lines0).forEach(ln => {
+        const t = M.lineText(ln),
+          f = ln.f || {};
+        if (slot0 < 3 && TIMEWRONG[slot0].test(t))
+          flag('truth: the wrong time of day', `${here} (${M.SLOTS[slot0]}): ${t}`);
+        if (f.who && S().npc[f.who] && f.said && !choice.a.cid && M.locOf(f.who) !== sel0 && !S().npc[f.who].crew)
+          flag(
+            'truth: someone quoted at a place they are not',
+            `${here} at ${M.LOCS[sel0].n}: ${t} (${f.who} is at ${M.LOCS[M.locOf(f.who)].n})`
+          );
+      });
     } else S().slot = 3;
     if (!M.dayOver()) continue;
     ctx = 'night';
@@ -85,6 +148,44 @@ function audit(strategyName, strategy, seed) {
     if (!rep) continue;
     const day = S().day - 1,
       where = `${strategyName} seed ${seed} day ${day}`;
+    // --- Truth: standing promises ---
+    (S().asks || []).forEach(k => {
+      if (k.due < S().day)
+        flag('truth: a request whose day has passed is still open', `${where}: ${k.id} ${k.k} (due day ${k.due})`);
+    });
+    if (S().order && !S().order.got) {
+      const key = S().order.item + '@' + S().order.at;
+      if (orderSince[0] !== key) orderSince = [key, S().day];
+      else if (S().day - orderSince[1] > 14)
+        flag('truth: an order that never ends', `${where}: ${key} since day ${orderSince[1]}`);
+    } else orderSince = [null, 0];
+    // a tip told as one time only must not come round again
+    const tipsNow = new Set((S().opps || []).map(o => o.k));
+    tipsNow.forEach(k => {
+      if (tipsOnce.has(k) && tipsGone.has(k)) flag('truth: a one-time tip came back', `${where}: ${k}`);
+    });
+    (S().opps || []).forEach(o => {
+      const a = (M.oppActs ? M.oppActs(o.loc) : []).find(x => x.l && x.l.k === 'tip' && x.l.l === o.l);
+      if (a && /one time|one-off|only chance/i.test(M.hintOf(a, S()) || '')) tipsOnce.add(o.k);
+    });
+    tipsLast.forEach(k => {
+      if (!tipsNow.has(k)) tipsGone.add(k);
+    });
+    tipsLast = tipsNow;
+    Object.keys(M.NPCS).forEach(id => {
+      if (!M.present(id) || !S().npc[id].met) return;
+      const after = (M.ROLE_AFTER || {})[id],
+        role = S().npc[id].role
+          ? M.words(S().npc[id].role)
+          : after && !M.present(after[0])
+            ? after[1]
+            : M.NPCS[id].role || '';
+      Object.keys(M.NPCS).forEach(o => {
+        const n = M.NPCS[o].sh || M.NPCS[o].n.split(' ')[0];
+        if (o !== id && !(after && role === after[1]) && new RegExp('\\b' + n + '\\b').test(role) && !M.present(o))
+          flag('truth: a role names someone who has gone', `${where}: ${M.NPCS[id].n}: ${role}`);
+      });
+    });
     // --- What reached the player tonight ---
     const word = rep.word ? (!rep.word.length || Array.isArray(rep.word[0]) ? rep.word : [rep.word]) : [];
     word.forEach(([who, said, ch]) => {
@@ -105,6 +206,8 @@ function audit(strategyName, strategy, seed) {
         flag('someone who has left still talks to you', `${where}: ${who} (${ch || 'word'}): ${t}`);
       if (x.out > S().day && ch === 'text') flag('a text from someone in custody', `${where}: ${who}: ${t}`);
       if (ch === 'text' && !x.met) flag("a text from someone you've never met", `${where}: ${who}: ${t}`);
+      if (ch === 'text' && x.met && !(x.mem || []).some(m => !m.src) && !Object.keys(x.gist || {}).length)
+        flag('truth: texts you every night but remembers nothing about you', `${where}: ${who}: ${t}`);
       if (ch !== 'text' && ch !== 'visit' && !x.met)
         flag('word from someone who has never met you', `${where}: ${who} (${ch || 'word'}): ${t}`);
       if (ch === 'text') {
@@ -227,6 +330,6 @@ Object.entries(memSources)
 
 // --strict (used by the build checks): fail if any rule fired, except ones marked for a human to check.
 if (STRICT) {
-  const real = rules.filter(([rule]) => !/\(check:/.test(rule));
+  const real = rules.filter(([rule]) => !/\(check:/.test(rule) && !TRUTH_PENDING.has(rule));
   process.exit(real.length ? 1 : 0);
 }

@@ -15,6 +15,7 @@ import {
   addFact,
   chance,
   factText,
+  lookNow,
   log,
   money,
   pick,
@@ -54,10 +55,14 @@ function wordOnStreet(S: GameState) {
     ];
   // Word reaches you only from someone who knows you, and without a phone only from someone you were with today.
   if (f.hoodie && !f.hoodie.known && canTell(S, 'Sully') && chance(S, 'people', 0.6))
-    return said('Sully', "PC Reid was asking me about someone in a grey hoodie. That's not you, is it?", {
-      w: 1.5,
-      reveal: 'hoodie'
-    });
+    return said(
+      'Sully',
+      { k: 'askedAboutLook', look: lookNow(S) },
+      {
+        w: 1.5,
+        reveal: 'hoodie'
+      }
+    );
   if (hidden.length && canTell(S, 'Sully') && chance(S, 'people', 0.25)) {
     const k = pick(S, 'people', hidden);
     return said('Sully', { k: 'pikeKnows', knows: factText(S, k) }, { w: 1.5, reveal: k });
@@ -164,7 +169,7 @@ const NIGHT: readonly NightSystem[] = [
   },
   { id: 'credit', writes: [], run: (S, n) => pushTo(S, n, creditDay) },
   { id: 'stage', writes: ['stage'], run: S => stageDay(S) },
-  { id: 'orders', writes: ['goods', 'npc'], run: (S, n) => pushTo(S, n, ordersDay) },
+  { id: 'orders', writes: ['flags', 'goods', 'npc', 'order'], run: (S, n) => pushTo(S, n, ordersDay) },
   { id: 'asks', writes: ['asks', 'npc'], run: (S, n) => pushTo(S, n, askDay) },
   { id: 'texts', writes: [], run: (S, n) => pushTo(S, n, textDay) },
   { id: 'street', writes: [], run: street },
@@ -290,7 +295,10 @@ function arrestNight(S: GameState, n: Night) {
       // whoever warns you tells you the description they hold, so you can shake it off
       const look = Object.keys(S.facts).find(k => FACTS[k] && FACTS[k].look);
       if (look) S.facts[look].known = true;
-      n.land.push([who, { k: 'caseClosing', look: look ? FACTS[look].t : null, sol: !(S.solicitor > S.day) }]);
+      n.land.push([
+        who,
+        { k: 'caseClosing', look: look ? String(factText(S, look)) : null, sol: !(S.solicitor > S.day) }
+      ]);
       return;
     }
     S.knock = S.day;

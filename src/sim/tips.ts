@@ -160,6 +160,16 @@ function soldOrderElsewhere(S: GameState, sold: Good[], buyer: NpcId | PlaceId) 
   });
 }
 function ordersDay(S: GameState, news: Said[]) {
+  // Bernie's order ends: his buyer waits a week for something not yet stolen, then goes elsewhere. (It used to wait
+  // for ever, and block any new order.) Older saves' orders get a week from now.
+  if (S.order && !S.order.got) {
+    if (S.order.until == null) S.order.until = S.day + T.jobs.orderDays;
+    else if (S.day >= S.order.until) {
+      news.push(['Bernie', { k: 'orderLapsed', item: S.order.item }, { must: 1 }]);
+      S.order = null;
+      S.flags.orderNext = S.day + 1;
+    }
+  }
   [S.goods, S.hs.goods, S.stash.goods].forEach(l =>
     l.forEach(g => {
       if (g.for && g.by! >= 0 && g.by! < S.day) {

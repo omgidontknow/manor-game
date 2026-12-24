@@ -90,6 +90,7 @@ const TELL: Tellers = {
     `A Gazette story about a police operation in Kilnfield. Reading between the lines, they know: ${known(f.knows)}.`,
   warnKnows: f =>
     `Watch yourself. Word is the police know this: ${known(f.knows)}.${f.since ? ` They've had it ${f.since}.` : ''}`,
+  askedAboutLook: f => `PC Reid was asking me about someone in a ${f.look}. That's not you, is it?`,
   pikeKnows: f => `Heard Pike talking. They know this: ${known(f.knows)}.`,
   crawling: f => `${LOCS[f.at].n}'s crawling with police. Someone's been taking the mick there.`,
   askingAfter: f => `${short(f.who)} was asking after you at ${LOCS[f.at].n}.`,
@@ -254,7 +255,9 @@ const TELL: Tellers = {
     const sale = f.it ? tell(f.sale).replace(theItem(f.it), 'it') : tell(f.sale);
     return f.got.map(l => first(lineText(l))).join(' ') + ' ' + sale;
   },
-  order: f => `Bernie wants a ${f.item} from ${LOCS[f.at].n}. He'll pay ${money(f.pay)}.`,
+  order: f =>
+    `Bernie wants a ${f.item} from ${LOCS[f.at].n}. He'll pay ${money(f.pay)}${f.until ? `, if you get it by ${dateShort(f.until)}` : ''}.`,
+  orderLapsed: f => `My buyer's found his ${f.item} somewhere else. Come and see me when you want another.`,
   orderPaid: f =>
     `Bernie paid ${money(f.pay)} for the ${f.item}.${f.by ? ` ${short(f.by)} took a cut for getting it: you keep ${money(f.keep)}.` : ''}`,
   barlowBlind: () => 'Sgt Barlow looks straight through you. Money well spent.',

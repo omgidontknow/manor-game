@@ -23,11 +23,11 @@ const ORDERS: { item: string; at: PlaceId }[] = [
 const ORDER_JOB: Omit<JobDef, 'facts'> = {
   id: 'order',
   l: 'Steal to order',
-  h: 'Bernie wants a {order}. Pays {orderPay}',
+  h: 'Bernie wants a {order}. Pays {orderPay}. His buyer waits until {orderUntil}',
   needs: [['orderToSteal']],
   hint: [
     [['orderReady'], "You've already got the {order}. Take it to Bernie"],
-    [null, 'Bernie wants a {order}. Pays {orderPay}']
+    [null, 'Bernie wants a {order}. Pays {orderPay}. His buyer waits until {orderUntil}']
   ],
   p: 0.7,
   att: 2,
@@ -559,7 +559,7 @@ const SALT_ACTS = {
         ev: 0.05,
         facts: ['market'],
         noun: "days on Aisha's stall",
-        win: 'Shifted fake perfume all afternoon. Aisha counted out {cash}.',
+        win: 'Shifted a box of fake perfume. Aisha counted out {cash}.',
         fail: 'Trading standards walked the market. Aisha shut the stall.',
         onWin: [
           ['meet', 'aisha'],

@@ -305,7 +305,7 @@ function Jobs() {
       ))}
       {S.order ? (
         <li>
-          {`Bernie wants a ${S.order.item} for ${money(S.order.pay)}. ${S.order.got ? 'You have it. Take it to him.' : 'Steal it at the retail park.'}`}
+          {`Bernie wants a ${S.order.item} for ${money(S.order.pay)}. ${S.order.got ? 'You have it. Take it to him.' : `Steal it at ${LOCS[S.order.at].n}${S.order.until ? `, by ${dateShort(S.order.until)}` : ''}.`}`}
         </li>
       ) : null}
     </>

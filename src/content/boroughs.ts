@@ -1235,7 +1235,7 @@ const HOLLINS_ACTS = {
         [
           'sayOne',
           [
-            "You watched a house on Lime Avenue all afternoon. The cleaner leaves at two. Nobody's home till seven.",
+            "You watched a house on Lime Avenue for hours. The cleaner leaves at two. Nobody's home till seven.",
             "You walked a dog you'd borrowed past the same three houses. One has a key safe by the door.",
             'You noted which houses have their bins out and their curtains shut.'
           ]

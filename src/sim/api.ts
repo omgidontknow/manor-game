@@ -229,6 +229,8 @@ const stashAtHome = cur(R.stashAtHome);
 const stillTrue = cur(R.stillTrue);
 const strength = cur(R.strength);
 const wholePounds = cur(R.wholePounds);
+const lookNow = cur(R.lookNow);
+const lookBefore = cur(R.lookBefore);
 const succession = cur(R.succession);
 const tagGot = cur(R.tagGot);
 const tagTip = cur(R.tagTip);
@@ -474,6 +476,8 @@ export {
   stillTrue,
   strength,
   wholePounds,
+  lookNow,
+  lookBefore,
   succession,
   tagGot,
   tagTip,

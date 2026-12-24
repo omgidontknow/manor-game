@@ -1,6 +1,6 @@
 // The telling layer for menus: words for what the rules offer (src/offer.ts). Like src/tell.ts, it reads only the
 // offer and the content tables; the rules never import it.
-import { NPCS, FAVOURS } from './content/people.ts';
+import { NPCS, FAVOURS, ROLE_AFTER } from './content/people.ts';
 import { LOCS } from './content/places.ts';
 import { CORNERS } from './content/world.ts';
 import { RACKETS } from './content/rackets.ts';
@@ -100,7 +100,7 @@ const MENU: Menus = {
   tip: o => ({
     l: `★ ${o.l}`,
     h: !o.need
-      ? `Tip from ${short(o.who)}. One time only, until ${dateShort(o.exp)}`
+      ? `Tip from ${short(o.who)}. Until ${dateShort(o.exp)}` // not "one time only": the same tip can come round again weeks later
       : o.short
         ? `Needs ${o.need} deals. Taz sells them`
         : `Tip from ${short(o.who)}. Uses ${o.need} of your deals. Until ${dateShort(o.exp)}`
@@ -201,6 +201,11 @@ function doingText(d: Doing): string {
   }
 }
 // A person's role, as the page heads it: content's words, or what the rules recorded.
-const roleText = (id: NpcId, r?: Words) => words(r || NPCS[id].role);
+// A role that names someone who's gone says so ("Kai: runs packages for Dex" after Dex was run out of Kilnfield).
+const roleText = (id: NpcId, r?: Words, gone?: (o: NpcId) => boolean) => {
+  if (r) return words(r);
+  const after = ROLE_AFTER[id];
+  return after && gone && gone(after[0]) ? after[1] : NPCS[id].role;
+};
 
 export { MENU, labelOf, labelText, hintOf, doingText, roleText };

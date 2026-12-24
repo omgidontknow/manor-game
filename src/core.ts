@@ -212,7 +212,13 @@ const glut = (S: GameState): Glut =>
   bernieRate(S, 'phone') < 0.7 ? 'phone' : bernieRate(S, 'goods') < 0.7 ? 'goods' : null;
 
 // scale: how much this piece of evidence counts (petty jobs' evidence counts for less).
+// Your look, as a description gives it. Changing your look moves you on to the next: a description the police take
+// afterwards is of the new one, not the grey hoodie you binned (Webb used to put the hoodie to you after). [INVENTED]
+const LOOKS = ['grey hoodie', 'black puffer jacket', 'navy tracksuit top', 'dark cap and a green jacket'];
+const lookNow = (S: GameState) => LOOKS[(S.flags.looks || 0) % LOOKS.length];
+const lookBefore = (S: GameState) => LOOKS[((((S.flags.looks || 0) - 1) % LOOKS.length) + LOOKS.length) % LOOKS.length];
 function addFact(S: GameState, k: string, known?: boolean, text?: Words, scale = 1) {
+  if (!text && FACTS[k] && FACTS[k].look && S.flags.looks) text = FACTS[k].t.replace(LOOKS[0], lookNow(S));
   const f = S.facts[k];
   if (/^(grass|named)-/.test(k) && !f) knowAddress(S, 2);
   if (f) {
@@ -245,6 +251,9 @@ function wholePounds(S: GameState) {
 }
 export {
   wholePounds,
+  LOOKS,
+  lookNow,
+  lookBefore,
   factSince,
   ARREST_AT,
   WARN_AT,

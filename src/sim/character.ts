@@ -36,9 +36,10 @@ function callbackLine(S: GameState, id: NpcId, m: Memory) {
 // Asks: made overnight by people who are close enough to ask, and who don't already have an ask open.
 function askDay(S: GameState, news: Said[]) {
   S.asks = S.asks || [];
-  // Asks that ran out: only a let-down if it actually reached you.
+  // Asks that ran out: only a let-down if it actually reached you. The night of its last day is when it runs out:
+  // "walk Kai home tonight" used to stay on Jaz's page the day after, then count as a let-down a night late.
   S.asks = S.asks.filter(a => {
-    if (S.day <= a.due) return true;
+    if (S.day < a.due) return true;
     if (a.heard) remember(S, a.id, 'let-me-down-when-i-asked', 2, 'talk', { t: -1.5 });
     return false;
   });
