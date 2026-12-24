@@ -122,7 +122,8 @@ const MEMS: Record<string, MemoryType> = {
   'you-paid-me-well': { t: 'You paid me well for a risk', kind: 'money' },
   'tried-to-buy-me': { t: 'Tried to buy me', kind: 'talk' },
   'trusted-me-with-a-corner': { t: 'Trusted me with a corner', kind: 'crew' },
-  'youre-working-me-into-the': { t: "You're working me into the ground", kind: 'talk' }
+  'youre-working-me-into-the': { t: "You're working me into the ground", kind: 'talk' },
+  'gives-me-paid-work': { t: 'Gives me paid work', kind: 'work' }
 };
 // Types whose words depend on details.
 Object.assign(MEMS, {

@@ -249,7 +249,6 @@ const threaten = cur(R.threaten);
 const tidyCrew = cur(R.tidyCrew);
 const tie = cur(R.tie);
 const timeSaid = cur(R.timeSaid);
-const tipBonus = cur(R.tipBonus);
 const tipFree = cur(R.tipFree);
 const tipRoom = cur(R.tipRoom);
 const tipSaid = cur(R.tipSaid);
@@ -499,7 +498,6 @@ export {
   tidyCrew,
   tie,
   timeSaid,
-  tipBonus,
   tipFree,
   tipRoom,
   tipSaid,

@@ -255,8 +255,7 @@ const SAYS_WHEN =
 // from: the day it's heard (a text sent overnight is read tomorrow); exp: when it closes, if already open.
 const tipSaid = (S: GameState, o: Opp, from?: number, exp0?: number) => {
   const exp: number = exp0 || S.day + tipOpenFor(o);
-  // o is the tip as written (OPPS): the money is said with the same bonus openTip fixes on the open tip
-  const w = fillDays(S, withBonus(S, o).tip, { until: exp, back: o.fund ? S.day + o.fund.days : null }, from);
+  const w = fillDays(S, o.tip, { until: exp, back: o.fund ? S.day + o.fund.days : null }, from);
   return [w, placeSaid(o.loc, w), SAYS_WHEN.test(w) ? '' : timeSaid(S, exp, from)].filter(Boolean).join(' ');
 };
 const tipWhere = (o: Opp, exp: number) =>
@@ -288,18 +287,12 @@ function noteTip(S: GameState, d: number) {
     if (+k < S.day - 7) delete S.tipsOn![k];
   });
 }
-// A closer friend's tip pays better. The bonus is fixed when you're told, and the words say it: Ricky's "£80, no
-// questions" used to pay £86, worked out again at the end from how close you were by then.
-function withBonus(S: GameState, o: Opp): Opp {
-  const b = tipBonus(S, o.who),
-    up = (v?: number) => (v ? Math.round(v * b) : v),
-    t = o.cash ? o.tip.replace(`£${o.cash}`, `£${up(o.cash)}`) : o.tip;
-  return { ...o, tip: t, cash: up(o.cash), lo: up(o.lo), hi: up(o.hi) };
-}
+// A tip pays what the job pays, whoever passed it on: the tipper isn't the one paying. (Tips from closer friends
+// used to pay up to 40% more, and Ricky's "£80, no questions" paid £86.) Closeness decides who thinks of you,
+// how many tips reach you, and whether they text you or wait to see you.
 function openTip(S: GameState, o: Opp, from?: number) {
   noteTip(S, from || S.day);
   const e = (from || S.day) + tipOpenFor(o);
-  o = withBonus(S, o);
   S.opps!.push({ ...o, exp: e });
   (S.oppLast = S.oppLast || {})[o.k] = e;
   return e;
@@ -372,7 +365,6 @@ function bumpInto(S: GameState, loc: PlaceId) {
 }
 
 // Someone who knows you well puts you onto the better end of a job.
-const tipBonus = (S: GameState, who: NpcId) => 1 + Math.min(T.jobs.tipBonusMax, closeness(S, who) * T.jobs.tipBonusPer);
 
 // Mark the day's lines that belong to a tip, so the night report can tell its story in one line.
 function tagTip(S: GameState, n0: number, o: Opp, part: string) {
@@ -445,7 +437,6 @@ export {
   askTip,
   dayRoll,
   bumpInto,
-  tipBonus,
   tagTip,
   foldTips
 };

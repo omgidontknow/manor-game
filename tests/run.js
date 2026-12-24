@@ -2944,6 +2944,45 @@ function main() {
     ok(said.includes('£' + open.cash), `Ricky's tip says what it pays: "${said}" pays £${open.cash}`);
   }
 
+  console.log('Tips pay what the job pays; crew value work');
+  {
+    // a closer friend's tip paid up to 40% more, though the tipper isn't the one paying
+    let M = load();
+    M.loadState({}, null, 7);
+    let S = M.S;
+    S.npc.ricky.met = true;
+    for (let i = 0; i < 12; i++) M.remember('ricky', 'we-met', 2, 'talk', { t: 1 });
+    const o = M.OPPS.find(x => x.k === 'locker');
+    M.openTip(o);
+    ok(S.opps.find(x => x.k === 'locker').cash === o.cash, 'a tip pays the same however close you are to the tipper');
+    // crew only ever remembered the bad side of work
+    M = load();
+    M.loadState({}, null, 7);
+    S = M.S;
+    S.npc.ricky.met = true;
+    S.npc.ricky.crew = true;
+    S.sel = 'high';
+    const lift = M.ACTS.high.find(a => M.labelOf(a) === 'Shoplift');
+    for (let i = 0; i < 20 && !S.npc.ricky.mem.some(m => m.k === 'gives-me-paid-work'); i++) {
+      S.area = {};
+      M.runJob(lift.def, 'ricky');
+    }
+    ok(
+      S.npc.ricky.mem.some(m => m.k === 'gives-me-paid-work'),
+      'crew remember being given paid work'
+    );
+    S.npc.ricky.mem = S.npc.ricky.mem.filter(m => m.k !== 'gives-me-paid-work');
+    S.npc.ricky.tired = S.day;
+    for (let i = 0; i < 10; i++) {
+      S.area = {};
+      M.runJob(lift.def, 'ricky');
+    }
+    ok(
+      !S.npc.ricky.mem.some(m => m.k === 'gives-me-paid-work'),
+      "work doesn't count for you once they've asked for a day off"
+    );
+  }
+
   console.log('Idle gossip is told once');
   {
     // Jaz, the only person who could reach you early on, used to repeat his one line every few nights.

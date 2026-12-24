@@ -72,8 +72,6 @@ const T = {
     tipsMax: 4,
     closePerTip: 2,
     tipCloseWeight: 0.5, // tips on the go at once; one more per this many close contacts; how much closeness tilts who tips you
-    tipBonusPer: 0.08,
-    tipBonusMax: 0.4, // tip jobs pay this much more per point of the tipper's closeness, up to the max
     tipOnAsk: 0.5, // chance someone who'll talk has a tip for you when you ask what they've heard
     tipOnBump: 0.25,
     bumpRegard: 0, // chance a day that someone who knows you (and doesn't dislike you) has a tip when you turn up where they are

@@ -243,7 +243,6 @@ export {
   tidyCrew,
   tie,
   timeSaid,
-  tipBonus,
   tipFree,
   tipRoom,
   tipSaid,

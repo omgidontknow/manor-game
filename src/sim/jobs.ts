@@ -180,6 +180,9 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
       );
     }
     if (!cid) addRep(S, j.rep || 0.3);
+    // Crew value paid work you put their way, as long as you're not working them into the ground: once they've
+    // asked for a day off, more work counts against you instead (sim/people.ts npcDay). [INVENTED]
+    else if (N(S, cid).tired == null) remember(S, cid, 'gives-me-paid-work', 0.5, 'work', { t: 0.2 });
     if (j.onWin && !j.gotIt) j.onWin(S, cid);
   } else {
     if (j.deal && s.supply > 0) s.supply--;
