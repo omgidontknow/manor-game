@@ -83,6 +83,7 @@ const NEEDS: Record<string, (...a: any[]) => boolean> = {
   expired: (S: GameState, k) => !(byName(S)[k] > S.day), // nothing of this kind still running (a burner, a solicitor…)
   running: (S: GameState, k) => byName(S)[k] > S.day,
   noOrder: (S: GameState) => !S.order,
+  orderDue: (S: GameState) => S.day >= (S.flags.orderNext ?? 0),
   onDay: (S: GameState, d) => weekdayOf(S.day) === d,
   // Bernie gives orders only to people he's done business with: you've sold him a few things
   bernieOrders: (S: GameState) => !!N(S, 'bernie').met && (S.toBernie || 0) >= T.jobs.ordersAfter,
@@ -153,6 +154,10 @@ const WORDS: Record<string, (...a: any[]) => string | number> = {
   orderAt: (S: GameState) => (S.order ? LOCS[S.order.at || 'retail'].n : ''),
   who: (S: GameState, c) => (c && c.cid ? short(c.cid) : 'You'),
   orderPay: (S: GameState) => (S.order ? money(S.order.pay) : ''),
+  orderNext: (S: GameState) => {
+    const d = S.flags.orderNext ?? S.day;
+    return dayAhead(S, d) === 'tomorrow' ? 'tomorrow' : 'on ' + dateShort(d);
+  },
   // the last day each still works (they stop working on the day stored)
   handsetPrice: () => money(T.phone.handset),
   clearPrice: () => money(T.phone.clear),
@@ -451,10 +456,14 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     for (let i = 0; i < n; i++) S.goods.push({ n: item, v: between(S, 'jobs', lo, hi), k });
   },
   newOrder: (S: GameState) => {
-    const known = ORDERS.filter(o => (S.seen || []).includes(o.at) && o.item !== S.lastOrder),
+    // never the same place twice running: a fence who sent you back to the same shop would be asking for a pattern
+    const known = ORDERS.filter(
+        o => (S.seen || []).includes(o.at) && o.item !== S.lastOrder && o.at !== S.flags.lastOrderAt
+      ),
       o = pick(S, 'jobs', known.length ? known : ORDERS.filter(o => o.at === 'retail'));
     S.order = { item: o.item, at: o.at, pay: between(S, 'jobs', ...T.jobs.orderPay), got: false };
     S.lastOrder = o.item;
+    S.flags.lastOrderAt = o.at;
     log(S, { k: 'order', item: o.item, at: o.at, pay: S.order.pay });
   },
   gotOrder: (S: GameState, c) => {
@@ -469,6 +478,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     S.earned += v;
     log(S, { k: 'orderPaid', item: o.item, pay: o.pay, by: by || null, keep: v }, 'good');
     S.order = null;
+    S.flags.orderNext = S.day + T.jobs.orderGap; // a fence's buyers come along now and then, not on demand
   },
   takeCorner: (S: GameState) => {
     const s = S,

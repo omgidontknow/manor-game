@@ -2555,6 +2555,144 @@ function main() {
     ok(M.homelessNight(true, []) === 'sofa', 'a friend you know offers his sofa');
   }
 
+  console.log('A beginner is not arrested for being met and keeping quiet');
+  {
+    // In a playtest the case hit 15 on day 8: Sully informed after one chat, refusing Webb added 3, and Bernie's
+    // orders at the retail park alone built a pattern of 9. Each of those is fixed by a rule here.
+    const M = load();
+    M.loadState({}, null, 6);
+    const S = M.S;
+    // Sully, met but hardly aware of what you do, has no grounds to inform
+    Object.assign(S.npc.sully, { met: true, aw: 1, t: 0, r: 0 });
+    for (let i = 0; i < 40; i++) {
+      S.facts.x = { w: 1, known: false, day: S.day, last: S.day + i + 1 }; // always something newer to tell
+      M.npcDay();
+    }
+    ok(!S.facts.sully, 'Sully informed with nothing to tell');
+    S.npc.sully.aw = 5;
+    for (let i = 0; i < 40 && !S.facts.sully; i++) {
+      S.facts.x = { w: 1, known: false, day: S.day, last: S.day + i + 1 }; // something newer to tell each time
+      M.npcDay();
+    }
+    ok(S.facts.sully, 'Sully informs once he has heard what you do');
+    // keeping quiet with Webb costs nothing; giving him Ray needs something to give
+    const e = M.EVENTS.webbDeal;
+    const give = e.choices.find(c => c.l === 'Give him Ray');
+    ok(!give.ok(S), 'giving Webb Ray with nothing to tell');
+    S.flags.kostasLead = S.day;
+    ok(give.ok(S), 'giving Webb Ray once you know about the van');
+    S.event = 'webbDeal';
+    const before = M.strength();
+    M.chooseEvent(e.choices.findIndex(c => c.l === 'Say nothing'));
+    ok(M.strength() === before, `keeping quiet changed the case: ${before} -> ${M.strength()}`);
+  }
+  {
+    // Linked incidents weigh by how hard the police chase that kind of job, and stop growing
+    const M = load();
+    M.loadState({}, null, 6);
+    const S = M.S;
+    const lift = M.ACTS.retail.find(a => a.def && a.def.id === 'lift').def;
+    S.sel = 'retail';
+    for (let i = 0; i < 12; i++) {
+      S.hist = [1, 2, 3].map(() => ({ a: 'lift', loc: 'retail', d: S.day, c: null }));
+      M.runJob(lift);
+    }
+    const p = S.facts['pat-lift-retail'];
+    ok(p && p.w <= 1 + M.T.jobs.patternCap, 'a shoplifting pattern weighs ' + (p && p.w));
+    ok(p && p.t.n === 4, 'the pattern says how many jobs it links: ' + (p && JSON.stringify(p.t)));
+    // a petty job's evidence counts half
+    S.facts = {};
+    const sure = Object.assign({}, lift, { ev: 5, p: 1 });
+    let k;
+    for (let i = 0; i < 30 && !k; i++) {
+      S.hist = [];
+      M.runJob(sure);
+      k = lift.facts.find(f => S.facts[f]);
+    }
+    ok(k && S.facts[k].w === M.FACTS[k].w * M.T.jobs.pettyEvidence, 'petty evidence weighs ' + (k && S.facts[k].w));
+  }
+  {
+    // Bernie's orders: a gap after each delivery, and never the same place twice running
+    const M = load();
+    M.loadState({}, null, 6);
+    const S = M.S;
+    S.seen = Object.keys(M.LOCS);
+    const ats = [];
+    for (let i = 0; i < 8; i++) {
+      M.runEffects([['newOrder']], {});
+      ats.push(S.order.at);
+      S.order.got = true;
+      M.runEffects([['deliverOrder']], {});
+      ok(!M.meets([['orderDue']]), 'Bernie has another order straight after a delivery');
+      S.day += M.T.jobs.orderGap;
+      ok(M.meets([['orderDue']]), 'Bernie has no order after the gap');
+    }
+    ok(
+      ats.every((a, i) => !i || a !== ats[i - 1]),
+      'orders at the same place twice running: ' + ats.join(' ')
+    );
+  }
+
+  console.log('A warning tells you what you can do about it');
+  {
+    // Warned to change your look, you couldn't: you hadn't heard of the description they held. The hostel showed,
+    // greyed with no reason, while you had a flat.
+    const M = load();
+    M.loadState({}, null, 8);
+    const S = M.S;
+    S.npc.jaz.met = true;
+    S.withToday = ['jaz'];
+    S.facts = { hoodie: { w: 8, known: false, day: S.day }, retailcctv: { w: 8, known: true, day: S.day } };
+    S.cash = 200;
+    let said = '';
+    for (let i = 0; i < 3 && !said; i++) {
+      S.withToday = ['jaz'];
+      M.endDay();
+      if (S.event) M.chooseEvent(0);
+      said = ((S.report && S.report.word) || []).map(w => WD(w[1])).find(t => /nearly got enough/.test(t)) || '';
+    }
+    ok(/grey hoodie/.test(said) && /solicitor/.test(said), 'the warning: ' + said);
+    ok(S.facts.hoodie && S.facts.hoodie.known, 'the description they hold is known once you are warned');
+    const look = M.actsFor('flat').find(a => /Change your look/.test(L(a)));
+    ok(look && (!look.ok || look.ok(S)), 'you can change your look after the warning: ' + (look && H(look, S)));
+    const hostel = M.actsFor('station').find(a => /hostel/.test(L(a)));
+    ok(!hostel, 'the hostel is offered while you have a home');
+    S.home = null;
+    ok(
+      M.actsFor('station').some(a => /hostel/.test(L(a))),
+      'the hostel is offered once you have no home'
+    );
+  }
+
+  console.log('Being turned down once costs nothing');
+  {
+    // Asking a Friendly Jaz to join once, and hearing no, dropped him to Neutral; the no gave a random reason.
+    let first = null,
+      second = null;
+    for (let seed = 1; seed < 80 && (first == null || second == null); seed++) {
+      const M = load();
+      M.loadState({}, null, seed);
+      const S = M.S;
+      Object.assign(S.npc.jaz, { met: true, t: 3, r: 0 });
+      const r0 = M.regard('jaz');
+      M.recruit('jaz');
+      if (S.npc.jaz.crew) continue;
+      const said1 = TX(S.today[S.today.length - 1]);
+      if (first == null) first = { drop: r0 - M.regard('jaz'), said: said1 };
+      const r1 = M.regard('jaz');
+      S.day += 2;
+      M.recruit('jaz');
+      if (S.npc.jaz.crew) continue;
+      second = { drop: r1 - M.regard('jaz'), said: TX(S.today[S.today.length - 1]) };
+    }
+    ok(first && first.drop === 0, 'a first no cost goodwill: ' + JSON.stringify(first));
+    ok(first && !/something real/.test(first.said), 'a first no: ' + (first && first.said));
+    ok(
+      second && second.drop > 0 && /push/.test(second.said),
+      'asking again within the week: ' + JSON.stringify(second)
+    );
+  }
+
   console.log('Idle gossip is told once');
   {
     // Jaz, the only person who could reach you early on, used to repeat his one line every few nights.

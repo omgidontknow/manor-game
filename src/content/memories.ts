@@ -111,6 +111,7 @@ const MEMS: Record<string, MemoryType> = {
   'asked-me-in-after-what': { t: 'Asked me in after what you did to Kai', kind: 'talk' },
   'you-brought-me-in': { t: 'You brought me in', kind: 'favour' },
   'you-pushed-me-to-join': { t: 'You pushed me to join you', kind: 'talk' },
+  'you-asked-me-to-join': { t: 'You asked me to join you', kind: 'talk' },
   'stood-up-to-you': { t: 'Stood up to you', kind: 'threat' },
   'you-threatened-me': { t: 'You threatened me', kind: 'threat' },
   'you-looked-out-for-me': { t: 'You looked out for me', kind: 'favour' },

@@ -263,7 +263,9 @@ const STORIES: StoryDef[] = [
     choices: [
       {
         l: 'Give him Ray',
-        h: "Your case shrinks. If it gets out, you're a grass",
+        // you can only give him what you know: the Thursday van at the Olympia (Ricky's word, or Kostas')
+        needs: [['flag', 'kostasLead']],
+        h: "Only if you know something worth telling. Your case shrinks. If it gets out, you're a grass",
         do: [
           ['flagSet', 'webbDeal', 1],
           ['flagSet', 'grass', 1],
@@ -275,11 +277,11 @@ const STORIES: StoryDef[] = [
       },
       {
         l: 'Say nothing',
-        h: "He'll respect it. He'll keep coming",
+        // keeping quiet isn't evidence: it costs your case nothing (it used to add 3, and restart the cold-case clock)
+        h: "He'll respect it. Your case stays as it is",
         do: [
           ['flagSet', 'webbDeal', 1],
-          ['remember', 'webb', 'kept-quiet', 2, 'talk', { r: 2 }],
-          ['noteFact', 'webb', 'DS Webb has a personal interest in your case']
+          ['remember', 'webb', 'kept-quiet', 2, 'talk', { r: 2 }]
         ],
         say: "You finish your tea. Webb smiles like he expected that. “We'll speak again.”"
       }

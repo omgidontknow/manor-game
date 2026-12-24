@@ -8,6 +8,10 @@ const T = {
   // caught doing it, plus exposeEach for every ask before.
   // A crew member the police are onto (sim/people.ts): warnHeat, when they tell you; lying low for lowDays at lowPay a
   // day, their heat falls by lowCool a night instead of 1. [INVENTED]
+  recruit: {
+    pushDays: 7, // asking again within this many days of a no is pushing, and costs goodwill; the first ask doesn't [INVENTED]
+    knowWell: 3 // below this regard, a no says they don't know you well enough
+  },
   crewWork: { dayOffAfter: 7 }, // days straight a crew member works before asking for a day off [INVENTED]
   crewHeat: { warnHeat: 6, lowDays: 3, lowPay: 20, lowCool: 3 },
   bent: {
@@ -27,7 +31,7 @@ const T = {
     watchAt: 8, // case strength at which the first signs reach you now and then
     watchOdds: 0.4,
     warnOdds: 0.8, // chance a night that the signs or a warning reach you
-    informAware: 3, // how much someone must have heard of you before they can inform on you without having met you
+    informAware: 3, // how much someone must have heard of what you do before they can inform on you, met or not
     warnNights: 2, // nights you've been warned before Webb will knock
     coldAfter: 7, // days with no new evidence before a case starts to go cold
     coldRate: 0.15, // weight each fact loses a night once it's going cold
@@ -53,6 +57,7 @@ const T = {
   },
   jobs: {
     orderPay: [90, 150] as Range,
+    orderGap: 3, // days after a delivery before Bernie has another buyer [INVENTED]
     ordersAfter: 2,
     busyOdds: 0.1,
     busyPay: 1.4,
@@ -89,7 +94,13 @@ const T = {
     crewArrestMax: 0.35,
     crewArrestPer: 0.03, // crew arrest chance per point of (place attention + their own heat)
     crewEvidenceHeat: 4, // what evidence from a crew member's job adds to their own heat (not your case)
-    repeatEvidence: 0.1 // extra chance of leaving evidence per repeat
+    repeatEvidence: 0.1, // extra chance of leaving evidence per repeat
+    // Linked incidents: a pattern starts at the job's attention, rounded (shoplifting 1, a burglary 3), and each further
+    // linked job adds patternStep, up to patternCap above where it started. (It used to start at 3 for anything and
+    // add 1 a job without limit, so Bernie's orders at the retail park alone reached 9.) [INVENTED]
+    patternStep: 0.5,
+    patternCap: 2,
+    pettyEvidence: 0.5 // evidence and patterns from a low-risk job ("nobody chases it hard") count this much [INVENTED]
   },
   perception: {
     witnessed: 1.5,

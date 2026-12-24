@@ -135,6 +135,7 @@ const ACTS = {
       l: 'Book a hostel bed for tonight',
       h: '£15. A bunk and a roof. Better than a stairwell',
       needs: [['homeless'], ['hostelFree'], ['hostelCash']],
+      hideUnless: [['homeless']], // with a home of your own it isn't offered (it used to show, greyed, with no reason)
       hint: [
         [['!hostelFree'], "You've got a bunk for tonight"],
         [['!hostelCash'], "£15 a night. You haven't got it"],
@@ -219,10 +220,11 @@ const ACTS = {
     {
       l: 'Ask Bernie for an order',
       h: 'A specific job that pays more',
-      needs: [['noOrder'], ['bernieOrders']],
+      needs: [['noOrder'], ['bernieOrders'], ['orderDue']],
       hint: [
         [['!bernieOrders'], "Bernie only gives orders to people he's done business with. Sell him a few things first"],
         [['!noOrder'], "You've already got an order from Bernie"],
+        [['!orderDue'], "Bernie's still finding his next buyer. Ask again {orderNext}"],
         [null, 'A specific job that pays more']
       ],
       do: [['newOrder']]

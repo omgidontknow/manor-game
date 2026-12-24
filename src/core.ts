@@ -211,14 +211,16 @@ const bulk = (n: number) => Math.max(0.75, 1 - 0.05 * (n - 1));
 const glut = (S: GameState): Glut =>
   bernieRate(S, 'phone') < 0.7 ? 'phone' : bernieRate(S, 'goods') < 0.7 ? 'goods' : null;
 
-function addFact(S: GameState, k: string, known?: boolean, text?: Words) {
+// scale: how much this piece of evidence counts (petty jobs' evidence counts for less).
+function addFact(S: GameState, k: string, known?: boolean, text?: Words, scale = 1) {
   const f = S.facts[k];
   if (/^(grass|named)-/.test(k) && !f) knowAddress(S, 2);
   if (f) {
-    f.w += 1;
+    f.w += scale;
     f.last = S.day;
     if (known) f.known = true;
-  } else S.facts[k] = { w: FACTS[k] ? FACTS[k].w : 3, known: !!known, day: S.day, ...(text ? { t: text } : {}) };
+  } else
+    S.facts[k] = { w: (FACTS[k] ? FACTS[k].w : 3) * scale, known: !!known, day: S.day, ...(text ? { t: text } : {}) };
 }
 // Roughly how long the police have had a fact, counted from the last time it was added to.
 const factSince = (S: GameState, k: string) => {

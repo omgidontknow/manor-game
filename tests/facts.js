@@ -260,8 +260,12 @@ function check(R_) {
     ],
     [{ k: 'landed', cash: 400 }, 'It landed. £400, like I said.'],
     [
-      { k: 'caseClosing' },
-      "Webb's nearly got enough on you. Keep your head down for a bit, change your look, and don't keep anything at the flat."
+      { k: 'caseClosing', look: 'Someone in a grey hoodie is behind the thefts', sol: true },
+      "Webb's nearly got enough on you. Keep your head down for a bit, change your look (they've got \"someone in a grey hoodie is behind the thefts\"), get a solicitor if you can, and don't keep anything at the flat."
+    ],
+    [
+      { k: 'caseClosing', look: null, sol: false },
+      "Webb's nearly got enough on you. Keep your head down for a bit and don't keep anything at the flat."
     ],
     [{ k: 'copWrites', who: 'webb' }, 'DS Marcus Webb looks up, then back down at the file. They wrote something.'],
     [{ k: 'bentFact', who: 'dunn' }, 'PC Sam Dunn told Professional Standards you paid him'],

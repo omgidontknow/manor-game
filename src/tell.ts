@@ -212,8 +212,13 @@ const TELL: Tellers = {
     f.buy
       ? `Paid ${short(f.who)} ${money(f.cash)} for ${f.buy.n} ${f.buy.item.toLowerCase()}${f.buy.n > 1 ? 's' : ''}. Bernie should pay well for them.`
       : `Paid ${short(f.who)} ${money(f.cash)} for ${f.supply ? `${f.supply} deals` : 'a share'}.`,
-  caseClosing: () =>
-    "Webb's nearly got enough on you. Keep your head down for a bit, change your look, and don't keep anything at the flat.",
+  // only the advice that applies: a look to change if they hold a description (named, so you can act on it), a
+  // solicitor if you haven't one
+  caseClosing: f =>
+    "Webb's nearly got enough on you. Keep your head down for a bit" +
+    (f.look ? `, change your look (they've got "${f.look.charAt(0).toLowerCase() + f.look.slice(1)}")` : '') +
+    (f.sol ? ', get a solicitor if you can,' : '') +
+    " and don't keep anything at the flat.",
   credit: f =>
     (f.last
       ? "Your phone's got one more day of credit."

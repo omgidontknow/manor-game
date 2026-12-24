@@ -250,18 +250,23 @@ function recruit(S: GameState, id: NpcId) {
       'good'
     );
   } else {
-    remember(S, id, 'you-pushed-me-to-join', 1, 'talk', { t: -0.5 });
+    // Asking once and hearing no costs nothing; asking again within the week is pushing, and that grates.
+    // (It used to cost goodwill every time: a Friendly Jaz went Neutral for being asked once.)
+    const asked = x.mem.some(m => /^you-(asked|pushed)-me-to-join$/.test(m.k) && S.day - m.d < T.recruit.pushDays);
+    if (asked) remember(S, id, 'you-pushed-me-to-join', 1, 'talk', { t: -0.5 });
+    else remember(S, id, 'you-asked-me-to-join', 1, 'talk', {});
+    // the no gives the real reason: they don't know you well enough yet, or they do but you're not going anywhere
     log(
       S,
       {
         k: 'recruit',
         who: id,
         yes: false,
-        said: pick(S, 'words', [
-          "Not yet. Prove you're going somewhere.",
-          "I don't know you well enough for that.",
-          "Ask me again when you've got something real."
-        ])
+        said: asked
+          ? "I said not yet. Don't push it."
+          : regard(S, id) < T.recruit.knowWell
+            ? "I don't know you well enough for that."
+            : "Not yet. Prove you're going somewhere."
       },
       'bad'
     );
@@ -511,9 +516,10 @@ function npcDay(S: GameState): Said[] {
       if (chance(S, 'people', 0.3)) inform(S, `grass-${id}`, { k: 'grassFact', who: id });
     }
   }
-  // Sully, next door, tells the police what he's noticed, if he knows of you and isn't on your side
+  // Sully tells the police what he's heard, if he isn't on your side. He needs something to tell: he must have heard
+  // enough about what you do (awareness). Having met you once isn't grounds (it used to be: day 4, after one chat).
   const sully = N(S, 'sully');
-  if ((sully.met || (sully.aw || 0) >= T.police.informAware) && regard(S, 'sully') < 4 && chance(S, 'people', 0.25))
+  if ((sully.aw || 0) >= T.police.informAware && regard(S, 'sully') < 4 && chance(S, 'people', 0.25))
     inform(S, 'sully', "An informant on the estate says you're behind the thefts");
   const pk = N(S, 'pike');
   if (pk.bribed && regard(S, 'pike') < 1 && chance(S, 'people', 0.2))

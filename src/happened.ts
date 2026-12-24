@@ -119,7 +119,7 @@ export type Happened =
   | { k: 'stashed'; n: number; left: number }
   | { k: 'moved'; into: string; cash: number; brought: boolean }
   | { k: 'paidFor'; who: NpcId; cash: number; buy: { n: number; item: string } | null; supply: number } // for goods (Bernie should pay well), deals, or a share
-  | { k: 'caseClosing' } // the case is strong enough to arrest you: a warning, with what you can do
+  | { k: 'caseClosing'; look?: string | null; sol?: boolean } // the case is strong enough to arrest you: a warning, with what you can do (the description they hold; get a solicitor)
   | { k: 'credit'; last: 0 | 1; crew: boolean; price: number } // your phone's credit: one day left, or gone
   | { k: 'phoneLine'; who: NpcId; cash: number; line: number; supply: number; handset?: boolean }
   | { k: 'staked'; who: NpcId; cash: number }

@@ -9,6 +9,7 @@ import { NPCS } from '../content/people.ts';
 import { N, keys, short } from '../state.ts';
 import { present } from './arches.ts';
 import { ARREST_AT, WARN_AT, addFact, chance, factText, log, money, pick, soldRecently, strength } from '../core.ts';
+import { FACTS } from '../content/facts.ts';
 import { trueTalk } from '../reveal.ts';
 import { knowFace } from './police.ts';
 import { remember } from './memory.ts';
@@ -273,7 +274,10 @@ function arrestNight(S: GameState, n: Night) {
     // you could do about it
     if ((S.warns || 0) < P.warnNights) {
       warned();
-      n.land.push([who, { k: 'caseClosing' }]);
+      // whoever warns you tells you the description they hold, so you can shake it off
+      const look = Object.keys(S.facts).find(k => FACTS[k] && FACTS[k].look);
+      if (look) S.facts[look].known = true;
+      n.land.push([who, { k: 'caseClosing', look: look ? FACTS[look].t : null, sol: !(S.solicitor > S.day) }]);
       return;
     }
     S.knock = S.day;

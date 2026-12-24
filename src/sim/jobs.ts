@@ -14,7 +14,7 @@ import { present } from './arches.ts';
 import { addRep } from './standing.ts';
 import { isBoss } from './boss.ts';
 import { knowAddress } from './home.ts';
-import type { Job, NpcId } from '../types.ts';
+import type { Job, NpcId, PlaceId } from '../types.ts';
 
 // Attention in proportion to the crime. A job's att is what a typical haul of it draws. For a job that takes goods,
 // part of that is the attempt (the offence itself: a shop, a person, a house) and the rest is what was taken, at
@@ -190,14 +190,26 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
   if (chance(S, 'police', Math.min(0.8, j.ev * evShare * (cid ? 0.5 : 1) + T.jobs.repeatEvidence * n))) {
     if (c) c.h += T.jobs.crewEvidenceHeat;
     else {
-      addFact(S, pick(S, 'police', j.facts));
+      // a job the menu calls "small enough that nobody chases it hard" leaves evidence that counts for less [INVENTED]
+      addFact(S, pick(S, 'police', j.facts), false, undefined, jobRisk(j) === 'low' ? T.jobs.pettyEvidence : 1);
       if (cop) knowFace(S, cop, 1);
     }
   }
   if (n >= 2) {
     if (c) c.h += T.jobs.crewEvidenceHeat / 2;
-    else addFact(S, `pat-${j.id}-${loc}`, false, { k: 'patternFact', n: n + 1, noun: j.noun!, at: loc });
+    else linkJobs(S, j, loc, n + 1);
   }
+}
+// The police link the same job at the same place into one pattern. How much it weighs follows how hard they chase
+// that kind of job; the words say how many jobs they've linked.
+function linkJobs(S: GameState, j: Job, loc: PlaceId, n: number) {
+  const k = `pat-${j.id}-${loc}`,
+    w0 = Math.max(1, Math.min(3, Math.round(j.att))),
+    step = T.jobs.patternStep * (jobRisk(j) === 'low' ? T.jobs.pettyEvidence : 1),
+    t = { k: 'patternFact' as const, n, noun: j.noun!, at: loc },
+    f = S.facts[k];
+  if (!f) S.facts[k] = { w: w0, known: false, day: S.day, t };
+  else Object.assign(f, { w: Math.min(w0 + T.jobs.patternCap, f.w + step), last: S.day, t });
 }
 
 // "Bernie or Sharon should pay about £60", naming only buyers the player can find.

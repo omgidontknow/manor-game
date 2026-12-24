@@ -143,7 +143,7 @@ const HOME_ACTS = [
   },
   {
     l: 'Lie low',
-    h: 'Stay in. Police attention on you fades faster tonight',
+    h: "Stay in. The streets cool off you faster. It won't undo what the police already have",
     needs: [['notLocked']],
     do: [
       ['set', 'low', true],
