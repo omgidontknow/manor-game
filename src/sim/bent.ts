@@ -6,7 +6,7 @@
 import type { Action, GameState, NpcId } from '../types.ts';
 import { T } from '../tuning.ts';
 import { N, regard } from '../state.ts';
-import { chance, log } from '../core.ts';
+import { chance, log, spend } from '../core.ts';
 import { remember } from './memory.ts';
 import { leave } from './arches.ts';
 
@@ -22,8 +22,7 @@ function doAsk(S: GameState, id: NpcId, a: Ask) {
   const i = ASKS.indexOf(a),
     cost = askCost(id, i),
     x = N(S, id);
-  S.cash -= cost;
-  S.spent += cost;
+  spend(S, cost);
   x.asks = (x.asks || 0) + 1;
   if (chance(S, 'police', exposeOdds(S, id, i))) {
     // Caught: he's suspended, and what he did for you is now evidence against you.

@@ -10,7 +10,7 @@ import { CORNERS, CORNER_LOC, CREWS, FIRMS } from '../content/world.ts';
 import { RACKETS } from '../content/rackets.ts';
 import { N, isOut, keys, lyingLow, regard, short } from '../state.ts';
 import { canTell } from './phone.ts';
-import { addFact, chance, dateShort, factSince, factText, heat, log, pick, tagGot } from '../core.ts';
+import { addFact, chance, dateShort, factSince, factText, heat, log, pick, tagGot, spend } from '../core.ts';
 import { SCARED, aboutYou, memLine, say, stillTrue } from '../reveal.ts';
 import { knowFace } from './police.ts';
 import { has_mem, remember, spread, trimMem } from './memory.ts';
@@ -142,8 +142,7 @@ function talk(S: GameState, id: NpcId) {
 function bung(S: GameState, id: NpcId) {
   const x = N(S, id),
     recent = x.bung && S.day - x.bung < 3;
-  S.cash -= 20;
-  S.spent += 20;
+  spend(S, 20);
   x.bung = S.day;
   remember(S, id, 'you-gave-me-money', 1, 'money', { t: recent ? 0.5 : 1 });
   log(S, { k: 'bung', who: id, said: speak(S, id, 'bung'), again: !!recent });
@@ -171,8 +170,7 @@ function favour(S: GameState, id: NpcId) {
   const f = FAVOURS[id]!;
   S.flags['favour:' + id] = S.day;
   if (f[2]) {
-    S.cash -= f[2];
-    S.spent += f[2];
+    spend(S, f[2]);
   }
   remember(S, id, 'you-helped-me-out', 2, 'favour', { t: 1.5, r: 0.5 }, { a: { did: f[3] } });
   spread(S, id, true, 'helped');
@@ -298,8 +296,7 @@ function threaten(S: GameState, id: NpcId) {
   log(S, { k: 'backsDown', who: id, said: pick(S, 'words', SCARED) }, 'bad');
 }
 function lookOutKai(S: GameState) {
-  S.cash -= 20;
-  S.spent += 20;
+  spend(S, 20);
   remember(S, 'kai', 'you-looked-out-for-me', 2, 'favour', { t: 2 });
   remember(S, 'jaz', 'you-looked-out-for-kai', 2, 'favour', { t: 1.5 });
   remember(S, 'dex', 'messed-with-my-runner', 2, 'talk', { t: -1, r: -0.5 });
@@ -307,8 +304,7 @@ function lookOutKai(S: GameState) {
   log(S, { k: 'kai' }, 'good');
 }
 function bribePike(S: GameState) {
-  S.cash -= 100;
-  S.spent += 100;
+  spend(S, 100);
   const x = N(S, 'pike');
   x.met = true;
   x.bribed = true;
@@ -342,8 +338,7 @@ function pacts(S: GameState, id: NpcId): Action[] {
       h: 'The dock gate opens for a week, and he talks',
       ok: () => S.cash >= 80,
       run: () => {
-        S.cash -= 80;
-        S.spent += 80;
+        spend(S, 80);
         S.gate = S.day + 7;
         x.met = true;
         x.bribed = true;
@@ -359,8 +354,7 @@ function pacts(S: GameState, id: NpcId): Action[] {
       h: "He'll tell you what Central are saying",
       ok: () => S.cash >= 60,
       run: () => {
-        S.cash -= 60;
-        S.spent += 60;
+        spend(S, 60);
         x.met = true;
         x.bribed = true;
         remember(S, 'dunn', 'you-paid-me', 2, 'money', { t: 1.5 });
@@ -413,8 +407,7 @@ function pacts(S: GameState, id: NpcId): Action[] {
       l: { k: 'crewLow', who: id, cash: pay, days: T.crewHeat.lowDays },
       ok: () => S.cash >= pay && !isOut(S, x),
       run: () => {
-        S.cash -= pay;
-        S.spent += pay;
+        spend(S, pay);
         x.low = S.day + T.crewHeat.lowDays;
         log(S, { k: 'crewLow', who: id, until: x.low });
       }

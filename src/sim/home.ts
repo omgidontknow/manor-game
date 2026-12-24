@@ -7,7 +7,7 @@ import { canTell } from './phone.ts';
 import { NPCS } from '../content/people.ts';
 import { HOMES } from '../content/homes.ts';
 import { N, keys, regard, short } from '../state.ts';
-import { addFact, boroOfLoc, chance, heat, log, money, pick, strength } from '../core.ts';
+import { addFact, boroOfLoc, chance, heat, log, money, pick, strength, spend } from '../core.ts';
 import { aboutYou } from '../reveal.ts';
 import { knowFace } from './police.ts';
 import { remember } from './memory.ts';
@@ -83,8 +83,7 @@ function moveTo(S: GameState, k: string) {
   const h = HOMES[k],
     from = home(S),
     up = h.rent * 2;
-  S.cash -= up;
-  S.spent += up;
+  spend(S, up);
   if (from && from.b === 'kf' && h.b !== 'kf')
     (['jaz', 'maureen', 'sully', 'kai', 'taz'] satisfies NpcId[])
       .filter(id => present(S, id) && N(S, id).met && regard(S, id) < 3)

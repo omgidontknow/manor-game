@@ -4,7 +4,7 @@ import { T } from '../tuning.ts';
 import { NPCS, RECRUIT } from '../content/people.ts';
 import { CORNERS, CORNER_LOC } from '../content/world.ts';
 import { N, isOut, npc, regard, short } from '../state.ts';
-import { addFact, between, chance, dateShort, heat, log, money } from '../core.ts';
+import { addFact, between, chance, dateShort, heat, log, money, earn, spend } from '../core.ts';
 import { has_mem, remember } from './memory.ts';
 import { firmIsYours, firmMembers } from './firm.ts';
 import { isBoss, takeOver } from './boss.ts';
@@ -209,8 +209,7 @@ function arDay(S: GameState, news: Said[]) {
     }
   }
   if (take) {
-    S.cash += take;
-    S.earned += take;
+    earn(S, take);
     log(S, { k: 'cornersTake', cash: take }, 'good');
   }
   cornerRentDay(S, news);
@@ -225,8 +224,7 @@ function cornerRentDay(S: GameState, news: Said[]) {
   }
   if (S.day < r.due) return;
   if (S.cash >= T.arches.cornerRent) {
-    S.cash -= T.arches.cornerRent;
-    S.spent += T.arches.cornerRent;
+    spend(S, T.arches.cornerRent);
     r.due += 7;
     S.ar.taxPaid = S.day;
     news.push([

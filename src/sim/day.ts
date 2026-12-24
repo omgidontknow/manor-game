@@ -20,7 +20,8 @@ import {
   money,
   pick,
   soldRecently,
-  strength
+  strength,
+  spend
 } from '../core.ts';
 import { FACTS } from '../content/facts.ts';
 import { trueTalk } from '../reveal.ts';
@@ -214,8 +215,7 @@ function endDay(S: GameState) {
 const must = (l: Said): Said => [l[0], l[1], { must: 1 }];
 function payRent(S: GameState, n: Night) {
   wholePounds(S);
-  S.cash -= n.rent;
-  S.spent += n.rent;
+  spend(S, n.rent);
 }
 function payWages(S: GameState, n: Night) {
   if (!n.rentDay) return;
@@ -224,8 +224,7 @@ function payWages(S: GameState, n: Night) {
     .forEach(id => {
       const wg = wageOf(S, id);
       if (S.cash >= wg) {
-        S.cash -= wg;
-        S.spent += wg;
+        spend(S, wg);
         remember(S, id, 'you-pay-me-on-time', 1, 'money', { t: 0.5 });
       } else {
         remember(S, id, 'you-didnt-pay-me', 2, 'talk', { t: -2 });

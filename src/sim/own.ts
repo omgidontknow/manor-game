@@ -6,7 +6,7 @@ import { NPCS } from '../content/people.ts';
 import { FIRMS } from '../content/world.ts';
 import { RACKETS } from '../content/rackets.ts';
 import { N, byName, isOut, keys, lyingLow, npc, regard, short } from '../state.ts';
-import { between, chance, heat, log, money } from '../core.ts';
+import { between, chance, heat, log, money, earn, spend } from '../core.ts';
 import { remember } from './memory.ts';
 import { cornerOf, has } from './people.ts';
 import { present, quitCrew, setRole } from './arches.ts';
@@ -231,15 +231,13 @@ function racketDay(S: GameState, news: Said[]) {
         continue;
       }
       const q = Math.round(R.qty * m);
-      S.cash -= R.cost;
-      S.spent += R.cost;
+      spend(S, R.cost);
       S.supply += q;
       notes.push({ k: 'rkSupply', racket: k, deals: q });
     }
     if (v) {
       const mine = Math.round(v * m * T.jobs.crewShare * (r.worker ? 1 : 1 - T.firms.managerShare));
-      S.cash += mine;
-      S.earned += mine;
+      earn(S, mine);
       made += mine;
     }
     const hm = m > 1 ? 0.7 : m < 1 ? 1.3 : 1;
@@ -261,8 +259,7 @@ function racketDay(S: GameState, news: Said[]) {
   if (O && O.runBy && !ownManagerDay(S, news)) return;
   if (O && O.tax && S.day >= O.taxDue! && !isBoss(S) && !firmIsYours(S, 'arches') && present(S, S.ar.boss)) {
     if (S.cash >= O.tax) {
-      S.cash -= O.tax;
-      S.spent += O.tax;
+      spend(S, O.tax);
       O.taxDue! += 7;
     } else {
       O.tax = 0;

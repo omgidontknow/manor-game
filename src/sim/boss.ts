@@ -6,7 +6,7 @@ import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { CORNERS, CREWS } from '../content/world.ts';
 import { N, keys, npc, regard, short } from '../state.ts';
-import { between, chance, heat, log, money } from '../core.ts';
+import { between, chance, heat, log, money, earn, spend } from '../core.ts';
 import { aboutYou } from '../reveal.ts';
 import { remember } from './memory.ts';
 import { has } from './people.ts';
@@ -208,9 +208,8 @@ function bossDay(S: GameState, news: Said[]) {
   let cut = Math.round(T.boss.estateCut * (0.4 + a.grip / 10) * (m ? 1 : 0.6) * (regard(S, m || 'taz') < 0 ? 0.7 : 1));
   const worked = myCorners(S).filter(k => a.work[k]).length,
     supply = worked * (a.connie ? T.boss.supplyCheap : T.boss.supply);
-  S.cash += cut - supply;
-  S.earned += cut;
-  S.spent += supply;
+  earn(S, cut);
+  spend(S, supply);
   log(S, { k: 'estateCut', cash: cut, supply }, 'good');
   if (!m && !a.flags!.noMoney) {
     a.flags!.noMoney = 1;
@@ -255,8 +254,7 @@ function bossDay(S: GameState, news: Said[]) {
   // Ray's pension.
   if (a.pension && S.day % T.money.rentEvery === 0) {
     if (S.cash >= a.pension) {
-      S.cash -= a.pension;
-      S.spent += a.pension;
+      spend(S, a.pension);
     } else {
       a.grip -= 1.5;
       if (present(S, 'lee')) remember(S, 'lee', 'stopped-paying-ray', 3, 'talk', { t: -3 });

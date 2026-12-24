@@ -8,7 +8,7 @@ import { LOCS } from '../content/places.ts';
 import { NPCS } from '../content/people.ts';
 import { FIRMS } from '../content/world.ts';
 import { N, isOut, keys, npc, regard, short } from '../state.ts';
-import { between, heat, money } from '../core.ts';
+import { between, heat, money, earn } from '../core.ts';
 import { remember } from './memory.ts';
 import { has } from './people.ts';
 import { present, setRole } from './arches.ts';
@@ -56,8 +56,7 @@ function firmDay(S: GameState, news: Said[]) {
     const b = F.boss!, // a firm that answers to you has a boss
       g = regard(S, b);
     const v = Math.round(between(S, 'firms', ...P.tribute) * (g >= 2 ? 1 : g >= 0 ? 0.8 : 0.5));
-    S.cash += v;
-    S.earned += v;
+    earn(S, v);
     F.week = (F.week || 0) + v;
     if (S.day > (F.since || 0) && (S.day - (F.since || 0)) % 7 === 0) {
       news.push(['', { k: 'tribute', who: b, cash: F.week, firm: f }, { must: 1, channel: 'line' }]);

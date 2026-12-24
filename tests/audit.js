@@ -125,6 +125,7 @@ function audit(strategyName, strategy, seed) {
       S().person = choice.person || null;
       ctx = `action ${plan.loc}: ${M.labelOf(choice.a)}`;
       M.takeAction(choice.a);
+      if (S().cash !== Math.round(S().cash)) flag('money: cash holds pennies', `${here}: ${ctx}: £${S().cash}`);
       // --- Truth: what the action said ---
       (S().today || []).slice(lines0).forEach(ln => {
         const t = M.lineText(ln),
@@ -148,6 +149,8 @@ function audit(strategyName, strategy, seed) {
     if (!rep) continue;
     const day = S().day - 1,
       where = `${strategyName} seed ${seed} day ${day}`;
+    if (S().cash !== Math.round(S().cash) || S().debt !== Math.round(S().debt || 0))
+      flag('money: cash holds pennies', `${where}: night: £${S().cash}, owed £${S().debt}`);
     // --- Truth: standing promises ---
     (S().asks || []).forEach(k => {
       if (k.due < S().day)

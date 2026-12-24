@@ -7,7 +7,7 @@ import { REPEATS, SKILL } from '../content/jobs.ts';
 import { NO_BUYER, SELL_TO } from '../content/boroughs.ts';
 import type { Buyers } from '../happened.ts';
 import { N, regard, short } from '../state.ts';
-import { addFact, between, chance, dateShort, heat, log, money, pick, reps, rnd, weekdayOf } from '../core.ts';
+import { addFact, between, chance, dateShort, heat, log, money, pick, reps, rnd, weekdayOf, earn } from '../core.ts';
 import { fam, knowFace, officerFor, searchChance } from './police.ts';
 import { remember } from './memory.ts';
 import { present } from './arches.ts';
@@ -135,8 +135,7 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
       s.supply -= u;
       const pr = j.price || [30, 40],
         v = u * between(S, 'jobs', pr[0], pr[1]) * mult;
-      s.cash += v;
-      s.earned += v;
+      earn(s, v);
       log(S, { k: 'dealt', by: cid || null, n: u, cash: v, wary }, 'good');
     } else if (j.deliver) {
       const d = j.deliver,
@@ -148,8 +147,7 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
     } // jobs whose prize isn't goods or cash, e.g. stealing to order
     else if (j.cash) {
       const v = j.cash * mult;
-      s.cash += v;
-      s.earned += v;
+      earn(s, v);
       log(S, cid ? { k: 'crewRun', by: cid, cash: v, wary } : { k: 'job', t: j.win!(S, v), wary }, 'good');
     } else {
       // what's left: a job for goods, which names them and their value

@@ -2,7 +2,7 @@
 import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { N, keys, regard, short } from '../state.ts';
-import { between, chance, dateShort, log, money } from '../core.ts';
+import { between, chance, dateShort, log, money, earn, spend } from '../core.ts';
 import { remember } from './memory.ts';
 import { has } from './people.ts';
 import { present } from './arches.ts';
@@ -36,8 +36,7 @@ function oppDeal(S: GameState, o: DealOpp): Action {
     },
     ok: (s: GameState) => s.cash >= o.stake,
     run: (s: GameState) => {
-      s.cash -= o.stake;
-      s.spent += o.stake;
+      spend(s, o.stake);
       remember(S, o.who, 'did-business-with-me', 1, 'money', { t: 0.5, r: 0.5 });
       addRep(S, o.rep || 0.5);
       if (o.buy) {
@@ -76,8 +75,7 @@ function payoutDay(S: GameState, news: Said[]) {
     if (S.day < p.d) return true;
     if (p.k) (S.oppLast = S.oppLast || {})[p.k] = S.day;
     if (chance(S, 'tips', p.p)) {
-      S.cash += p.back;
-      S.earned += p.back;
+      earn(S, p.back);
       remember(S, p.who, 'paid-you-back', 1, 'favour', { t: 0.5 });
       news.push([short(p.who), { k: 'landed', cash: p.back }, { must: 1 }]);
     } else {
@@ -111,8 +109,7 @@ function lineDay(S: GameState, news: Said[], arrest: unknown) {
   let v = 0;
   for (let i = 0; i < n; i++) v += between(S, 'jobs', P.price[0], P.price[1]);
   S.supply -= n;
-  S.cash += v;
-  S.earned += v;
+  earn(S, v);
   const grew = L.c < P.max && chance(S, 'jobs', P.grow);
   if (grew) L.c++;
   news.push(['', { k: 'phoneRang', n, cash: v, grew, out: !S.supply }, { must: 1, channel: 'line' }]);

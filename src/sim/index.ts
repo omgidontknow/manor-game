@@ -223,6 +223,8 @@ export {
   stillTrue,
   strength,
   wholePounds,
+  earn,
+  spend,
   lookNow,
   lookBefore,
   succession,

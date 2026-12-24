@@ -229,6 +229,8 @@ const stashAtHome = cur(R.stashAtHome);
 const stillTrue = cur(R.stillTrue);
 const strength = cur(R.strength);
 const wholePounds = cur(R.wholePounds);
+const earn = cur(R.earn);
+const spend = cur(R.spend);
 const lookNow = cur(R.lookNow);
 const lookBefore = cur(R.lookBefore);
 const succession = cur(R.succession);
@@ -476,6 +478,8 @@ export {
   stillTrue,
   strength,
   wholePounds,
+  earn,
+  spend,
   lookNow,
   lookBefore,
   succession,

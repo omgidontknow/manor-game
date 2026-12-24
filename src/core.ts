@@ -105,7 +105,7 @@ const migrate = (s: GameState) => {
     for (const id of keys(f)) if (!s.npc[id]) s.npc[id] = f[id];
   }
   if (s.clean) {
-    s.cash += s.clean;
+    s.cash += Math.round(s.clean);
     s.clean = 0;
   }
   if (s.npc)
@@ -239,7 +239,22 @@ const boroOfLoc = (loc: PlaceId) => (LOCS[loc] && LOCS[loc].b) || 'kf';
 function heat(S: GameState, loc: PlaceId, amount: number) {
   S.area[loc] = Math.min(20, (S.area[loc] || 0) + amount);
 }
-// Money is whole pounds when it's counted, at rent: that's all the game ever shows. Pay multipliers (×0.85 a repeat) left fractions, so £119.9999
+// All money in and out goes through these two, and is whole pounds when it lands: the game only ever shows whole
+// pounds, and pay worked out as a share (×0.85 a repeat, a crew cut) used to leave pennies the player couldn't see.
+// Each returns the pounds it actually moved.
+function earn(S: GameState, v: number) {
+  const p = Math.round(v);
+  S.cash += p;
+  S.earned += p;
+  return p;
+}
+function spend(S: GameState, v: number) {
+  const p = Math.round(v);
+  S.cash -= p;
+  S.spent += p;
+  return p;
+}
+// A backstop at rent, for older saves that already hold pennies: that's all the game ever shows. Pay multipliers (×0.85 a repeat) left fractions, so £119.9999
 // showed as £120 and came up short on £120 rent, leaving a "£0" debt that blocked moving and couldn't be paid off.
 function wholePounds(S: GameState) {
   // the pennies rounded off or on go in the day's money table, so it still adds up
@@ -250,6 +265,8 @@ function wholePounds(S: GameState) {
   S.debt = Math.round(S.debt || 0);
 }
 export {
+  earn,
+  spend,
   wholePounds,
   LOOKS,
   lookNow,

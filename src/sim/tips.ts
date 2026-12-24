@@ -5,7 +5,7 @@ import { NPCS } from '../content/people.ts';
 import { BORO_N } from '../content/world.ts';
 import { OPPS } from '../content/tips.ts';
 import { N, isOut, keys, regard, short } from '../state.ts';
-import { chance, dateShort, fillDays, log, money, pick, rnd } from '../core.ts';
+import { chance, dateShort, fillDays, log, money, pick, rnd, earn, spend } from '../core.ts';
 import { remember } from './memory.ts';
 import { locOf } from './people.ts';
 import { present } from './arches.ts';
@@ -59,14 +59,12 @@ function oppGame(S: GameState, o: GameOpp): Action {
     l: { k: 'tipGame', l: o.l, who: o.who, stake: o.stake, exp: o.exp },
     ok: (s: GameState) => s.cash >= o.stake,
     run: (s: GameState) => {
-      s.cash -= o.stake;
       if (chance(S, 'tips', o.p)) {
-        s.cash += o.win;
-        s.earned += o.win - o.stake;
+        earn(s, o.win - o.stake);
         addRep(S, 0.5);
         log(S, { k: 'cardsWon', cash: o.win - o.stake }, 'good');
       } else {
-        s.spent += o.stake;
+        spend(s, o.stake);
         log(S, { k: 'cardsLost' }, 'bad');
       }
     }

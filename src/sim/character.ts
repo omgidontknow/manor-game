@@ -9,7 +9,7 @@ import { T } from '../tuning.ts';
 import { NPCS } from '../content/people.ts';
 import { ASKS, TEXTS } from '../content/asks.ts';
 import { N, isOut, keys, regard, short } from '../state.ts';
-import { chance, dateShort, dayAgo, fillDays, log, pick } from '../core.ts';
+import { chance, dateShort, dayAgo, fillDays, log, pick, spend } from '../core.ts';
 import { memText } from '../reveal.ts';
 import { BAD, GOOD, memTop, remember } from './memory.ts';
 import { cornerOf, locOf } from './people.ts';
@@ -79,8 +79,7 @@ function askActs(S: GameState, id: NpcId): Action[] {
         ok: () => !d.cost || S.cash >= d.cost,
         run: () => {
           if (d.cost) {
-            S.cash -= d.cost;
-            S.spent += d.cost;
+            spend(S, d.cost);
           }
           remember(S, id, 'came-through-when-i-asked', 2, 'favour', { t: 1.5, r: 0.3 }, { a: { did: d.mem } });
           (d.also || []).forEach(([o, t]) => {

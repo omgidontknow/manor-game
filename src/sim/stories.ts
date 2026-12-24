@@ -7,7 +7,7 @@ import { NPCS } from '../content/people.ts';
 import { CORNERS } from '../content/world.ts';
 import { STORIES } from '../content/events.ts';
 import { N, byName, keys, npc, regard, short } from '../state.ts';
-import { addFact, chance, money, pick, strength } from '../core.ts';
+import { addFact, chance, money, pick, strength, spend } from '../core.ts';
 import { remember } from './memory.ts';
 import { has } from './people.ts';
 import { bossName, coup, leave, myCorners, present, quitCrew, setRole } from './arches.ts';
@@ -178,8 +178,7 @@ function initStories() {
       byName(S.ar)[k] += n;
     },
     spendFor: (S: GameState, path: string) => {
-      S.cash -= tuned(path);
-      S.spent += tuned(path);
+      spend(S, tuned(path));
     },
     rep: (S: GameState, n: number, loc: PlaceId) => addRep(S, n, loc),
     setRole: (S: GameState, id: NpcId, t: string) => setRole(S, id, t),
@@ -260,8 +259,7 @@ function initStories() {
     },
     dexCoup: (S: GameState, there: PlaceId) => coup(S, there),
     rentCorner: (S: GameState) => {
-      S.cash -= T.arches.cornerRent;
-      S.spent += T.arches.cornerRent;
+      spend(S, T.arches.cornerRent);
       S.ar.taxPaid = S.day;
       const k = Object.keys(CORNERS).find(k => S.ar.corners[k] === 'arches');
       if (k) {
@@ -304,8 +302,7 @@ function initStories() {
     },
     buyOffPlotter: (S: GameState) => {
       const id = S.ar.plot!.who;
-      S.cash -= 200;
-      S.spent += 200;
+      spend(S, 200);
       S.ar.plot = null;
       remember(S, id, 'bought-me-off', 2, 'money', { t: 3 });
       return { k: 'plotterBought', who: id } as Happened;

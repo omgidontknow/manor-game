@@ -2,7 +2,7 @@ import type { GameState } from '../types.ts';
 // What you have on you, counted the same way everywhere it's shown: things (an order you're holding included) and deals.
 import { T } from '../tuning.ts';
 import { N, regard } from '../state.ts';
-import { DAYN, chance, dateOf, heat, log, money } from '../core.ts';
+import { DAYN, chance, dateOf, heat, log, money, earn, spend } from '../core.ts';
 import { remember } from './memory.ts';
 import { present } from './arches.ts';
 import { firmIsYours } from './firm.ts';
@@ -74,8 +74,7 @@ function vanActs(S: GameState, id: PlaceId): Action[] {
       ok: () =>
         isThursday(S) && regard(S, 'kostas') >= T_.buyTrust && S.flags.vanBought !== S.day && S.cash >= T_.buyCost,
       run: () => {
-        S.cash -= T_.buyCost;
-        S.spent += T_.buyCost;
+        spend(S, T_.buyCost);
         S.supply += T_.buyDeals;
         S.flags.vanBought = S.day;
         remember(S, 'kostas', 'buys-off-the-van', 1, 'money', { t: 0.3 });
@@ -159,8 +158,7 @@ function vanActs(S: GameState, id: PlaceId): Action[] {
         l: { k: 'vanConnie', cash: T_.connieCash },
         run: () => {
           S.flags.vanSold = 'connie';
-          S.cash += T_.connieCash;
-          S.earned += T_.connieCash;
+          earn(S, T_.connieCash);
           remember(S, 'connie', 'sold-me-rays-van', 2, 'favour', { t: 1.5, r: 0.5 });
           S.ar.grip = Math.max(0, S.ar.grip - 1);
           log(S, { k: 'connieVan', cash: T_.connieCash }, 'good');

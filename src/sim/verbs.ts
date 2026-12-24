@@ -43,7 +43,9 @@ import {
   soldLog,
   weekdayOf,
   lookNow,
-  lookBefore
+  lookBefore,
+  earn,
+  spend
 } from '../core.ts';
 import { trueTalk } from '../reveal.ts';
 import { has_mem, remember, spread } from './memory.ts';
@@ -224,8 +226,7 @@ const fillFixed = (t: string) => fill(null as unknown as GameState, t);
 // Other modules add their own entries (sim/init.ts), so the table is open.
 const VERBS: Record<string, (...a: any[]) => unknown> = {
   hostel: (S: GameState) => {
-    S.cash -= T.homeless.hostel;
-    S.spent += T.homeless.hostel;
+    spend(S, T.homeless.hostel);
     S.hostel = S.day;
     log(S, { k: 'hostel', cash: T.homeless.hostel });
   },
@@ -240,12 +241,10 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
   },
   topUp: (S: GameState) => topUp(S),
   spend: (S: GameState, n) => {
-    S.cash -= n;
-    S.spent += n;
+    spend(S, n);
   },
   earn: (S: GameState, n) => {
-    S.cash += n;
-    S.earned += n;
+    earn(S, n);
   },
   add: (S: GameState, k, n) => {
     if (k === 'cash') return n < 0 ? VERBS.spend(S, -n) : VERBS.earn(S, n); // money counts in the day's table
@@ -376,8 +375,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     s.goods = [];
     N(S, 'bernie').met = true;
     remember(S, 'bernie', 'brings-me-good-stuff', 0.5, 'money', { t: 0.2 });
-    s.cash += t;
-    s.earned += t;
+    earn(s, t);
     s.sold += n;
     s.toBernie = (s.toBernie || 0) + n;
     s.goods = cars;
@@ -393,8 +391,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     if (forBernie(S, g)) remember(S, 'bernie', 'came-through-for-my-buyer', 1.5, 'favour', { t: 1, r: 0.5 });
     s.goods.push(...cars);
     s.sales.push({ k: g.k, d: s.day });
-    s.cash += t;
-    s.earned += t;
+    earn(s, t);
     s.sold += 1;
     soldLog(S, [g], { k: 'bernieOne', item: itemOf(g), cash: t, glut: glut(S) }, 'good');
   },
@@ -408,8 +405,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     const n = S.goods.length;
     S.goods.forEach(g => (t += g.v * 0.8));
     S.goods = cars;
-    S.cash += t;
-    S.earned += t;
+    earn(S, t);
     S.sold += n;
     N(S, 'fergal').met = true;
     remember(S, 'fergal', 'brings-me-stuff', 0.5, 'money', { t: 0.2 });
@@ -429,8 +425,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     });
     t *= bulk(n);
     S.goods = cars;
-    S.cash += t;
-    S.earned += t;
+    earn(S, t);
     S.sold += n;
     soldLog(S, soldE, { k: 'exchange', n, item: one, cash: t }, 'good');
   },
@@ -454,8 +449,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
       } else t += g.v * rate(g);
     });
     S.goods = keep;
-    S.cash += t;
-    S.earned += t;
+    earn(S, t);
     S.sold += sold.length;
     N(S, b.who).met = true;
     remember(
@@ -508,8 +502,7 @@ const VERBS: Record<string, (...a: any[]) => unknown> = {
     const o = S.order!,
       by = o.by && N(S, o.by) && N(S, o.by).crew ? o.by : null,
       v = by ? o.pay * T.jobs.crewShare : o.pay;
-    S.cash += v;
-    S.earned += v;
+    earn(S, v);
     log(S, { k: 'orderPaid', item: o.item, pay: o.pay, by: by || null, keep: v }, 'good');
     S.order = null;
     S.flags.orderNext = S.day + T.jobs.orderGap; // a fence's buyers come along now and then, not on demand
