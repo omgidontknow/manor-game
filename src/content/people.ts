@@ -212,29 +212,33 @@ const FAVOURS: Partial<Record<NpcId, FavourDef>> = {
     "Help Jaz shift his mum's furniture",
     "Takes your afternoon. He won't forget it",
     0,
-    "Helped me shift Mum's furniture"
+    "Helped me shift Mum's furniture",
+    0
   ],
-  ricky: ["Cover Ricky's bar tab", "£10. He's been inside, he's skint", 10, 'Covered my bar tab'],
-  nadia: ['Wash cars for Nadia for a shift', 'Hard graft. She respects that', 0, 'Washed cars with me for a shift'],
-  sully: ['Get Sully some food in', "£10. He's not eaten properly in days", 10, 'Got me some food in'],
-  taz: ['Keep watch while Taz deals', "He'll owe you. The estate will notice you", 0, 'Kept watch while I dealt'],
+  ricky: ["Cover Ricky's bar tab", "£10. He's been inside, he's skint", 10, 'Covered my bar tab', 7],
+  nadia: ['Wash cars for Nadia for a shift', 'Hard graft. She respects that', 0, 'Washed cars with me for a shift', 7],
+  sully: ['Get Sully some food in', "£10. He's not eaten properly in days", 10, 'Got me some food in', 3],
+  taz: ['Keep watch while Taz deals', "He'll owe you. The estate will notice you", 0, 'Kept watch while I dealt', 7],
   bernie: [
     "Mind the shop while Bernie's out",
     'He trusts very few people with the till',
     0,
-    'Minded the shop while I was out'
+    'Minded the shop while I was out',
+    7
   ],
   maureen: [
     'Help Maureen fix a broken dryer',
     "She'll tell the whole estate you're a good one",
     0,
-    'Fixed my broken dryer'
+    'Fixed my broken dryer',
+    0
   ],
   shona: [
     'Help Shona count a bag of cash',
     "She's testing whether you can be trusted",
     0,
-    'Helped me count a bag of cash'
+    'Helped me count a bag of cash',
+    0
   ]
 };
 const INTEL: Partial<Record<NpcId, string>> = {

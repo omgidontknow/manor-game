@@ -12,7 +12,7 @@ export type Offer =
   | { k: 'offerHonest'; who: NpcId }
   | { k: 'talk'; who: NpcId; met: boolean }
   | { k: 'bung'; who: NpcId; cash: number; met: boolean }
-  | { k: 'favour'; who: NpcId; met: boolean; lets: boolean } // the favour itself is content
+  | { k: 'favour'; who: NpcId; met: boolean; lets: boolean; next: number; wait: number } // the favour itself is content
   | { k: 'askHeard'; who: NpcId; met: boolean }
   | { k: 'makeRole'; who: NpcId; role: string; holder: NpcId | null } // holder: who has it now, if they're about
   | { k: 'join'; who: NpcId; met: boolean }

@@ -154,6 +154,13 @@ function PersonPage({ id }: { id: NpcId }) {
   );
 }
 
+// With nobody here, the line under a place's name doesn't name the people who usually are: the Bookies said
+// "Ricky, Nadia" while Ricky was at the Crown and Nadia at the car wash. Only the crowd ("Commuters") stays.
+const NPC_NAMES = new Set(keys(NPCS).flatMap(id => [NPCS[id].n.split(' ')[0], NPCS[id].sh || ''].filter(Boolean)));
+function nobodyHere(who: string) {
+  const left = who.split(', ').filter(w => !NPC_NAMES.has(w.split(' ').pop()!) && !NPC_NAMES.has(w.split(' ')[0]));
+  return left.length ? left.join(', ') : 'Nobody you know is here right now';
+}
 function PlacePage() {
   const l = LOCS[S.sel],
     acts = actsFor(S, S.sel),
@@ -166,7 +173,7 @@ function PlacePage() {
     <>
       <h2>{l.n}</h2>
       <Outcome />
-      {here.length ? null : <p class="who">{l.who}</p>}
+      {here.length ? null : <p class="who">{nobodyHere(l.who || '')}</p>}
       <p class="desc">
         {S.sel === homeLoc(S) && S.locked
           ? 'The locks have been changed. Your landlord wants his money.'
@@ -211,16 +218,21 @@ function PlacePage() {
               df = a.def,
               srt = df && REPEATS[df.sort || (df.deal ? 'deal' : 'theft')],
               m = srt && srt.pay ? Math.pow(T.jobs.repeatPay, Math.min(n, T.jobs.repeatPayCap)) : 1;
-            const now =
-              n && df
-                ? df.cash
-                  ? `. Pays about ${money(df.cash * m)} now`
-                  : df.lo
-                    ? `. Worth about ${money(df.lo * m)}–${money(df.hi! * m)} now`
-                    : ''
-                : '';
+            // a repeat pays less: the hint's own price becomes today's, rather than giving both ("Bernie pays £15–40 …
+            // Worth about £13–34 now")
+            const base = df ? (df.cash ? money(df.cash) : df.lo ? `${money(df.lo)}–${money(df.hi!)}` : '') : '',
+              cut = df ? (df.cash ? money(df.cash * m) : df.lo ? `${money(df.lo * m)}–${money(df.hi! * m)}` : '') : '';
+            let h0 = hintOf(a, S) || '',
+              now = '';
+            if (n && m < 1 && base) {
+              if (h0.includes(base)) h0 = h0.split(base).join(cut);
+              else now = df!.cash ? `. Pays about ${cut} now` : `. Worth about ${cut} now`;
+            }
             const h =
-              hintOf(a, S) + (n ? `. You've done this here ${n === 1 ? 'once' : n + ' times'} this week${now}` : '');
+              h0 +
+              (n
+                ? `. You've done this here ${n === 1 ? 'once' : n + ' times'} this week${m < 1 && !now ? ', so it pays less' : now}`
+                : '');
             const off = a.ok && !a.ok(S);
             return (
               <>

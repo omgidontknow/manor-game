@@ -232,8 +232,12 @@ function check(R_) {
       'Watch yourself. Word is the police know this: Tariq “Taz” Hussain named you in a police interview.'
     ],
     [
+      { k: 'patternFact', n: 3, noun: 'jobs like this', at: 'ferndale', since: 1 },
+      'Police have linked 3 jobs like this at Ferndale estate since Mon 3 Mar'
+    ],
+    [
       { k: 'patternFact', n: 3, noun: 'jobs like this', at: 'ferndale' },
-      'Police have linked 3 jobs like this at Ferndale estate this week'
+      'Police have linked 3 jobs like this at Ferndale estate'
     ],
     [{ k: 'raidFact', n: 1 }, "Police raided your home and found 1 thing that weren't yours to have"],
     [{ k: 'leftBehind', n: 1, item: 'Drill' }, 'With nowhere to keep it, you left the drill behind.'],

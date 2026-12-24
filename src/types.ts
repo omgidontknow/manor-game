@@ -247,7 +247,8 @@ export interface AskDef {
 }
 
 // A favour you can do someone: the action, its hint, what it costs, what they'll remember.
-export type FavourDef = [string, string, number, string];
+// label, hint, cost, what they remember, days before they need it again (0: a one-off, never asked twice) [INVENTED]
+export type FavourDef = [string, string, number, string, number];
 
 // A racket your firm runs every night.
 interface RacketBase {
@@ -568,6 +569,7 @@ export interface DiaryDay {
   debt: number;
   end: number;
   arrest: boolean | Arrest; // older diaries: true
+  story?: { title: string; text: string; chose: string; out: Words }; // a story put to you that night, and your answer
 }
 
 // How a memory changes what someone feels about you: trust, fear, respect.

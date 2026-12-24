@@ -110,7 +110,8 @@ const TELL: Tellers = {
       : f.ask === 'weaken'
         ? `${NPCS[f.who].n} takes the envelope. Statements go astray; exhibits get mislabelled. The case against you looks thinner.`
         : `${NPCS[f.who].n} takes the envelope without a word. Word comes back that your file's been closed: insufficient evidence.`,
-  patternFact: f => `Police have linked ${f.n} ${f.noun} at ${LOCS[f.at].n} this week`,
+  patternFact: f =>
+    `Police have linked ${f.n} ${f.noun} at ${LOCS[f.at].n}${f.since ? ` since ${dateShort(f.since)}` : ''}`,
   cornerTaken: f => `They've taken back the ${CORNERS[f.corner]}.`,
   muscleWith: f => `${short(f.who)} was with you. Mick came off worse.`,
   cornerRented: f =>

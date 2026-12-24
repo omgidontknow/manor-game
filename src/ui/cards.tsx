@@ -219,17 +219,23 @@ function Diary() {
         dl.slice(0, shown).map(d => (
           <details class="day" key={d.day}>
             <summary>
-              {dateShort(d.day)}: {d.arrest ? arrestShort(d.arrest) + '. ' : ''}earned {money(d.earned)}, spent{' '}
-              {money(d.spent)}
+              {dateShort(d.day)}: {d.arrest ? arrestShort(d.arrest) + '. ' : ''}
+              {d.story ? `${d.story.title}. ` : ''}
+              {d.arrest || d.story ? 'Earned' : 'earned'} {money(d.earned)}, spent {money(d.spent)}
               {d.repaid ? `, paid ${money(d.repaid)} off debt` : ''}, ended with {money(d.end)}
               {d.debt ? `, still owing ${money(d.debt)}` : ''}
             </summary>
             <ul>
               {d.lines.length ? (
                 d.lines.map(l => <li class={`${l.c}${l.v ? ' voiced' : ''}`}>{lineText(l)}</li>)
-              ) : (
+              ) : d.story ? null : (
                 <li class="empty">Nothing much.</li>
               )}
+              {d.story ? (
+                <li class="story">
+                  <b>{d.story.title}.</b> {d.story.text} You chose: {d.story.chose}. {words(d.story.out)}
+                </li>
+              ) : null}
               {wordList(d.word).map(w => (
                 <li class="who">
                   {w[2] === 'line'

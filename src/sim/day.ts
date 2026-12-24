@@ -112,7 +112,7 @@ const NIGHT: readonly NightSystem[] = [
   },
   {
     id: 'arrest',
-    writes: ['addr', 'cash', 'facts', 'goods', 'hs', 'knock', 'npc', 'rui', 'supply', 'warns'],
+    writes: ['addr', 'cash', 'facts', 'flags', 'goods', 'hs', 'knock', 'npc', 'rui', 'supply', 'warns'],
     run: arrestNight
   },
   { id: 'coldCase', writes: ['facts'], run: S => coldCase(S) },
@@ -352,6 +352,10 @@ function arrest(S: GameState, n: Night) {
   // they take your address only if they didn't have it, and a knock at your own door means they did
   const addr = (S.addr || 0) < T.home.arrestAddress && (n.stay || 'home') !== 'home';
   S.addr = Math.max(S.addr || 0, T.home.arrestAddress);
+  // once they've got your address, nobody warns you they're looking for it (Sully used to, the night after the knock)
+  Object.assign((S.flags.addrWarn = S.flags.addrWarn || {}), { a2: 1, a4: 1 });
+  // and nobody tells you the officer who's just arrested you knows your face now
+  S.flags.famwebb3 = 1;
   S.rui = S.day;
   n.arrest = {
     seized,

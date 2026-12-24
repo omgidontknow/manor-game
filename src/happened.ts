@@ -61,7 +61,7 @@ export type Happened =
   | { k: 'bentBurned'; who: NpcId }
   | { k: 'honestNo'; who: NpcId }
   | { k: 'bentDid'; who: NpcId; ask: 'lose' | 'weaken' | 'drop' }
-  | { k: 'patternFact'; n: number; noun: string; at: PlaceId }
+  | { k: 'patternFact'; n: number; noun: string; at: PlaceId; since?: number }
   // Story outcomes
   | { k: 'cornerTaken'; corner: string } // the Arches take a corner back
   | { k: 'muscleWith'; who: NpcId }

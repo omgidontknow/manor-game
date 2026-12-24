@@ -2599,7 +2599,10 @@ function main() {
     }
     const p = S.facts['pat-lift-retail'];
     ok(p && p.w <= 1 + M.T.jobs.patternCap, 'a shoplifting pattern weighs ' + (p && p.w));
-    ok(p && p.t.n === 4, 'the pattern says how many jobs it links: ' + (p && JSON.stringify(p.t)));
+    ok(
+      p && p.t.n === 15,
+      'the pattern says how many jobs it links, all of them since the first: ' + (p && JSON.stringify(p.t))
+    );
     // a petty job's evidence counts half
     S.facts = {};
     const sure = Object.assign({}, lift, { ev: 5, p: 1 });
@@ -2691,6 +2694,116 @@ function main() {
       second && second.drop > 0 && /push/.test(second.said),
       'asking again within the week: ' + JSON.stringify(second)
     );
+  }
+
+  console.log('What you are told matches what has happened');
+  {
+    const M = load();
+    M.loadState({}, null, 4);
+    const S = M.S;
+    // favours: a one-off is done once; a chore comes round again, and says when
+    S.npc.jaz.met = S.npc.bernie.met = true;
+    S.npc.jaz.t = S.npc.bernie.t = 4;
+    const fav = id => M.pacts(id).find(a => a.l && a.l.k === 'favour');
+    M.favour('jaz');
+    ok(fav('jaz').hide && fav('jaz').hide(S), "Jaz's mum's furniture is offered again after you've shifted it");
+    M.favour('bernie');
+    ok(
+      !(fav('bernie').ok && fav('bernie').ok(S)) && /won't need that again until/.test(H(fav('bernie'), S)),
+      'minding the shop: ' + H(fav('bernie'), S)
+    );
+    S.day += 7;
+    ok(fav('bernie').ok(S), 'Bernie needs the shop minded again a week later');
+    // a card says business, not "paid them", for money both ways
+    S.npc.bernie.mem.push({
+      id: 9001,
+      k: 'brings-me-good-stuff',
+      kind: 'money',
+      d: S.day,
+      loc: 'pawn',
+      w: 1,
+      refs: []
+    });
+    S.npc.bernie.mem.push({
+      id: 9002,
+      k: 'brings-me-good-stuff',
+      kind: 'money',
+      d: S.day,
+      loc: 'pawn',
+      w: 1,
+      refs: []
+    });
+    ok(
+      !/paid them/.test(M.memPattern('bernie')),
+      'selling to Bernie twice reads as paying him: ' + M.memPattern('bernie')
+    );
+    // Bernie's prices in words, not percentages
+    const sell = M.actsFor('pawn').find(a => /Sell everything/.test(L(a)));
+    S.goods = [{ n: 'Phone', k: 'phone', v: 30 }];
+    ok(!/%/.test(H(sell, S).replace(/less \d+% for taking the lot/, '')), 'Bernie quotes percentages: ' + H(sell, S));
+    // rent comes out of your cash: the flat says so
+    S.goods = [];
+    const pay = M.actsFor(M.homeLoc()).find(a => /Pay the landlord/.test(L(a)));
+    ok(pay && /rent comes out of your cash/.test(H(pay, S)), 'rent: ' + (pay && H(pay, S)));
+  }
+  {
+    // after an arrest at home, nobody warns you they're asking which door is yours, or that Webb knows your face
+    let said = [];
+    for (let seed = 1; seed < 40 && !said.length; seed++) {
+      const M = load();
+      M.loadState({}, null, seed);
+      const S = M.S;
+      S.npc.sully.met = true;
+      S.facts = { hoodie: { w: 14, known: true, day: S.day }, retailcctv: { w: 14, known: true, day: S.day } };
+      S.warns = 9;
+      S.knock = S.day;
+      for (let i = 0; i < 3 && !S.diary?.some(d => d.arrest); i++) {
+        M.endDay();
+        if (S.event) M.chooseEvent(S.event === 'webbDeal' ? 1 : 0);
+      }
+      const d = (S.diary || []).find(d => d.arrest);
+      if (!d) continue;
+      M.endDay();
+      said = (S.diary || [])
+        .filter(x => x.day >= d.day)
+        .flatMap(x => [].concat(...[x.word].map(w => (Array.isArray(w) && Array.isArray(w[0]) ? w : [w]))))
+        .filter(Boolean)
+        .map(w => WD(w[1]));
+      said.push('(arrested)');
+    }
+    ok(said.length, 'no arrest came');
+    ok(
+      !said.some(t => /which door|knows your face now/.test(t)),
+      'stale after an arrest: ' + said.filter(t => /which door|face/.test(t))
+    );
+  }
+  {
+    // linked jobs say how many and since when, counted over the whole stretch
+    const M = load();
+    M.loadState({}, null, 5);
+    const S = M.S;
+    S.sel = 'retail';
+    const j = M.actsFor('retail').find(a => a.def && a.def.noun).def;
+    for (const d of [1, 2, 3, 8, 9]) {
+      S.day = d;
+      M.runJob(j);
+    }
+    const f = Object.keys(S.facts).find(k => /^pat-/.test(k));
+    const t = f ? WD(S.facts[f].t) : '';
+    ok(/linked 5 .* since /.test(t) && !/this week/.test(t), 'linked jobs: ' + t);
+  }
+  {
+    // a story you answered stays in History
+    const M = load();
+    M.loadState({}, null, 6);
+    const S = M.S;
+    M.endDay();
+    S.event = Object.keys(M.EVENTS || {})[0] || S.event;
+    ok(S.event, 'no story to answer');
+    if (S.event) {
+      M.chooseEvent(0);
+      ok(S.diary[0].story && S.diary[0].story.chose, 'the story and your answer are kept in History');
+    }
   }
 
   console.log('Idle gossip is told once');

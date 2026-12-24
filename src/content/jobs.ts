@@ -361,7 +361,7 @@ const ACTS = {
         facts: ['laundrette', 'hoodie'],
         noun: 'laundrette robberies',
         win: 'Emptied the change machine and the till while Maureen was out the back. {cash} in coins and fivers.',
-        fail: "Maureen came back in before you got the till open. You walked out like you'd come for a service wash.",
+        fail: "Maureen came out from the back before you got the till open. You walked out like you'd come for a service wash.",
         onWin: [
           [
             'ifSelf',

@@ -122,7 +122,10 @@ function Report() {
             ? 'A decent day.'
             : r.end < r.start
               ? 'Down on the day.'
-              : 'Nothing gained, nothing lost.'}
+              : r.goods
+                ? // night 1 used to say "nothing gained" with £16 of goods in your pockets
+                  'No cash in yet, but you’ve goods to sell.'
+                : 'Nothing gained, nothing lost.'}
       </p>
       <div class="rcards" id="rCards" onScroll={seen}>
         {cards}

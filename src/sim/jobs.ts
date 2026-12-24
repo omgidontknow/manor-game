@@ -206,8 +206,19 @@ function linkJobs(S: GameState, j: Job, loc: PlaceId, n: number) {
   const k = `pat-${j.id}-${loc}`,
     w0 = Math.max(1, Math.min(3, Math.round(j.att))),
     step = T.jobs.patternStep * (jobRisk(j) === 'low' ? T.jobs.pettyEvidence : 1),
-    t = { k: 'patternFact' as const, n, noun: j.noun!, at: loc },
-    f = S.facts[k];
+    f = S.facts[k],
+    // the words count every linked job since the first, and say since when: "this week" was read out at an arrest
+    // about jobs spread over a fortnight
+    t = {
+      k: 'patternFact' as const,
+      n: f && f.t && typeof f.t === 'object' && 'n' in f.t ? (f.t.n as number) + 1 : n,
+      noun: j.noun!,
+      at: loc,
+      since:
+        f && f.t && typeof f.t === 'object' && 'since' in f.t
+          ? (f.t.since as number)
+          : Math.min(...S.hist.filter(h => h.a === j.id && h.loc === loc && S.day - h.d < 7).map(h => h.d), S.day)
+    };
   if (!f) S.facts[k] = { w: w0, known: false, day: S.day, t };
   else Object.assign(f, { w: Math.min(w0 + T.jobs.patternCap, f.w + step), last: S.day, t });
 }

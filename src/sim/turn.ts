@@ -71,8 +71,13 @@ function chooseEvent(S: GameState, i: number) {
   const e = EVENTS[S.event!],
     c = e && e.choices[i];
   if (!c || (c.ok && !c.ok(S))) return null;
+  // kept in History with that night, so you can look back at what was put to you and what you said
+  const title = typeof e.title === 'function' ? e.title(S) : e.title,
+    text = e.text(S);
   const out = c.run(S);
   S.event = null;
+  const d = (S.diary || [])[0];
+  if (d) d.story = { title, text, chose: c.l, out };
   return out;
 }
 export { onceADay, doneToday, takeAction, dayOver, crewCanWork, dayDone, chooseEvent };

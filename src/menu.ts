@@ -46,7 +46,14 @@ const MENU: Menus = {
   }),
   favour: o => ({
     l: FAVOURS[o.who]![0],
-    h: met(o.met, o.lets ? FAVOURS[o.who]![1] : `${short(o.who)} doesn't know you well enough to take your help yet`)
+    h: met(
+      o.met,
+      !o.lets
+        ? `${short(o.who)} doesn't know you well enough to take your help yet`
+        : o.wait > 0
+          ? `${short(o.who)} won't need that again until ${o.wait === 1 ? 'tomorrow' : dateShort(o.next)}`
+          : FAVOURS[o.who]![1]
+    )
   }),
   askHeard: o => ({
     l: `Ask ${short(o.who)} what they've heard`,

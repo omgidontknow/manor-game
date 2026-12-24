@@ -137,7 +137,13 @@ function memLine(S: GameState, id: NpcId, m: Memory, noDay?: boolean | number | 
   if (m.soft) t += '. Partly forgiven';
   return t + '.';
 }
-const VERB: Record<string, string> = { threat: 'threatened them', money: 'paid them', favour: 'done them a favour' };
+// 'money' memories run both ways (he paid you for goods, you paid him to drive), so they're business, not "paid them":
+// Bernie's card said you'd paid him twice when he'd bought from you twice
+const VERB: Record<string, string> = {
+  threat: 'threatened them',
+  money: 'done business with them',
+  favour: 'done them a favour'
+};
 function memPattern(S: GameState, id: NpcId, skipAct?: number) {
   const c = memTally(S, id, skipAct);
   const t = Object.entries(c)

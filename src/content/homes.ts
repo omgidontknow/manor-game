@@ -137,7 +137,7 @@ const HOME_ACTS = [
     needs: [['inDebt'], ['cash', 0.01]],
     hint: [
       [['inDebt'], 'You owe {debt}{lockedNote}'],
-      [null, "You don't owe anything"]
+      [null, "You don't owe anything. Your {rentNext}"]
     ],
     do: [['payLandlord']]
   },

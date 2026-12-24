@@ -192,6 +192,9 @@ function homeDay(S: GameState, news: Said[]) {
   const nb = present(S, h.neighbour) && canTell(S, h.neighbour) ? short(h.neighbour) : 'A neighbour',
     w = (S.flags.addrWarn = S.flags.addrWarn || {});
   const ready = S.addr >= T.home.raidAddress && strength(S) >= T.home.raidCase;
+  // a warning that's already been overtaken isn't given: if they've got as far as watching your door, nobody
+  // tells you they're still asking which one it is
+  if (S.addr >= 4 && !w.a2) w.a2 = 1;
   if (S.addr >= 2 && !w.a2) {
     w.a2 = 1;
     aboutYou(news, [nb, "Pike was asking which door's yours. I said I didn't know. Someone else will."], {

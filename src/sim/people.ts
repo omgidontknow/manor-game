@@ -158,8 +158,18 @@ const daysKnown = (S: GameState, id: NpcId) =>
   ).size + (Object.keys(N(S, id).gist || {}).length ? 1 : 0);
 const letsYouHelp = (S: GameState, id: NpcId) =>
   N(S, id).met && (daysKnown(S, id) >= T.character.helpAfterDays || regard(S, id) >= T.character.helpOnRegard);
+// A favour is something they need doing, not a button: a one-off (Jaz's mum's furniture) is done once, and a chore
+// (minding the shop) comes round again after some days. It used to be offered again the same evening.
+const favourDone = (S: GameState, id: NpcId): number | undefined => S.flags['favour:' + id];
+const favourNext = (S: GameState, id: NpcId): number | null => {
+  const d = favourDone(S, id);
+  if (d == null) return S.day;
+  const gap = FAVOURS[id]![4];
+  return gap ? d + gap : null;
+};
 function favour(S: GameState, id: NpcId) {
   const f = FAVOURS[id]!;
+  S.flags['favour:' + id] = S.day;
   if (f[2]) {
     S.cash -= f[2];
     S.spent += f[2];
@@ -373,9 +383,16 @@ function pacts(S: GameState, id: NpcId): Action[] {
   });
   if (FAVOURS[id])
     A.push({
-      l: { k: 'favour', who: id, met: !!x.met, lets: !!letsYouHelp(S, id) },
-      once: 'favour:' + id,
-      ok: () => letsYouHelp(S, id) && S.cash >= FAVOURS[id]![2],
+      l: {
+        k: 'favour',
+        who: id,
+        met: !!x.met,
+        lets: !!letsYouHelp(S, id),
+        next: favourNext(S, id) ?? 0,
+        wait: (favourNext(S, id) ?? 0) - S.day
+      },
+      hide: (s: GameState) => favourNext(s, id) == null,
+      ok: () => letsYouHelp(S, id) && S.cash >= FAVOURS[id]![2] && S.day >= favourNext(S, id)!,
       run: () => favour(S, id)
     });
   if (id === 'kai')

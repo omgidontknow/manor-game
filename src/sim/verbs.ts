@@ -135,6 +135,22 @@ const WEEKDAY_WORDS = {
   }
 };
 // Other modules add their own entries (sim/init.ts), so the table is open.
+// Bernie's prices this week, against what things usually fetch: "100% for phones" meant nothing to a new player.
+const rateWord = (r: number) =>
+  r >= 1.15
+    ? 'well over the odds'
+    : r > 1.03
+      ? 'a bit over the odds'
+      : r >= 0.97
+        ? 'the going rate'
+        : r >= 0.85
+          ? 'a bit under the going rate'
+          : 'well under the going rate';
+function bernieRates(S: GameState) {
+  const p = rateWord(bernieRate(S, 'phone')),
+    g = rateWord(bernieRate(S, 'goods'));
+  return p === g ? `Paying ${p} for everything this week` : `Paying ${p} for phones and ${g} for other goods this week`;
+}
 const WORDS: Record<string, (...a: any[]) => string | number> = {
   ...WEEKDAY_WORDS,
   cash: (S: GameState, c) => money(c.cash),
@@ -154,6 +170,12 @@ const WORDS: Record<string, (...a: any[]) => string | number> = {
   orderAt: (S: GameState) => (S.order ? LOCS[S.order.at || 'retail'].n : ''),
   who: (S: GameState, c) => (c && c.cid ? short(c.cid) : 'You'),
   orderPay: (S: GameState) => (S.order ? money(S.order.pay) : ''),
+  // rent isn't paid at the landlord's: it comes out of your cash on rent night, and the hint says so
+  rentNext: (S: GameState) => {
+    const d = Math.ceil(S.day / 7) * 7;
+    const h = home(S);
+    return `${h ? money(h.rent) + ' ' : ''}rent comes out of your cash ${d === S.day ? 'tonight' : dayAhead(S, d) === 'tomorrow' ? 'tomorrow night' : 'on ' + dateShort(d)}`;
+  },
   orderNext: (S: GameState) => {
     const d = S.flags.orderNext ?? S.day;
     return dayAhead(S, d) === 'tomorrow' ? 'tomorrow' : 'on ' + dateShort(d);
@@ -181,7 +203,7 @@ const WORDS: Record<string, (...a: any[]) => string | number> = {
     `Pays about ${Math.round(exRate(S, 'phone') * 100)}% for phones and ${Math.round(exRate(S, 'goods') * 100)}% for goods. Bernie never hears about it`,
   bernieRates: (S: GameState) => {
     const s = S;
-    return `${s.goods.some(g => forBernie(S, g)) ? `Includes what his buyer wants, at the agreed ${money(s.goods.filter(g => forBernie(S, g)).reduce((a, g) => a + g.pay!, 0))}. ` : ''}Paying about ${Math.round(bernieRate(S, 'phone') * 100)}% for phones and ${Math.round(bernieRate(S, 'goods') * 100)}% for other goods this week${s.goods.length > 1 ? `, minus ${Math.round((1 - bulk(s.goods.length)) * 100)}% for taking the lot` : ''}`;
+    return `${s.goods.some(g => forBernie(S, g)) ? `Includes what his buyer wants, at the agreed ${money(s.goods.filter(g => forBernie(S, g)).reduce((a, g) => a + g.pay!, 0))}. ` : ''}${bernieRates(S)}${s.goods.length > 1 ? `, less ${Math.round((1 - bulk(s.goods.length)) * 100)}% for taking the lot` : ''}`;
   }
 };
 const fill = (S: GameState, t: string, c?: Record<string, unknown>) =>
