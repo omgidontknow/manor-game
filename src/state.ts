@@ -1,6 +1,7 @@
 // The few ways of reading a person that content needs (each is given the state). Content may use these
 // without importing the rules.
 import { NPCS } from './content/people.ts';
+import { COPHE, PRONOUN } from './content/world.ts';
 import type { BossId, GameState, Npc, NpcId, NpcState } from './types.ts';
 
 const N = (S: GameState, id: NpcId): NpcState => S.npc[id];
@@ -24,4 +25,12 @@ const npc = (b: BossId): NpcId => {
   return b;
 };
 const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[];
-export { N, byName, isNpc, keys, npc, isOut, lyingLow, short, regard };
+// A person's pronoun, in its forms: from the content, never guessed ("Ask Bernie what they've heard").
+type Pro = { they: string; them: string; their: string; theyve: string };
+const PRO: Record<string, Pro> = {
+  he: { they: 'he', them: 'him', their: 'his', theyve: "he's" },
+  she: { they: 'she', them: 'her', their: 'her', theyve: "she's" },
+  they: { they: 'they', them: 'them', their: 'their', theyve: "they've" }
+};
+const pro = (id: NpcId): Pro => PRO[PRONOUN[id] || COPHE[id] || 'they'];
+export { N, byName, isNpc, keys, npc, isOut, lyingLow, short, regard, pro };

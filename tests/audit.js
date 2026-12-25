@@ -26,10 +26,10 @@ const flag = (rule, ex) => {
 // Truth checks (backlog 74): what the player is told, against the game. Rules named "truth:" fail --strict, except
 // those in TRUTH_PENDING: reported, but not failing until the backlog item that fixes them lands.
 const TRUTH_PENDING = new Set([
-  'truth: a hint claims you have done a job you never have', // backlog 71
   'truth: greyed with no reason given' // backlog 76
 ]);
-const PAST = /done this before|know how this goes|same run as last time|as last time|you know the drill/i;
+const PAST =
+  /done this before|know how this goes|same run as last time|as last time|you know the drill|done this here/i;
 const REASON =
   /need|can't|cannot|won't|wont|until|only|first|short|enough|\bno\b|\bnot\b|don't|closed|full|done for today|already|too |meet them|nobody|none|nothing|after|before|when|without|unless|if you|ask|isn't|aren't|wait|open|tomorrow|tonight|on \w+day|trust|go to|goes to|is for|are for|yet|need to|have to|got to/i;
 // how long something took: "all afternoon" said of a morning's work
@@ -106,7 +106,15 @@ function audit(strategyName, strategy, seed) {
       }
       const l = M.labelOf(o.a),
         idOf = o.a.id || (o.a.def && o.a.def.id);
-      if (PAST.test(h) && idOf && !S().hist.some(x => x.a === idOf))
+      // practice words against the practice count itself (by sort of crime), and never "this" job unless you have
+      if (
+        o.a.skill &&
+        /sort of job/.test(h) &&
+        /You've done this sort|know how this sort|good at this sort|in your sleep/.test(h) !==
+          !!(S().skill || {})[o.a.skill]
+      )
+        flag('truth: a hint claims you have done a job you never have', `${here}: ${l}: ${h}`);
+      if (PAST.test(h) && idOf && !S().hist.some(x => x.a === idOf && !x.c))
         flag('truth: a hint claims you have done a job you never have', `${here}: ${l}: ${h}`);
       if (o.a.ok && !o.a.ok(S()) && !(o.a.hide && o.a.hide(S())) && !REASON.test(h))
         flag('truth: greyed with no reason given', `${here}: ${l}: ${h || '(no hint)'}`);

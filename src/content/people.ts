@@ -226,7 +226,7 @@ const FAVOURS: Partial<Record<NpcId, FavourDef>> = {
   taz: ['Keep watch while Taz deals', "He'll owe you. The estate will notice you", 0, 'Kept watch while I dealt', 7],
   bernie: [
     "Mind the shop while Bernie's out",
-    'He trusts very few people with the till',
+    "He's trusting you with the till. Not many get that",
     0,
     'Minded the shop while I was out',
     7

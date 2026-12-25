@@ -230,25 +230,18 @@ function PlacePage() {
               ((a.ok && !a.ok(S)) || (S.slot >= 3 && !a.free)) &&
               !(a.def && phone && crew.length && !(a.ok && !a.ok(S))) // crew can still go
           ).map(({ a, i }) => {
+            // The hint already gives today's price (menu.ts hintOf scales it by the pay multiplier); this adds why.
+            // Crew jobs count as repeats too, so it doesn't say "you've done this" when your crew did.
             const n = a.id ? reps(S, a.id, S.sel) : 0,
               df = a.def,
               srt = df && REPEATS[df.sort || (df.deal ? 'deal' : 'theft')],
-              m = srt && srt.pay ? Math.pow(T.jobs.repeatPay, Math.min(n, T.jobs.repeatPayCap)) : 1;
-            // a repeat pays less: the hint's own price becomes today's, rather than giving both ("Bernie pays £15–40 …
-            // Worth about £13–34 now")
-            const base = df ? (df.cash ? money(df.cash) : df.lo ? `${money(df.lo)}–${money(df.hi!)}` : '') : '',
-              cut = df ? (df.cash ? money(df.cash * m) : df.lo ? `${money(df.lo * m)}–${money(df.hi! * m)}` : '') : '';
-            let h0 = hintOf(a, S) || '',
-              now = '';
-            if (n && m < 1 && base) {
-              if (h0.includes(base)) h0 = h0.split(base).join(cut);
-              else now = df!.cash ? `. Pays about ${cut} now` : `. Worth about ${cut} now`;
-            }
-            const h =
-              h0 +
-              (n
-                ? `. You've done this here ${n === 1 ? 'once' : n + ' times'} this week${m < 1 && !now ? ', so it pays less' : now}`
-                : '');
+              less = !!(srt && srt.pay),
+              crewToo = !!a.id && S.hist.some(h => h.a === a.id && h.loc === S.sel && S.day - h.d < 7 && h.c),
+              h =
+                (hintOf(a, S) || '') +
+                (n
+                  ? `. Done here ${n === 1 ? 'once' : n + ' times'} this week${crewToo ? ', you and your crew' : ''}${less ? ', so it pays less' : ''}`
+                  : '');
             const off = a.ok && !a.ok(S);
             return (
               <>

@@ -49,7 +49,7 @@ const REPEATS: Record<string, { say: string; failSay?: string; odds: number; pay
     odds: 1,
     pay: 1
   }, // a shop, a person, a car park: the victim learns
-  errand: { say: 'Same run as last time. Someone could start noticing the routine.', odds: 0, pay: 0 }, // work for a firm: no victim, just a pattern
+  errand: { say: 'A lot of these runs this week. Someone could start noticing the routine.', odds: 0, pay: 0 }, // work for a firm: no victim, just a pattern
   deal: {
     say: 'These customers have been sold to a lot this week.',
     failSay: 'Selling here this often made you easier to spot. You sold nothing and moved on.',

@@ -4,7 +4,7 @@ import { NPCS, FAVOURS, ROLE_AFTER } from './content/people.ts';
 import { LOCS } from './content/places.ts';
 import { CORNERS } from './content/world.ts';
 import { RACKETS } from './content/rackets.ts';
-import { short } from './state.ts';
+import { pro, short } from './state.ts';
 import { dateShort, money, theItem, weekdayOf } from './words.ts';
 import { words } from './tell.ts';
 import { skillStage } from './sim/jobs.ts';
@@ -56,8 +56,13 @@ const MENU: Menus = {
     )
   }),
   askHeard: o => ({
-    l: `Ask ${short(o.who)} what they've heard`,
-    h: met(o.met, 'They need to trust you, or fear you')
+    l: `Ask ${short(o.who)} what ${pro(o.who).theyve} heard`,
+    h: met(
+      o.met,
+      pro(o.who).they === 'they'
+        ? 'They need to trust you, or fear you'
+        : `${pro(o.who).they === 'he' ? 'He' : 'She'} needs to trust you, or fear you`
+    )
   }),
   makeRole: o => ({
     l: `Make ${short(o.who)} your ${o.role}`,
@@ -163,12 +168,14 @@ const labelOf = (a: Pick<Action, 'l'>) => labelText(a.l);
 // A job's hint ends with how hard the police chase that sort of thing, when it's little or a lot (sim/jobs.ts jobRisk),
 // and how practised you are at that sort of crime (skillStage).
 // How practice reads on a job's hint, stage by stage (stage 0: never done it; sim/jobs.ts skillStage).
+// Practice counts by sort of crime, not by job (lifting a top-up card is shoplifting), so the words say so: "You've
+// done this before" was shown on jobs never done, after other jobs of the same sort.
 const SKILL_SAY = [
-  "You've never done this",
-  "You've done this before",
-  'You know how this goes',
-  "You're good at this",
-  'You could do this in your sleep'
+  "You've never done this sort of job",
+  "You've done this sort of job before",
+  'You know how this sort of job goes',
+  "You're good at this sort of job",
+  'You could do this sort of job in your sleep'
 ];
 const RISK = { low: 'Small enough that nobody chases it hard', high: 'The police take this sort of thing seriously' };
 // A job's price range, as the job would pay it now: the hint's "£15–40" scaled by the same multiplier the pay uses.

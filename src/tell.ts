@@ -5,10 +5,10 @@ import { LOCS } from './content/places.ts';
 import { COPHE, CORNERS, FIRMS } from './content/world.ts';
 import { RACKETS } from './content/rackets.ts';
 import { BUYERS } from './content/boroughs.ts';
-import { short } from './state.ts';
+import { short, pro } from './state.ts';
 import { dateShort, daysAgo, money, theItem, weekdayOf } from './words.ts';
 import type { Buyers, Happened, Glut, Item } from './happened.ts';
-import type { Arrest, BossId, LogLine, NpcId, Words } from './types.ts';
+import type { Arrest, BossId, LogLine, NpcId, PlaceId, Words } from './types.ts';
 
 type Tellers = { [K in Happened['k']]: (f: Extract<Happened, { k: K }>) => string };
 
@@ -64,7 +64,8 @@ const TELL: Tellers = {
   reidTalk: f => `PC Reid: “${f.said}” She's memorising your face.`,
   talk: f => q(f.who, f.said),
   bung: f => `You slipped ${short(f.who)} £20. ${q(f.who, f.said)}${f.again ? " They're starting to expect it." : ''}`,
-  helped: f => `${f.did}. ${q(f.who, f.said)}`,
+  // not the action's own label again ("Help Jaz shift his mum's furniture." under the button that said so)
+  helped: f => `You helped ${short(f.who)} out. ${q(f.who, f.said)}`,
   noTell: f => q(f.who, 'Why would I tell you anything?'),
   jazSully: () => "Jaz: “Sully's been talking to PC Reid about you. I'm sorry, mate.”",
   policeKnow: f =>
@@ -94,7 +95,8 @@ const TELL: Tellers = {
   askAroundOld: () => "Nobody's heard anything you haven't already. What the police have on you, you know.",
   pikeKnows: f => `Heard Pike talking. They know this: ${known(f.knows)}.`,
   crawling: f => `${LOCS[f.at].n}'s crawling with police. Someone's been taking the mick there.`,
-  askingAfter: f => `${short(f.who)} was asking after you at ${LOCS[f.at].n}.`,
+  // not "was asking after you": it came the night you'd first met them
+  askingAfter: f => `${short(f.who)} wants a word. Find ${pro(f.who).them} at ${LOCS[f.at].n}.`,
   grassFact: f => `${NPCS[f.who].n} has been talking to the police about you`,
   namedFact: f => `${NPCS[f.who].n} named you in a police interview`,
   crewTired: f => `“That's ${f.days} days straight. I need a day off, yeah? Give me one and I'm all yours.”`,
@@ -263,9 +265,9 @@ const TELL: Tellers = {
     `Bernie paid ${money(f.pay)} for the ${f.item}.${f.by ? ` ${short(f.by)} took a cut for getting it: you keep ${money(f.keep)}.` : ''}`,
   barlowBlind: () => 'Sgt Barlow looks straight through you. Money well spent.',
   searched: f =>
-    `On your way into ${LOCS[f.at].n}, ${NPCS[f.cop].n} stopped and searched you. ${cap(COPHE[f.cop] || 'they')} took the ${carried(f.what.items, f.what.deals)} you were carrying, and the job's off. ${f.fake ? "Your fake ID held: the name on the file isn't yours." : 'Your details are on file now.'}`,
+    `${where(f)}, ${NPCS[f.cop].n} stopped and searched you. ${cap(COPHE[f.cop] || 'they')} took the ${carried(f.what.items, f.what.deals)} you were carrying, and the job's off. ${f.fake ? "Your fake ID held: the name on the file isn't yours." : f.filed ? 'They already had your details on file.' : 'Your details are on file now.'}`,
   searchedClean: f =>
-    `On your way into ${LOCS[f.at].n}, ${NPCS[f.cop].n} stopped and searched you. Nothing on you, so ${COPHE[f.cop] || 'they'} let you go after a good look at your face. The job's off: too many eyes on you here today.`,
+    `${where(f)}, ${NPCS[f.cop].n} stopped and searched you. Nothing on you, so ${COPHE[f.cop] || 'they'} let you go after a good look at your face. The job's off.`,
   crewLifted: f =>
     `${short(f.who)} got lifted by the police at ${LOCS[f.at].n}. They'll be out of action for three days.`,
   dealt: f =>
@@ -357,6 +359,9 @@ const saidIn = (l: Pick<LogLine, 'f' | 't' | 'vq'>) => {
 };
 
 // An arrest, as the night report tells it: where they found you, what they took, what Webb put to you, what it costs you.
+// Where a search happened: on the way in, or where you'd already been all day.
+const where = (f: { at: PlaceId; there?: boolean }) =>
+  f.there ? `At ${LOCS[f.at].n}` : `On your way into ${LOCS[f.at].n}`;
 const n_ = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const FOUND: Record<NonNullable<Arrest['from']>, string> = {
   home: 'DS Webb knocked at 5am.',

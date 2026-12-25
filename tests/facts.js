@@ -126,7 +126,7 @@ function check(R_) {
       { k: 'crawling', at: 'station' },
       "Kilnfield station's crawling with police. Someone's been taking the mick there."
     ],
-    [{ k: 'askingAfter', who: 'nadia', at: 'crown' }, 'Nadia was asking after you at The Crown.'],
+    [{ k: 'askingAfter', who: 'nadia', at: 'crown' }, 'Nadia wants a word. Find her at The Crown.'],
     [{ k: 'grassFact', who: 'ricky' }, 'Ricky Doyle has been talking to the police about you'],
     [{ k: 'namedFact', who: 'sully' }, 'Sean “Sully” Sullivan named you in a police interview'],
     [{ k: 'cornerTaken', corner }, "They've taken back the North Tower corner."],

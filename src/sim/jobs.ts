@@ -66,7 +66,10 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
   s.hist.push({ a: j.id, loc, d: s.day, c: cid || null });
   if (!cid && isBoss(S) && !/^opp-/.test(j.id)) s.ar.street = s.day;
   const drv = !cid && s.driver === s.day;
-  const cop = officerFor(S, loc);
+  const cop = officerFor(S, loc),
+    // already here earlier today (not "on your way into" a place you'd been all afternoon)
+    there = s.hist.slice(0, -1).some(h => h.d === s.day && h.loc === loc && !h.c),
+    filed = !!s.facts.caught; // they had your details already
   if (!cid && !drv && cop && chance(S, 'police', searchChance(S, loc))) {
     const cn = NPCS[cop].n,
       she = COPHE[cop] || 'they';
@@ -88,14 +91,16 @@ function runJob(S: GameState, j: Job, cid?: NpcId | null) {
       knowFace(S, cop, 3);
       if (fam(S, cop) >= 6) knowAddress(S, 1);
       remember(S, cop, 'searched-and-found', 3, 'talk', { t: -1, r: -0.5 }, { a: { items: k, deals: d } });
-      log(S, { k: 'searched', cop, at: loc, what, fake }, 'bad', cop);
+      log(S, { k: 'searched', cop, at: loc, what, fake, there, filed }, 'bad', cop);
+      s.hist.pop(); // stopped before it started: it doesn't count as a run ("Same run as last time" after a search)
       return;
     } else {
       heat(S, loc, 1);
       N(S, cop).met = true;
       knowFace(S, cop, 1.5);
       remember(S, cop, 'searched-you-and-found-nothing', 1, 'talk', { t: -0.3 });
-      log(S, { k: 'searchedClean', cop, at: loc }, 'bad', cop);
+      log(S, { k: 'searchedClean', cop, at: loc, there }, 'bad', cop);
+      s.hist.pop();
       return;
     }
   }

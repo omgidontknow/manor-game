@@ -259,7 +259,8 @@ const STORIES: StoryDef[] = [
       ['!flag', 'webbDeal']
     ],
     title: 'DS Webb buys you a coffee',
-    text: "Webb sits down opposite you at the Olympia. “I know what you've been doing. I don't care. I care about Ray Coyle. Give me something on Ray and your file goes in a drawer.”",
+    // not "at the Olympia": the event can come before you've ever been there
+    text: "Webb finds you on the street and steers you into a café, two coffees already on the table. “I know what you've been doing. I don't care. I care about Ray Coyle. Give me something on Ray and your file goes in a drawer.”",
     choices: [
       {
         l: 'Give him Ray',
@@ -283,7 +284,7 @@ const STORIES: StoryDef[] = [
           ['flagSet', 'webbDeal', 1],
           ['remember', 'webb', 'kept-quiet', 2, 'talk', { r: 2 }]
         ],
-        say: "You finish your tea. Webb smiles like he expected that. “We'll speak again.”"
+        say: "You finish your coffee. Webb smiles like he expected that. “We'll speak again.”"
       }
     ]
   },

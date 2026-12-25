@@ -20,7 +20,13 @@ const onceADay = (S: GameState, a: Action): Action =>
         ...a,
         ok: (s: GameState) => !doneToday(s, a) && (!a.ok || a.ok(s)),
         hint: (s: GameState) =>
-          doneToday(s, a) ? 'Done for today' : typeof a.hint === 'function' ? a.hint(s) : a.hint || a.h
+          // "Done for today" only when it'd be open again tomorrow: "Change your look: Done for today" implied a
+          // repeat when there's no description left to shake off, which its own hint says
+          doneToday(s, a) && (!a.ok || a.ok(s))
+            ? 'Done for today'
+            : typeof a.hint === 'function'
+              ? a.hint(s)
+              : a.hint || a.h
       }
     : a;
 // Who you were with today: anyone where you took an action. They can tell you things that night without a phone.

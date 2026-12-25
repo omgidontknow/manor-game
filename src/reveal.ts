@@ -2,7 +2,7 @@ import type { GameState } from './types.ts';
 import { LOCS } from './content/places.ts';
 import { NPCS } from './content/people.ts';
 import { MEMS } from './content/memories.ts';
-import { N, keys, regard, short } from './state.ts';
+import { N, keys, pro, regard, short } from './state.ts';
 import { dateShort, dayAgo } from './core.ts';
 import { memTally } from './sim/memory.ts';
 import { present } from './sim/arches.ts';
@@ -127,7 +127,7 @@ function memLine(S: GameState, id: NpcId, m: Memory, noDay?: boolean | number | 
   else if (!noDay) parts.push(dayName(S, m.d));
   if (m.loc && LOCS[m.loc]) parts.push(LOCS[m.loc].n);
   let t = parts.length ? `${parts.join(', ')}: ${memText(m)}` : memText(m);
-  if (m.src) t += ` (${short(m.src)} told them)`;
+  if (m.src) t += ` (${short(m.src)} told ${pro(id).them})`;
   if (m.wit) {
     const w = m.wit.map(short).join(' and ');
     t += (MEMS[m.k] || {}).pub ? `, in front of ${w}` : `, with ${w} there`;

@@ -139,8 +139,16 @@ export type Happened =
   | { k: 'orderPaid'; item: string; pay: number; by: NpcId | null; keep: number }
   // Jobs
   | { k: 'barlowBlind' }
-  | { k: 'searched'; cop: NpcId; at: PlaceId; what: { items: number; deals: number }; fake: boolean }
-  | { k: 'searchedClean'; cop: NpcId; at: PlaceId }
+  | {
+      k: 'searched';
+      cop: NpcId;
+      at: PlaceId;
+      what: { items: number; deals: number };
+      fake: boolean;
+      there?: boolean;
+      filed?: boolean;
+    }
+  | { k: 'searchedClean'; cop: NpcId; at: PlaceId; there?: boolean }
   | { k: 'crewLifted'; who: NpcId; at: PlaceId }
   | { k: 'dealt'; by: NpcId | null; n: number; cash: number; wary: string }
   | { k: 'deliver'; item: string; to: NpcId; pay: number; by: number; wary: string }

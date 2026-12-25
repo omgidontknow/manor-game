@@ -63,6 +63,56 @@ const BOROUGHS: Record<BoroughId, BoroughDef> = {
     ]
   }
 };
+// How each person is spoken of, as the content already writes them (voices, lines, story text). Anyone not listed is
+// "they": a pronoun is never guessed from a name. Police come from COPHE below.
+const PRONOUN: Partial<Record<NpcId, 'he' | 'she'>> = {
+  ray: 'he',
+  dex: 'he',
+  shona: 'she',
+  lee: 'he',
+  taz: 'he',
+  kai: 'he',
+  jaz: 'he',
+  ricky: 'he',
+  nadia: 'she',
+  sully: 'he',
+  bernie: 'he',
+  maureen: 'she',
+  kostas: 'he',
+  connie: 'she',
+  mick: 'he',
+  tuan: 'he',
+  dawn: 'she',
+  yusuf: 'he',
+  aisha: 'she',
+  deano: 'he',
+  lena: 'she',
+  julian: 'he',
+  saskia: 'she',
+  rocco: 'he',
+  hugo: 'he',
+  mira: 'she',
+  kwame: 'he',
+  ilona: 'she',
+  vince: 'he',
+  tommy: 'he',
+  steve: 'he',
+  sharon: 'she',
+  dev: 'he',
+  norma: 'she',
+  femi: 'he',
+  kyle: 'he',
+  pat: 'he',
+  siobhan: 'she',
+  declan: 'he',
+  cormac: 'he',
+  gideon: 'he',
+  lucy: 'she',
+  margot: 'she',
+  reggie: 'he',
+  anjali: 'she',
+  toby: 'he'
+};
 const BEAT = Object.fromEntries(Object.entries(BOROUGHS).map(([k, b]) => [k, b.beat]));
 const COPHE: Partial<Record<NpcId, string>> = {
   reid: 'she',
@@ -135,4 +185,4 @@ const FIRMS: Record<FirmId, FirmDef> = {
   }
 };
 const CREWS = FIRMS; // older name, kept so existing code reads the same
-export { BOROUGHS, BEAT, COPHE, CORNERS, CORNER_LOC, COMMUNITIES, BORO_N, FIRMS, CREWS };
+export { BOROUGHS, BEAT, COPHE, PRONOUN, CORNERS, CORNER_LOC, COMMUNITIES, BORO_N, FIRMS, CREWS };

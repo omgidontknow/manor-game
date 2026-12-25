@@ -217,7 +217,7 @@ function lint() {
             'a texted tip should be one message with no separate note: ' + WD(x[1])
           );
         }
-        if (x[2] === 'line' && /was asking after you at /.test(WD(x[1]))) cues++;
+        if (x[2] === 'line' && /wants a word\. Find \w+ at /.test(WD(x[1]))) cues++;
       });
       const lines = (Array.isArray(w[0]) ? w : [w]).map(x => WD(x[1]));
       ok(new Set(lines).size === lines.length, 'the same line twice in one night: ' + lines.join(' / '));
@@ -3000,6 +3000,35 @@ function main() {
       w[0] === 1 && w[6] === 0 && w.every((v, i) => !i || v < w[i - 1]),
       `each day's work this week counts less: ${w.map(v => v.toFixed(2)).join(' ')}`
     );
+  }
+
+  console.log('Words read the game');
+  {
+    let M = load();
+    M.loadState({}, null, 9);
+    let S = M.S;
+    // practice is by sort of crime: "You've done this before" on a job never done
+    S.sel = 'high';
+    S.skill = { shoplift: 3 };
+    const card = M.ACTS.high.find(a => M.labelOf(a) === 'Shoplift');
+    ok(/sort of job/.test(M.hintOf(card, S)), `practice words say it's the sort of job: ${M.hintOf(card, S)}`);
+    // pronouns from the content, never "they" for someone the game calls he or she
+    S.npc.bernie.met = true;
+    const ask = M.labelText({ k: 'askHeard', who: 'bernie', met: true });
+    ok(!/they've/.test(ask), `asking Bernie: ${ask}`);
+    ok(M.pro('nell').they === 'they', 'someone the content never gives a pronoun is "they"');
+    // a search where you'd been all day isn't "on your way into" it
+    const t = M.lineText({ f: { k: 'searchedClean', cop: 'reid', at: 'high', there: true } });
+    ok(/^At /.test(t) && !/too many eyes/.test(t), `a search where you already were: ${t}`);
+    const t2 = M.lineText({
+      f: { k: 'searched', cop: 'reid', at: 'high', what: { items: 1, deals: 0 }, fake: false, filed: true }
+    });
+    ok(!/on file now/.test(t2), `already on file isn't news: ${t2}`);
+    // the favour's result isn't its own label again
+    const h = M.lineText({
+      f: { k: 'helped', who: 'jaz', did: "Help Jaz shift his mum's furniture", said: 'Cheers.' }
+    });
+    ok(!/^Help Jaz/.test(h), `a favour's result: ${h}`);
   }
 
   console.log('Idle gossip is told once');
