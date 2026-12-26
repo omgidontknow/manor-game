@@ -92,6 +92,9 @@ const TELL: Tellers = {
   warnKnows: f =>
     `Watch yourself. Word is the police know this: ${known(f.knows)}.${f.since ? ` They've had it ${f.since}.` : ''}`,
   askedAboutLook: f => `PC Reid was asking me about someone in a ${f.look}. That's not you, is it?`,
+  lockupDue: f =>
+    `Lock-up rent's up today. ${f.held ? `Pay me again by ${dateShort(f.by)} or I clear it out.` : 'Pay again when you want it back.'}`,
+  lockupLast: () => "Last chance on the lock-up. I clear it tomorrow night if you haven't paid.",
   askAroundOld: () => "Nobody's heard anything you haven't already. What the police have on you, you know.",
   pikeKnows: f => `Heard Pike talking. They know this: ${known(f.knows)}.`,
   crawling: f => `${LOCS[f.at].n}'s crawling with police. Someone's been taking the mick there.`,

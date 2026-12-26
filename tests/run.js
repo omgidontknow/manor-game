@@ -3031,6 +3031,28 @@ function main() {
     ok(!/^Help Jaz/.test(h), `a favour's result: ${h}`);
   }
 
+  console.log('Ollie warns before clearing the lock-up');
+  {
+    const M = load();
+    M.loadState({}, null, 10);
+    const S = M.S;
+    S.npc.ollie.met = true;
+    S.day = 10;
+    S.lockup = 12; // paid until day 11
+    S.stash = { goods: [{ n: 'a drill', v: 30, k: 'goods' }], supply: 0 };
+    const said = [];
+    for (let i = 0; i < 12 && S.stash.goods.length; i++) {
+      M.endDay();
+      said.push(...(S.report.word || []).filter(w => w[0] === 'Ollie').map(w => S.day - 1 + ': ' + M.words(w[1])));
+    }
+    ok(
+      said.some(t => /rent's up/.test(t)) &&
+        said.some(t => /Last chance/.test(t)) &&
+        said.some(t => /cleared it/.test(t)),
+      `Ollie warns twice before clearing: ${said.join(' | ')}`
+    );
+  }
+
   console.log('Idle gossip is told once');
   {
     // Jaz, the only person who could reach you early on, used to repeat his one line every few nights.

@@ -100,6 +100,8 @@ function check(R_) {
       'Bernie paid £80 for the drill. Jaz took a cut for getting it: you keep £40.'
     ],
     [{ k: 'orderPaid', item: 'drill', pay: 80, by: null, keep: 80 }, 'Bernie paid £80 for the drill.'],
+    [{ k: 'lockupDue', by: 20, held: true }, "Lock-up rent's up today. Pay me again by Sat 22 Mar or I clear it out."],
+    [{ k: 'lockupLast' }, "Last chance on the lock-up. I clear it tomorrow night if you haven't paid."],
     [{ k: 'askAroundOld' }, "Nobody's heard anything you haven't already. What the police have on you, you know."],
     [
       { k: 'askedAboutLook', look: 'grey hoodie' },

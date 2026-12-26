@@ -24,6 +24,11 @@ function revealDay(S: GameState, news: Said[]) {
   }
   const t = targetView(S);
   S.vb = S.vb!.map((v, i) => v + (t[i] - v) * 0.35);
+  // Ollie warns you before he clears it: the night the rent runs out, and the night before he clears it (playtest:
+  // the first you heard was that it was gone). He clears it a week after the rent ran out. [INVENTED]
+  const held = S.stash.goods.length + S.stash.supply > 0;
+  if (S.lockup && S.day === S.lockup - 1) news.push(['Ollie', { k: 'lockupDue', by: S.lockup + 7, held }, { must: 1 }]);
+  else if (S.lockup && held && S.day === S.lockup + 6) news.push(['Ollie', { k: 'lockupLast' }, { must: 1 }]);
   if (S.lockup && S.lockup <= S.day - 7 && (S.stash.goods.length || S.stash.supply)) {
     S.stash = { goods: [], supply: 0 };
     news.push(['Ollie', "Your lock-up rent ran out a week ago. I've cleared it. Rules are rules.", { must: 1 }]);

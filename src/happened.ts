@@ -48,6 +48,8 @@ export type Happened =
   | { k: 'gazetteKnows'; knows: Words }
   | { k: 'warnKnows'; knows: Words; since?: string } // said: someone warns you what the police know, and roughly since when
   | { k: 'pikeKnows'; knows: Words } // said: overheard from Pike
+  | { k: 'lockupDue'; by: number; held: boolean } // said: Ollie, the lock-up's rent is up
+  | { k: 'lockupLast' } // said: Ollie, clearing it tomorrow night
   | { k: 'askAroundOld' } // asked around, and nobody knew more than you'd heard
   | { k: 'askedAboutLook'; look: string } // said: Sully, about the description
   | { k: 'crawling'; at: PlaceId } // said: a place is crawling with police
