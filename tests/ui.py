@@ -69,6 +69,12 @@ def run(seed=3, steps=150, w=390, h=844):
         pg.mouse.click(5, 700); pg.wait_for_timeout(100)
         if pg.is_visible('#carry'): fails.append('the list of what you carry should close on a tap elsewhere')
         pg.evaluate("(()=>{const M=window.__manor;M.S.goods.pop();M.render()})()")
+        # With no phone credit, a free crew member still shows on each job, greyed, with why (it used to vanish)
+        sent = pg.evaluate("""(()=>{const M=window.__manor,S=M.S;S.handset=true;S.credit=0;S.npc.sully.met=true;S.npc.sully.crew=true;
+          S.person=null;S.sel='high';S.slot=0;M.render();const b=[...document.querySelectorAll('.crewact')].map(x=>[x.disabled,x.textContent]);
+          S.npc.sully.crew=false;M.render();return b})()""")
+        if not sent or not all(d for d, _ in sent) or not any('Top it up' in t for _, t in sent):
+            fails.append(f'with no credit, sending crew should show greyed with the reason: {sent[:2]}')
         # Zoomed right out over the whole city, no two names on the map overlap (labels with no clear spot are left off).
         pg.evaluate("(()=>{const M=window.__manor,S=M.S;S.seen=Object.keys(M.LOCS).filter(i=>!M.LOCS[i].home||i==='flat');const xs=S.seen.map(i=>M.LOCS[i].x),ys=S.seen.map(i=>M.LOCS[i].y),x0=Math.min(...xs)-60,y0=Math.min(...ys)-60;S.vb=[x0,y0,Math.max(...xs)+60-x0,Math.max(...ys)+60-y0];S.zoom=1;M.render()})()")
         # ...whichever place is picked (its name always shows, so whatever it would cover gives way).

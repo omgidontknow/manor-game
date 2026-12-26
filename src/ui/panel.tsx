@@ -4,7 +4,7 @@ import { T } from '../tuning.ts';
 import { LOCS } from '../content/places.ts';
 import { NPCS } from '../content/people.ts';
 import { REPEATS } from '../content/jobs.ts';
-import { N, isOut, keys, short } from '../state.ts';
+import { N, isOut, keys, pro, short } from '../state.ts';
 import { S } from '../current.ts';
 import { dateShort, money, reps } from '../core.ts';
 import { STREET, famWord, memLine, memPattern, mood, streetLevel } from '../reveal.ts';
@@ -261,7 +261,17 @@ function PlacePage() {
                         <small>Doesn't use your action. They take a 30% cut and most of the heat</small>
                       </button>
                     ))
-                  : null}
+                  : a.def
+                    ? // no phone: the crew still show, greyed, with why ("Sully: free" and no way to send him read as a bug)
+                      crew.map(c => (
+                        <button class="act crewact" data-c={c} data-i={i} disabled>
+                          Send {short(c)}: {labelOf(a).toLowerCase()}
+                          <small>
+                            You can't call {pro(c).them}. {phoneWhy()}
+                          </small>
+                        </button>
+                      ))
+                    : null}
               </>
             );
           })
