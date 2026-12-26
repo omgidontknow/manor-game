@@ -313,8 +313,9 @@ function Jobs() {
 }
 
 // The burner's messages, a thread per sender like a real phone: texts (tips with where they are), and the dealer's
-// phone as its own thread. Read from History (the last 90 nights), so nothing new is kept. Newest thread first;
-// a thread with something from last night is marked new. Each thread opens and closes on its own.
+// phone as its own thread. Read from History (the last 90 nights), so nothing new is kept. Newest thread first, and
+// newest message first inside a thread (owner: the latest is what you open it for); a thread with something from
+// last night is marked new. Each thread opens and closes on its own.
 const DEALER = new Set(['phoneRang', 'phoneDry', 'phoneSeized']);
 type Msg = { d: number; t: Words; note?: string };
 function threads() {
@@ -353,17 +354,20 @@ function Texts() {
                   <time>{th.last.d >= S.day - 1 ? 'Last night' : dateShort(th.last.d)}</time>
                 </summary>
                 <ol class="bubbles">
-                  {th.ms.map((m, i) => (
-                    <>
-                      {i === 0 || th.ms[i - 1].d !== m.d ? (
-                        <li class="bday">{m.d >= S.day - 1 ? 'Last night' : dateShort(m.d)}</li>
-                      ) : null}
-                      <li class="bubble">
-                        {words(m.t)}
-                        {m.note ? <span class="tipwhere">★ {m.note}</span> : null}
-                      </li>
-                    </>
-                  ))}
+                  {th.ms
+                    .slice()
+                    .reverse()
+                    .map((m, i, ms) => (
+                      <>
+                        {i === 0 || ms[i - 1].d !== m.d ? (
+                          <li class="bday">{m.d >= S.day - 1 ? 'Last night' : dateShort(m.d)}</li>
+                        ) : null}
+                        <li class="bubble">
+                          {words(m.t)}
+                          {m.note ? <span class="tipwhere">★ {m.note}</span> : null}
+                        </li>
+                      </>
+                    ))}
                 </ol>
               </details>
             </li>

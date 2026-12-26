@@ -145,7 +145,7 @@ def run(seed=3, steps=150, w=390, h=844):
         if names != ['Jaz', "Dealer's phone", 'Sully']: fails.append(f'threads should be Jaz, the dealer\'s phone, Sully: got {names}')
         pg.click('.thread summary')
         bub = pg.eval_on_selector_all('.thread[open] .bubble', 'els=>els.map(e=>e.textContent)')
-        if bub != ['One.', 'Two.']: fails.append(f"Jaz's thread should read One. then Two.: got {bub}")
+        if bub != ['Two.', 'One.']: fails.append(f"Jaz's thread should read newest first, Two. then One.: got {bub}")
         pg.evaluate("window.__manor.render()")
         if not pg.is_visible('.thread[open] .bubble'): fails.append('a redraw closed an open thread')
         if 'Said in person' in pg.inner_text('#texts'): fails.append('something said in person shows as a text')
